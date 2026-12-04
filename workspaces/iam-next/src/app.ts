@@ -45,7 +45,10 @@ export class App extends UIElement {
 	}
 
 	protected override template() {
-		const choice = themeChoice();
+		return () => this.#view(themeChoice.get());
+	}
+
+	#view(choice: ThemeChoice) {
 		return t`
 			<header class="top-bar">
 				<wa-button appearance="plain" id="menu" @click=${() => this.#drawerOpen.set(true)}>
@@ -60,7 +63,7 @@ export class App extends UIElement {
 			<wa-drawer
 				label="Menu"
 				placement="start"
-				.open=${this.#drawerOpen()}
+				.open=${this.#drawerOpen.get()}
 				@wa-after-hide=${() => this.#drawerOpen.set(false)}
 				@click=${(e: Event) => (e.target as Element).closest('a') && this.#drawerOpen.set(false)}
 			>

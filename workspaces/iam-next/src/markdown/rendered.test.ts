@@ -14,7 +14,7 @@ describe('renderedDoc', () => {
 		const render = vi.fn(renderMarkdown);
 		const rendered = renderedDoc(() => contents.get(1)?.content, render);
 		const seen: unknown[] = [];
-		const stop = effect(() => void seen.push(rendered()));
+		const stop = effect(() => void seen.push(rendered.get()));
 		await tick();
 		expect(render).toHaveBeenCalledTimes(1);
 		expect(seen).toHaveLength(1);
@@ -29,11 +29,11 @@ describe('renderedDoc', () => {
 		await tick();
 		expect(render).toHaveBeenCalledTimes(2);
 		expect(seen).toHaveLength(2);
-		expect(rendered()!.html).toContain('id="b"');
+		expect(rendered.get()!.html).toContain('id="b"');
 		stop();
 	});
 	it('is undefined while the doc is not loaded', () => {
 		const rendered = renderedDoc(() => undefined);
-		expect(rendered()).toBeUndefined();
+		expect(rendered.get()).toBeUndefined();
 	});
 });

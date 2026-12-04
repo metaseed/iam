@@ -33,10 +33,10 @@ describe.skipIf(!token)('live GitHub (read only)', () => {
 		const pages: number[] = [];
 		for await (const metas of caches.storeCache.readBulkMeta(undefined)) pages.push(metas.length);
 		const metas = caches.store.metas.all();
-		console.log('pages yielded:', pages, 'docs in store:', metas.length, 'id range:', caches.store.idRangeLow(), caches.store.idRangeHigh());
+		console.log('pages yielded:', pages, 'docs in store:', metas.length, 'id range:', caches.store.idRangeLow.get(), caches.store.idRangeHigh.get());
 		expect(metas.length).toBeGreaterThan(0);
 		expect(metas[0]!.updateDate.getTime()).toBeGreaterThanOrEqual(metas.at(-1)!.updateDate.getTime());
-		expect(caches.store.idRangeHigh()).toBeGreaterThan(caches.store.idRangeLow()!);
+		expect(caches.store.idRangeHigh.get()).toBeGreaterThan(caches.store.idRangeLow.get()!);
 		expect(caches.store.tags.all().length).toBeGreaterThanOrEqual(0);
 		caches.dispose();
 	});
@@ -67,10 +67,10 @@ describe.skipIf(!token)('live GitHub (read only)', () => {
 	it('reads an older page: the id range grows downwards', { timeout: 30_000 }, async () => {
 		const caches = make();
 		for await (const metas of caches.storeCache.readBulkMeta(undefined)) void metas;
-		const low = caches.store.idRangeLow()!;
+		const low = caches.store.idRangeLow.get()!;
 		const before = caches.store.metas.all().length;
 		for await (const metas of caches.storeCache.readBulkMeta(low, true)) void metas;
-		console.log('older page: docs', before, '->', caches.store.metas.all().length, 'low', low, '->', caches.store.idRangeLow());
+		console.log('older page: docs', before, '->', caches.store.metas.all().length, 'low', low, '->', caches.store.idRangeLow.get());
 		expect(caches.store.metas.all().length).toBeGreaterThanOrEqual(before);
 		caches.dispose();
 	});

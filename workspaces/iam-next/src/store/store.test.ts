@@ -41,16 +41,16 @@ describe('DocStore', () => {
 		const s = new DocStore();
 		s.metas.upsert(meta(1));
 		s.contents.upsert(content(1));
-		expect(s.currentMeta()).toBeUndefined();
+		expect(s.currentMeta.get()).toBeUndefined();
 		s.currentId.set(1);
-		expect(s.currentMeta()!.id).toBe(1);
-		expect(s.currentContentText()).toBe('c1');
-		expect(s.isStoreDirty()).toBe(false);
+		expect(s.currentMeta.get()!.id).toBe(1);
+		expect(s.currentContentText.get()).toBe('c1');
+		expect(s.isStoreDirty.get()).toBe(false);
 		s.upsertStatus({ isStoreDirty: true });
-		expect(s.isStoreDirty()).toBe(true);
-		expect(s.isEditable()).toBe(true); // a new status starts editable
+		expect(s.isStoreDirty.get()).toBe(true);
+		expect(s.isEditable.get()).toBe(true); // a new status starts editable
 		s.delete(1);
-		expect(s.currentMeta()).toBeUndefined();
+		expect(s.currentMeta.get()).toBeUndefined();
 		expect(s.statuses.has(1)).toBe(false);
 	});
 	it('sorts metas by update date, newest first', () => {
@@ -95,11 +95,11 @@ describe('StoreCache', () => {
 
 	it('createDraft adds a draft; create replaces it with the real doc', async () => {
 		cache.createDraft();
-		expect(store.currentId()).toBe(NEW_DOC_ID);
+		expect(store.currentId.get()).toBe(NEW_DOC_ID);
 		expect(store.contents.has(NEW_DOC_ID)).toBe(true);
 		next.create.mockResolvedValue({ meta: meta(5), content: content(5) } satisfies Doc);
 		await cache.create('# T', 'md');
-		expect(store.currentId()).toBe(5);
+		expect(store.currentId.get()).toBe(5);
 		expect(store.contents.has(NEW_DOC_ID)).toBe(false);
 		expect(store.getMeta(5)).toBeTruthy();
 		expect(store.statuses.peek(5)?.isEditable).toBe(true);

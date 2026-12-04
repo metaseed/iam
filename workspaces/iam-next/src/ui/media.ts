@@ -1,10 +1,10 @@
 // Replaces `@angular/cdk/layout` (BreakpointObserver): a media query as a signal.
-import { state, type ReadonlyState, type State } from '@std-ui/core';
+import { state, type State, type ReadableSignal } from '@std-ui/core';
 
 const cache = new Map<string, State<boolean>>();
 
 /** `true` while `query` matches; reactive. One shared listener per distinct query. */
-export function mediaQuery(query: string): ReadonlyState<boolean> {
+export function mediaQuery(query: string): ReadableSignal<boolean> {
 	let s = cache.get(query);
 	if (!s) {
 		const mql = window.matchMedia(query);
@@ -17,5 +17,5 @@ export function mediaQuery(query: string): ReadonlyState<boolean> {
 }
 
 /** Same breakpoints as Angular CDK's `Breakpoints.XSmall`/`Small`... where IAM used them. */
-export const isHandset = (): ReadonlyState<boolean> => mediaQuery('(max-width: 599.98px)');
-export const isDark = (): ReadonlyState<boolean> => mediaQuery('(prefers-color-scheme: dark)');
+export const isHandset = (): ReadableSignal<boolean> => mediaQuery('(max-width: 599.98px)');
+export const isDark = (): ReadableSignal<boolean> => mediaQuery('(prefers-color-scheme: dark)');

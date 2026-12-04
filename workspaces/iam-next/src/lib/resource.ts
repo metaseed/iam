@@ -1,6 +1,6 @@
 // Replaces rx-store effects: "load X when Y changes" (`resource`) and "do X when asked" (`mutation`).
 // Both expose loading/error/value as signals, abort superseded work, and can retry and time out.
-import { effect, state, type ReadonlyState } from '@std-ui/core';
+import { effect, state, type ReadableSignal } from '@std-ui/core';
 import { AbortedError, retry, withTimeout, type RetryOptions } from './retry.ts';
 
 export interface ResourceOptions {
@@ -13,9 +13,9 @@ export interface ResourceOptions {
 }
 
 export interface Resource<V> {
-	readonly value: ReadonlyState<V | undefined>;
-	readonly error: ReadonlyState<unknown>;
-	readonly loading: ReadonlyState<boolean>;
+	readonly value: ReadableSignal<V | undefined>;
+	readonly error: ReadableSignal<unknown>;
+	readonly loading: ReadableSignal<boolean>;
 	/** Runs the fetcher again for the current key (e.g. after a failure or a known change). */
 	reload(): void;
 	/** Stops tracking `source` and aborts the in-flight request. */
@@ -42,7 +42,7 @@ export function resource<K, V>(
 	const version = state(0);
 
 	const stop = effect((onCleanup) => {
-		version(); // reload() re-runs the effect
+		version.get(); // reload() re-runs the effect
 		const key = source();
 		if (key === undefined) return;
 		const ctrl = new AbortController();
@@ -76,9 +76,9 @@ export function resource<K, V>(
 export interface Mutation<A, R> {
 	/** Rejects with the failure, and also records it in `error`. A newer `run` aborts the older one. */
 	run(arg: A): Promise<R>;
-	readonly value: ReadonlyState<R | undefined>;
-	readonly error: ReadonlyState<unknown>;
-	readonly loading: ReadonlyState<boolean>;
+	readonly value: ReadableSignal<R | undefined>;
+	readonly error: ReadableSignal<unknown>;
+	readonly loading: ReadableSignal<boolean>;
 	/** Aborts the running call. */
 	cancel(): void;
 }

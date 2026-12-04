@@ -28,12 +28,14 @@ export class Tags extends UIElement {
 	lookup: (name: string) => Tag | undefined = () => undefined;
 
 	protected override template() {
-		const names = this.names();
-		if (!names.length) return;
-		return t`<nav aria-label="Tags">${names.map((name) => {
-			const info = this.lookup(name);
-			const color = labelColor(info?.color);
-			return t`<a href=${`/search?tag=${encodeURIComponent(name)}`} title=${info?.description ?? name} style=${color ? `--tag-color: ${color}` : ''}>${name}</a>`;
-		})}</nav>`;
+		return () => {
+			const names = this.names.get();
+			if (!names.length) return;
+			return t`<nav aria-label="Tags">${names.map((name) => {
+				const info = this.lookup(name);
+				const color = labelColor(info?.color);
+				return t`<a href=${`/search?tag=${encodeURIComponent(name)}`} title=${info?.description ?? name} style=${color ? `--tag-color: ${color}` : ''}>${name}</a>`;
+			})}</nav>`;
+		};
 	}
 }

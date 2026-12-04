@@ -38,7 +38,9 @@ export class ReadingProgress extends UIElement {
 	}
 
 	protected override template() {
-		const value = Math.round(this.#percent());
-		return t`<div role="progressbar" aria-label="Reading position" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${String(value)} style=${`width: ${this.#percent()}%`}></div>`;
+		return () => {
+			const percent = this.#percent.get();
+			return t`<div role="progressbar" aria-label="Reading position" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${String(Math.round(percent))} style=${`width: ${percent}%`}></div>`;
+		};
 	}
 }

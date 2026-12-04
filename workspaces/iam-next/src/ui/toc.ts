@@ -85,7 +85,7 @@ export class Toc extends UIElement {
 		window.addEventListener('resize', measure);
 		// the owner sets the items after this element connects, and the headings are in the document by then
 		const stopEffect = effect(() => {
-			this.items();
+			this.items.get();
 			queueMicrotask(measure);
 		});
 		const outside = (e: Event): void => {
@@ -105,26 +105,29 @@ export class Toc extends UIElement {
 	}
 
 	protected override template() {
-		const items = this.items();
-		if (!items.length) return;
-		const active = this.#active();
-		const expandable = items.length > PRIMARY_MAX;
-		const expanded = this.#expanded();
-		const shown = expandable && !expanded ? items.slice(0, PRIMARY_MAX) : items;
-		const up = this.#scrollingUp();
-		return t`
-			<section aria-label="Table of contents">
-				${expandable
-					? t`<button class="heading" type="button" aria-expanded=${String(expanded)} title="Expand/collapse contents" @click=${() => this.#expanded.set(!expanded)}>Contents ${expanded ? '▾' : '▸'}</button>`
-					: t`<div class="heading">Contents</div>`}
-				<nav>${this.#list(shown, active)}</nav>
-			</section>
-			${up || this.#panelOpen()
-				? t`<div class="float">
-					<button type="button" title="To top" aria-label="Back to top" @click=${() => scrollToTop()}>▲</button>
-					<button type="button" aria-expanded=${String(this.#panelOpen())} @click=${() => this.#panelOpen.set(!this.#panelOpen())}>TOC</button>
-				</div>`
-				: null}
-			${this.#panelOpen() ? t`<nav class="panel" aria-label="All headings">${this.#list(items, active)}</nav>` : null}`;
+		return () => {
+			const items = this.items.get();
+			if (!items.length) return;
+			const active = this.#active.get();
+			const expandable = items.length > PRIMARY_MAX;
+			const expanded = this.#expanded.get();
+			const shown = expandable && !expanded ? items.slice(0, PRIMARY_MAX) : items;
+			const up = this.#scrollingUp.get();
+			const panelOpen = this.#panelOpen.get();
+			return t`
+				<section aria-label="Table of contents">
+					${expandable
+						? t`<button class="heading" type="button" aria-expanded=${String(expanded)} title="Expand/collapse contents" @click=${() => this.#expanded.set(!expanded)}>Contents ${expanded ? '▾' : '▸'}</button>`
+						: t`<div class="heading">Contents</div>`}
+					<nav>${this.#list(shown, active)}</nav>
+				</section>
+				${up || panelOpen
+					? t`<div class="float">
+						<button type="button" title="To top" aria-label="Back to top" @click=${() => scrollToTop()}>▲</button>
+						<button type="button" aria-expanded=${String(panelOpen)} @click=${() => this.#panelOpen.set(!panelOpen)}>TOC</button>
+					</div>`
+					: null}
+				${panelOpen ? t`<nav class="panel" aria-label="All headings">${this.#list(items, active)}</nav>` : null}`;
+		};
 	}
 }

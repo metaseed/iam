@@ -1,6 +1,6 @@
 // Replaces `EntityCacheStore`/`MemEntityCache` from rx-store: a keyed collection held in one signal. Every change
 // swaps in a new Map, so readers (effects, computeds, templates) re-run, and `all()` is cheap to compare.
-import { state, type ReadonlyState } from '@std-ui/core';
+import { state, type ReadableSignal } from '@std-ui/core';
 
 export class EntityMap<K extends string | number, T> {
 	readonly #items = state<ReadonlyMap<K, T>>(new Map());
@@ -13,18 +13,18 @@ export class EntityMap<K extends string | number, T> {
 	}
 
 	/** Reactive map of all items. */
-	get map(): ReadonlyState<ReadonlyMap<K, T>> {
+	get map(): ReadableSignal<ReadonlyMap<K, T>> {
 		return this.#items;
 	}
 
 	/** Items in insertion order, or sorted if a comparer was given. Reactive. */
 	all(): T[] {
-		const list = [...this.#items().values()];
+		const list = [...this.#items.get().values()];
 		return this.#compare ? list.sort(this.#compare) : list;
 	}
 
 	get(id: K): T | undefined {
-		return this.#items().get(id);
+		return this.#items.get().get(id);
 	}
 
 	/** Same as `get` but not tracked by effects. */

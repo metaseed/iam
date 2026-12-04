@@ -35,7 +35,7 @@ describe('<iam-tags>', () => {
 
 	it('colors a chip from the label and updates when the labels load later', async () => {
 		const labels = state<ReadonlyMap<string, Tag>>(new Map());
-		const { chips, host } = make(['x'], (name) => labels().get(name));
+		const { chips, host } = make(['x'], (name) => labels.get().get(name));
 		await tick();
 		expect(chips()[0]!.getAttribute('style')).toBe('');
 

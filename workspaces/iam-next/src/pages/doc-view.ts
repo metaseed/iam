@@ -30,7 +30,7 @@ export class DocView extends UIElement {
 				return true as const;
 			},
 		);
-		this.#rendered = renderedDoc(() => this.#store()?.contents.get(Number(this.docId))?.content);
+		this.#rendered = renderedDoc(() => this.#store.get()?.contents.get(Number(this.docId))?.content);
 	}
 
 	/** The rendered doc the widgets were inserted for, and the function that removes them again. */
@@ -40,13 +40,13 @@ export class DocView extends UIElement {
 
 	/** Runs after each render: when the doc changed, insert the widgets into the new html (once, not per render). */
 	protected override updated(): void {
-		const value = this.#rendered?.();
+		const value = this.#rendered?.get();
 		const article = this.querySelector('article');
 		if (!value || !article || value === this.#decoratedFor) return;
 		this.#undecorate?.();
 		this.#decoratedFor = value;
-		const tag = (name: string) => this.#store()?.tags.get(name); // read in the widget's template: reactive
-		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, loadMetas: (ids) => this.#loadMetas(ids), docMeta: (id) => this.#store()?.metas.get(id) }, this.#decorators);
+		const tag = (name: string) => this.#store.get()?.tags.get(name); // read in the widget's template: reactive
+		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, loadMetas: (ids) => this.#loadMetas(ids), docMeta: (id) => this.#store.get()?.metas.get(id) }, this.#decorators);
 	}
 
 	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */
@@ -62,13 +62,15 @@ export class DocView extends UIElement {
 	}
 
 	protected override template() {
-		const load = this.#load;
-		if (!this.docId) return t`<wa-callout variant="warning">Missing <code>?id=</code>.</wa-callout>`;
-		if (!load) return;
-		const value = this.#rendered?.();
-		if (load.error() && !value) return t`<wa-callout variant="danger">${String(load.error())}</wa-callout>`;
-		if (!value) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
-		return t`
-			<article>${unsafeHtml(value.html)}</article>`;
+		return () => {
+			const load = this.#load;
+			if (!this.docId) return t`<wa-callout variant="warning">Missing <code>?id=</code>.</wa-callout>`;
+			if (!load) return;
+			const value = this.#rendered?.get();
+			if (load.error.get() && !value) return t`<wa-callout variant="danger">${String(load.error.get())}</wa-callout>`;
+			if (!value) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
+			return t`
+				<article>${unsafeHtml(value.html)}</article>`;
+		};
 	}
 }

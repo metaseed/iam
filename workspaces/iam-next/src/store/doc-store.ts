@@ -52,23 +52,23 @@ export class DocStore {
 	readonly searchResult = state<SearchHit[]>([]);
 
 	readonly currentMeta = computed(() => {
-		const id = this.currentId();
+		const id = this.currentId.get();
 		return id === undefined ? undefined : this.metas.get(id);
 	});
 	readonly currentContent = computed(() => {
-		const id = this.currentId();
+		const id = this.currentId.get();
 		return id === undefined ? undefined : this.contents.get(id);
 	});
 	readonly currentStatus = computed(() => {
-		const id = this.currentId();
+		const id = this.currentId.get();
 		return id === undefined ? undefined : this.statuses.get(id);
 	});
-	readonly currentContentText = computed(() => this.currentContent()?.content);
-	readonly isStoreDirty = computed(() => !!this.currentStatus()?.isStoreDirty);
-	readonly isEditorDirty = computed(() => !!this.currentStatus()?.isEditorDirty);
-	readonly isEditable = computed(() => !!this.currentStatus()?.isEditable);
-	readonly isDbDirty = computed(() => !!this.currentStatus()?.isDbDirty);
-	readonly isSyncing = computed(() => !!this.currentStatus()?.isSyncing);
+	readonly currentContentText = computed(() => this.currentContent.get()?.content);
+	readonly isStoreDirty = computed(() => !!this.currentStatus.get()?.isStoreDirty);
+	readonly isEditorDirty = computed(() => !!this.currentStatus.get()?.isEditorDirty);
+	readonly isEditable = computed(() => !!this.currentStatus.get()?.isEditable);
+	readonly isDbDirty = computed(() => !!this.currentStatus.get()?.isDbDirty);
+	readonly isSyncing = computed(() => !!this.currentStatus.get()?.isSyncing);
 
 	getMeta = (id: number): DocMeta | undefined => this.metas.peek(id);
 	getContent = (id: number): DocContent | undefined => this.contents.peek(id);

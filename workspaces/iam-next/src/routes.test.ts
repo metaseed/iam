@@ -33,10 +33,10 @@ describe('router with the route table', () => {
 	it('follows the redirect, sets the title and renders not-found for unknown paths', async () => {
 		const router = createRouter({ routes: routes.map((r) => ({ ...r, lazy: undefined })), navigation: createMemoryNavigation('/') });
 		await router.start();
-		await vi.waitFor(() => expect(router.location().pathname).toBe('/home')); // the redirect settles a tick later
+		await vi.waitFor(() => expect(router.location.get().pathname).toBe('/home')); // the redirect settles a tick later
 		expect(document.title).toBe('Home - iam');
 		await router.navigate('/zzz');
-		expect(router.matches().at(-1)!.route.element).toBe('iam-not-found');
+		expect(router.matches.get().at(-1)!.route.element).toBe('iam-not-found');
 		router.stop();
 	});
 });
@@ -58,7 +58,7 @@ describe('guardUnsaved (replaces CanDeactivateGuard)', () => {
 		guardUnsaved(router, () => false, { ask });
 		await router.navigate('/b');
 		expect(ask).not.toHaveBeenCalled();
-		expect(router.location().pathname).toBe('/b');
+		expect(router.location.get().pathname).toBe('/b');
 		router.stop();
 	});
 	it('asks when dirty: staying blocks navigation, leaving allows it', async () => {
@@ -68,10 +68,10 @@ describe('guardUnsaved (replaces CanDeactivateGuard)', () => {
 		guardUnsaved(router, () => true, { ask, message: 'sure?' });
 		await router.navigate('/b').catch(() => undefined);
 		expect(ask).toHaveBeenCalledWith('sure?');
-		expect(router.location().pathname).toBe('/a');
+		expect(router.location.get().pathname).toBe('/a');
 		answer = true;
 		await router.navigate('/b');
-		expect(router.location().pathname).toBe('/b');
+		expect(router.location.get().pathname).toBe('/b');
 		router.stop();
 	});
 	it('the returned function removes the guard', async () => {

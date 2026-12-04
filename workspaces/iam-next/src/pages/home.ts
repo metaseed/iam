@@ -13,12 +13,12 @@ export class HomePage extends UIElement {
 	}
 
 	protected override template() {
-		return t`
+		return () => t`
 			<h1>Home</h1>
 			<p>Doc list comes in Phase 6.</p>
 			<p>
-				Shown <strong id="visits">${String(this.#visits())}</strong> time(s).
-				<wa-button id="count" @click=${() => this.#clicks.update((n) => n + 1)}>Clicked ${String(this.#clicks())}</wa-button>
+				Shown <strong id="visits">${String(this.#visits.get())}</strong> time(s).
+				<wa-button id="count" @click=${() => this.#clicks.update((n) => n + 1)}>Clicked ${String(this.#clicks.get())}</wa-button>
 			</p>`;
 	}
 }

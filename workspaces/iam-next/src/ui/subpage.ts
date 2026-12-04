@@ -18,9 +18,11 @@ export class SubPage extends UIElement {
 	titleOf: (id: number) => string | undefined = () => undefined;
 
 	protected override template() {
-		if (!this.ids.length) return;
-		return t`<nav aria-label="Sub pages"><h2>Sub pages</h2><ul>${this.ids.map(
-			(id) => t`<li><a href=${`/doc?id=${id}&f=${this.formatOf(id) || 'md'}`}>${this.titleOf(id) || `#${id}`}</a></li>`,
-		)}</ul></nav>`;
+		return () => {
+			if (!this.ids.length) return;
+			return t`<nav aria-label="Sub pages"><h2>Sub pages</h2><ul>${this.ids.map(
+				(id) => t`<li><a href=${`/doc?id=${id}&f=${this.formatOf(id) || 'md'}`}>${this.titleOf(id) || `#${id}`}</a></li>`,
+			)}</ul></nav>`;
+		};
 	}
 }

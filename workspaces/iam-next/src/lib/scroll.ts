@@ -1,5 +1,5 @@
 // Replaces core/services/scroll (ScrollService), scroll-spy (ScrollSpyService) and the ContainerRef scroll helpers.
-import { state, type ReadonlyState } from '@std-ui/core';
+import { state, type ReadableSignal } from '@std-ui/core';
 
 export type ScrollContainer = HTMLElement | Window;
 
@@ -57,8 +57,8 @@ export function activeIndex(tops: readonly number[], scrollTop: number, maxScrol
 
 export interface ScrollSpy {
 	/** The element currently being read, or `null` above the first one. */
-	readonly active: ReadonlyState<Element | null>;
-	readonly activeIndex: ReadonlyState<number | null>;
+	readonly active: ReadableSignal<Element | null>;
+	readonly activeIndex: ReadableSignal<number | null>;
 	/** Re-measure now (content height changed, fonts or images loaded). Also runs on resize. */
 	recalibrate(): void;
 	dispose(): void;

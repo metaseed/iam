@@ -10,7 +10,7 @@ describe('resource', () => {
 		const id = state<string | undefined>(undefined);
 		const aborted: string[] = [];
 		const r = resource(
-			() => id(),
+			() => id.get(),
 			(key, sig) =>
 				new Promise<string>((resolve, reject) => {
 					sig.addEventListener('abort', () => {
@@ -20,36 +20,36 @@ describe('resource', () => {
 					setTimeout(() => resolve(`doc ${key}`), key === 'slow' ? 50 : 0);
 				}),
 		);
-		expect(r.loading()).toBe(false); // no key yet: nothing to load
+		expect(r.loading.get()).toBe(false); // no key yet: nothing to load
 
 		id.set('slow');
 		await flush();
-		expect(r.loading()).toBe(true);
+		expect(r.loading.get()).toBe(true);
 		id.set('fast'); // supersedes the slow request
 		await new Promise((res) => setTimeout(res, 80));
 
 		expect(aborted).toEqual(['slow']);
-		expect(r.value()).toBe('doc fast');
-		expect(r.error()).toBeUndefined();
-		expect(r.loading()).toBe(false);
+		expect(r.value.get()).toBe('doc fast');
+		expect(r.error.get()).toBeUndefined();
+		expect(r.loading.get()).toBe(false);
 		r.dispose();
 	});
 
 	it('exposes errors and clears them on the next load', async () => {
 		const id = state('bad');
 		const r = resource(
-			() => id(),
+			() => id.get(),
 			async (key) => {
 				if (key === 'bad') throw new Error('boom');
 				return key;
 			},
 		);
 		await flush();
-		expect((r.error() as Error).message).toBe('boom');
+		expect((r.error.get() as Error).message).toBe('boom');
 		id.set('good');
 		await flush();
-		expect(r.error()).toBeUndefined();
-		expect(r.value()).toBe('good');
+		expect(r.error.get()).toBeUndefined();
+		expect(r.value.get()).toBe('good');
 		r.dispose();
 	});
 });

@@ -61,7 +61,7 @@ describe('createCaches (all levels, fake GitHub)', () => {
 
 		const doc = await storeCache.create('# First\n', 'md');
 		expect(doc.meta.id).toBe(1);
-		expect(store.currentId()).toBe(1);
+		expect(store.currentId.get()).toBe(1);
 		expect(files.get('documents/1.md')!.content).toBe('# First\n');
 		expect((await dbCache.dirtyIds())).toEqual([]);
 

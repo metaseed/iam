@@ -94,6 +94,8 @@ Remaining:
 
 > **std-ui API change (Nov 23):** core's `signal()`/`ReadonlySignal` are gone; the writable primitive is now `state()` (`ReadonlyState`, `State`), and the object tree that used to be `state({...}).with(...)` is `stateTree()` in `@std-ui/ext`. `iam-next` was migrated (117 tests, `tsc` and build pass against the new build).
 
+> **std-ui API change (Dec 4):** signals are no longer callable: read with `.get()` (tracked) or `.peek()`, write with `.set()`/`.update()` (`state()` is a `Signal.State`, `computed()` a `Signal.Computed`). `template()` is now a setup function that runs once per connection and **returns the render function** (`template() { return () => t`...`; }`); per-connection setup that must not re-run stays in `connect()`. The signal types are now `SignalLike` (just `get()`, what std-ui accepts, incl. foreign standard signals), `ReadableSignal` (`get()` + `peek()`, what to expose; `state()`/`computed()`/`store()` nodes are one) and `WritableSignal`; `ReadonlyState` is gone, and `isReadableSignal()` is `isSignalLike()`. `stateTree()` is `store()` (`check`/`formUi` read as `node.check.valid.get()`). `iam-next` was migrated (`tsc`, 160 tests and build pass).
+
 ### Phase 2: Data layer (2 weeks): IN PROGRESS
 Done (`iam-next/src/lib`, `src/github`; `data.test.ts`, 31 tests; `tsc` clean, 57 tests total):
 - [x] `lib/retry.ts` (replaces `backoff`, `error-retry`, `timeout-monitor`): `retry`, `withTimeout`, `sleep`, interval shapes. Original error is rethrown instead of a generic "retried N times" error.

@@ -55,16 +55,18 @@ export class FloatButton extends UIElement {
 	}
 
 	protected override template() {
-		const open = this.open();
-		return t`
-			<div class="items"><slot></slot></div>
-			<wa-button
-				class="fab"
-				variant="brand"
-				@click=${(e: Event) => {
-					e.stopPropagation();
-					this.open.set(!this.open.peek());
-				}}
-			><span class="sr">${open ? 'Close actions' : 'Open actions'}</span><span aria-hidden="true">${open ? '×' : '+'}</span></wa-button>`;
+		return () => {
+			const open = this.open.get();
+			return t`
+				<div class="items"><slot></slot></div>
+				<wa-button
+					class="fab"
+					variant="brand"
+					@click=${(e: Event) => {
+						e.stopPropagation();
+						this.open.set(!this.open.peek());
+					}}
+				><span class="sr">${open ? 'Close actions' : 'Open actions'}</span><span aria-hidden="true">${open ? '×' : '+'}</span></wa-button>`;
+		};
 	}
 }

@@ -3,7 +3,7 @@
 // `formBind` shows validation only on native controls or on elements with `setErrors()`, and `<wa-input>` is neither, so
 // this thin element implements the contract and forwards everything to the inner `<wa-input>`:
 //
-//   const form = state({ title: '' }).with(check).with(formUi);
+//   const form = store({ title: '' }).with(check).with(formUi);
 //   form.title.check.validators.set([required()]);
 //   t`<iam-input label="Title" .value=${formBind(form.title)}></iam-input>`
 //
@@ -84,20 +84,22 @@ export class IamInput extends UIElement {
 	}
 
 	protected override template() {
-		const error = this.#touched() ? mergeErrors(this.#errors()) : '';
-		return t`<wa-input
-			label=${this.label()}
-			type=${this.type()}
-			placeholder=${this.placeholder()}
-			hint=${error || this.hint()}
-			.value=${this.value()}
-			.disabled=${this.isDisabled()}
-			.readonly=${this.isReadonly()}
-			aria-invalid=${error ? 'true' : null}
-			@input=${(e: Event) => {
-				this.value.set((e.target as InnerInput).value);
-				this.dispatchEvent(new Event('value-change', { bubbles: true }));
-			}}
-		></wa-input>`;
+		return () => {
+			const error = this.#touched.get() ? mergeErrors(this.#errors.get()) : '';
+			return t`<wa-input
+				label=${this.label.get()}
+				type=${this.type.get()}
+				placeholder=${this.placeholder.get()}
+				hint=${error || this.hint.get()}
+				.value=${this.value.get()}
+				.disabled=${this.isDisabled.get()}
+				.readonly=${this.isReadonly.get()}
+				aria-invalid=${error ? 'true' : null}
+				@input=${(e: Event) => {
+					this.value.set((e.target as InnerInput).value);
+					this.dispatchEvent(new Event('value-change', { bubbles: true }));
+				}}
+			></wa-input>`;
+		};
 	}
 }

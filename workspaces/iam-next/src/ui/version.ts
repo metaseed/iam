@@ -20,9 +20,11 @@ export class Version extends UIElement {
 	updatedAt: () => Date | undefined = () => undefined;
 
 	protected override template() {
-		const created = formatDate(this.createdAt());
-		const updated = formatDate(this.updatedAt());
-		if (!created && !updated) return;
-		return t`<p>${created ? t`Created ${created}` : null}${created && updated && created !== updated ? ' · ' : null}${updated && updated !== created ? t`Updated ${updated}` : null}</p>`;
+		return () => {
+			const created = formatDate(this.createdAt());
+			const updated = formatDate(this.updatedAt());
+			if (!created && !updated) return;
+			return t`<p>${created ? t`Created ${created}` : null}${created && updated && created !== updated ? ' · ' : null}${updated && updated !== created ? t`Updated ${updated}` : null}</p>`;
+		};
 	}
 }

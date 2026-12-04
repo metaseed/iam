@@ -3,7 +3,7 @@ import '../ui/components.ts';
 import '../ui/float-button.ts';
 import '../ui/iam-input.ts';
 import { tag, t, UIElement, state } from '@std-ui/core';
-import { check, stateTree, formBind, formUi, minLength, required } from '@std-ui/ext';
+import { check, store, formBind, formUi, minLength, required } from '@std-ui/ext';
 import { snackbar } from '../ui/snackbar.ts';
 import { alert, confirm, bottomSheet, busy } from '../ui/dialogs.ts';
 import { isHandset } from '../ui/media.ts';
@@ -19,7 +19,7 @@ export class Gallery extends UIElement {
 	readonly #copied = state('');
 	readonly #lastCommand = state('(press Ctrl+B, or Ctrl+M then F)');
 	readonly #form = (() => {
-		const form = stateTree({ title: '' }).with(check).with(formUi);
+		const form = store({ title: '' }).with(check).with(formUi);
 		form.title.check.validators.set([required(), minLength(3, 'At least 3 characters')]);
 		return form;
 	})();
@@ -66,11 +66,11 @@ export class Gallery extends UIElement {
 
 	protected override template() {
 		const title = this.#form.title;
-		return t`
+		return () => t`
 			<h1>Gallery</h1>
 
 			<section>
-				<h2>Theme (${theme()}; choice: ${themeChoice()})</h2>
+				<h2>Theme (${theme.get()}; choice: ${themeChoice.get()})</h2>
 				<wa-button @click=${() => setTheme('light')}>Light</wa-button>
 				<wa-button @click=${() => setTheme('dark')}>Dark</wa-button>
 				<wa-button @click=${() => setTheme('system')}>System</wa-button>
@@ -87,7 +87,7 @@ export class Gallery extends UIElement {
 				<h2>Dialogs</h2>
 				<wa-button @click=${() => void alert('Hello from alert()', 'Alert')}>alert()</wa-button>
 				<wa-button @click=${() => void this.#askConfirm()}>confirm()</wa-button>
-				<span id="answer" role="status">Last answer: ${this.#answer()}</span>
+				<span id="answer" role="status">Last answer: ${this.#answer.get()}</span>
 				<wa-button @click=${() => this.#sheet()}>Bottom sheet</wa-button>
 				<wa-button @click=${() => this.#busy()}>Busy (1.5 s)</wa-button>
 			</section>
@@ -95,7 +95,7 @@ export class Gallery extends UIElement {
 			<section>
 				<h2>Form: iam-input + formBind (required, min length 3)</h2>
 				<iam-input id="title-input" label="Title" hint="Bound to a state() node" .value=${formBind(title)}></iam-input>
-				<p id="form-state">value: "${title()}" - valid: ${String(title.check.valid())} - touched: ${String(title.formUi.touched())}</p>
+				<p id="form-state">value: "${title.get()}" - valid: ${String(title.check.valid.get())} - touched: ${String(title.formUi.touched.get())}</p>
 				<wa-button @click=${() => title.formUi.disabled.own.set(!title.formUi.disabled.own.peek())}>Toggle disabled</wa-button>
 				<wa-button @click=${() => title.formUi.touchAll()}>Touch all (submit)</wa-button>
 				<wa-switch>Enable TOC</wa-switch>
@@ -104,9 +104,9 @@ export class Gallery extends UIElement {
 
 			<section>
 				<h2>Hotkeys, clipboard, scroll</h2>
-				<span id="last-command" role="status">Last command: ${this.#lastCommand()}</span>
+				<span id="last-command" role="status">Last command: ${this.#lastCommand.get()}</span>
 				<wa-button @click=${() => void this.#copy()}>Copy text</wa-button>
-				<span id="copied" role="status">${this.#copied()}</span>
+				<span id="copied" role="status">${this.#copied.get()}</span>
 				<wa-button @click=${() => scrollToTop()}>Scroll to top</wa-button>
 			</section>
 
@@ -130,7 +130,7 @@ export class Gallery extends UIElement {
 
 			<section>
 				<h2>Media query</h2>
-				<p>Handset layout: <strong>${String(this.#handset())}</strong> (resize the window)</p>
+				<p>Handset layout: <strong>${String(this.#handset.get())}</strong> (resize the window)</p>
 			</section>
 
 			<iam-float-button>

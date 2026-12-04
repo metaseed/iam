@@ -124,7 +124,7 @@ describe('resource', () => {
 		const key = state<number | undefined>(1);
 		let calls = 0;
 		const r = resource(
-			() => key(),
+			() => key.get(),
 			async (k) => {
 				calls++;
 				if (k === 2 && calls < 4) throw new Error('flaky');
@@ -133,11 +133,11 @@ describe('resource', () => {
 			{ retry: { interval: 0, maxRetries: 3 } },
 		);
 		await tick();
-		expect(r.value()).toBe(10);
+		expect(r.value.get()).toBe(10);
 		key.set(2);
-		expect(r.value()).toBe(10); // previous value kept while loading
-		await vi.waitFor(() => expect(r.value()).toBe(20));
-		expect(r.error()).toBeUndefined();
+		expect(r.value.get()).toBe(10); // previous value kept while loading
+		await vi.waitFor(() => expect(r.value.get()).toBe(20));
+		expect(r.error.get()).toBeUndefined();
 		const before = calls;
 		r.reload();
 		await tick();
@@ -148,7 +148,7 @@ describe('resource', () => {
 		const key = state(1);
 		const aborted: number[] = [];
 		const r = resource(
-			() => key(),
+			() => key.get(),
 			(k, s) =>
 				new Promise<number>((resolve, reject) => {
 					s.addEventListener('abort', () => aborted.push(k));
@@ -159,8 +159,8 @@ describe('resource', () => {
 		key.set(2);
 		await new Promise((r) => setTimeout(r, 10));
 		expect(aborted).toEqual([1]);
-		expect((r.error() as Error).message).toBe('bad');
-		expect(r.loading()).toBe(false);
+		expect((r.error.get() as Error).message).toBe('bad');
+		expect(r.loading.get()).toBe(false);
 		r.dispose();
 	});
 });
@@ -174,10 +174,10 @@ describe('mutation', () => {
 			return x * 2;
 		});
 		await expect(m.run(2)).resolves.toBe(4);
-		expect(m.value()).toBe(4);
+		expect(m.value.get()).toBe(4);
 		await expect(m.run(-1)).rejects.toThrow('neg');
-		expect((m.error() as Error).message).toBe('neg');
-		expect(m.loading()).toBe(false);
+		expect((m.error.get() as Error).message).toBe('neg');
+		expect(m.loading.get()).toBe(false);
 		expect(n).toBe(2);
 	});
 	it('a newer run aborts the older one', async () => {
@@ -189,8 +189,8 @@ describe('mutation', () => {
 		const second = m.run(2);
 		await expect(first).rejects.toBeInstanceOf(AbortedError);
 		await expect(second).resolves.toBe(2);
-		expect(m.value()).toBe(2);
-		expect(m.error()).toBeUndefined();
+		expect(m.value.get()).toBe(2);
+		expect(m.error.get()).toBeUndefined();
 	});
 });
 

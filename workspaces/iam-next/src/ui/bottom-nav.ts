@@ -40,13 +40,15 @@ export class BottomNav extends UIElement {
 	readonly items = state<readonly NavItem[]>([]);
 
 	protected override template() {
-		const router = (this.closest('std-router') as StdRouter | null)?.router;
-		const path = router?.location().pathname;
-		return t`<nav style="display: contents" aria-label="Primary">${this.items().map(
-			(item) => t`<a href=${item.href} aria-current=${isActive(path, item.href) ? 'page' : null}>
-				${item.glyph ? t`<span class="glyph" aria-hidden="true">${item.glyph}</span>` : null}
-				<span>${item.label}</span></a>`,
-		)}</nav>`;
+		return () => {
+			const router = (this.closest('std-router') as StdRouter | null)?.router;
+			const path = router?.location.get().pathname;
+			return t`<nav style="display: contents" aria-label="Primary">${this.items.get().map(
+				(item) => t`<a href=${item.href} aria-current=${isActive(path, item.href) ? 'page' : null}>
+					${item.glyph ? t`<span class="glyph" aria-hidden="true">${item.glyph}</span>` : null}
+					<span>${item.label}</span></a>`,
+			)}</nav>`;
+		};
 	}
 }
 
