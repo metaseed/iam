@@ -55,22 +55,22 @@ describe('warning container', () => {
 
 describe('images, video, deep links', () => {
 	it('imsize sets width and height', () => {
-		expect(html('![a](x.png =100x50)')).toMatch(/width=\"100\".*height=\"50\"|height=\"50\".*width=\"100\"/);
+		expect(html('![a](x.png =100x50)')).toMatch(/width="100".*height="50"|height="50".*width="100"/);
 	});
 	it('video embeds youtube', () => {
 		expect(html('@[youtube](dQw4w9WgXcQ)')).toContain('youtube.com/embed/dQw4w9WgXcQ');
 	});
 	it('headings get a deep link', () => {
-		expect(html('## Hi')).toContain('<a class=\"deep-link\" href=\"#hi\"');
+		expect(html('## Hi')).toContain('<a class="deep-link" href="#hi"');
 	});
 });
 
 describe('image size details', () => {
 	it('handles title and percent, leaves plain images to markdown-it', () => {
-		const a = html('![x](a.png \"T\" =50%x)');
-		expect(a).toContain('width=\"50%\"');
-		expect(a).toContain('title=\"T\"');
+		const a = html('![x](a.png "T" =50%x)');
+		expect(a).toContain('width="50%"');
+		expect(a).toContain('title="T"');
 		expect(a).not.toContain('height');
-		expect(html('![x](a.png)')).toContain('<img src=\"a.png\" alt=\"x\">');
+		expect(html('![x](a.png)')).toContain('<img src="a.png" alt="x">');
 	});
 });

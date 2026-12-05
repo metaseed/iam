@@ -1,4 +1,5 @@
 @import '@awesome.me/webawesome/dist/styles/webawesome.css';
+@import 'katex/dist/katex.min.css';
 
 body { margin: 0; font-family: var(--wa-font-family-body); color: var(--wa-color-text-normal); background: var(--wa-color-surface-default); }
 
@@ -23,3 +24,6 @@ iam-gallery section > h2 { flex-basis: 100%; margin: 0; }
 iam-doc-view img { max-width: 100%; height: auto; }
 .task-list-item { list-style: none; }
 div.warning { border-inline-start: 4px solid var(--wa-color-warning-fill-loud, orange); background: var(--wa-color-warning-fill-quiet, transparent); padding: .5rem 1rem; margin-block: 1rem; }
+
+.math-block { overflow-x: auto; text-align: center; }
+.math-error { color: var(--wa-color-danger-fill-loud, red); font-family: monospace; }

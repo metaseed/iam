@@ -6,7 +6,11 @@
 // Errors render as the source text with an error class instead of throwing.
 import type MarkdownIt from 'markdown-it';
 import katex from 'katex';
-import asciiMathToLatex from 'asciimath-to-latex';
+import asciiMathModule from 'asciimath-to-latex';
+
+// The package is CommonJS with `exports.default`; depending on the bundler the import is the function or the module.
+const asciiMathToLatex: (s: string) => string =
+	typeof asciiMathModule === 'function' ? asciiMathModule : (asciiMathModule as unknown as { default: (s: string) => string }).default;
 
 function toHtml(source: string, ascii: boolean, displayMode: boolean): string {
 	try {
