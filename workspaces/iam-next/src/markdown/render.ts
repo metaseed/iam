@@ -54,6 +54,13 @@ md.core.ruler.push('heading_ids', (state) => {
 		used.set(base, n + 1);
 		const id = n === 0 ? base : `${base}-${n}`;
 		token.attrSet('id', id);
+		// Hover link to the heading (old `anchor` permalink); the href is relative to the document URL.
+		const mk = (type: string, tag: string, nesting: 1 | 0 | -1) => new state.Token(type, tag, nesting);
+		const open = mk('link_open', 'a', 1);
+		open.attrs = [['class', 'deep-link'], ['href', `#${id}`], ['aria-label', 'Link to this heading']];
+		const symbol = mk('text', '', 0);
+		symbol.content = '#';
+		state.tokens[i + 1]?.children?.push(open, symbol, mk('link_close', 'a', -1));
 	});
 });
 

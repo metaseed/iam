@@ -25,7 +25,7 @@ describe('splitHeadMeta', () => {
 describe('renderMarkdown', () => {
 	it('renders html and exposes meta', () => {
 		const { html, meta } = renderMarkdown('---\ntag: [t]\n---\n# Title\n\ntext');
-		expect(html).toContain('<h1 id="title">Title</h1>');
+		expect(html).toContain('<h1 id="title">Title<a class="deep-link"');
 		expect(meta.tag).toEqual(['t']);
 	});
 });

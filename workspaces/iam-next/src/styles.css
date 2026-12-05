@@ -16,3 +16,10 @@ iam-app .drawer-nav a { color: inherit; text-decoration: none; padding: var(--wa
 iam-home, iam-explore, iam-message, iam-search, iam-me, iam-not-found, iam-doc-view, iam-gallery { display: block; max-width: 52rem; margin: 0 auto; padding: 1rem; }
 iam-gallery section { margin-block: var(--wa-space-l); display: flex; flex-wrap: wrap; align-items: center; gap: var(--wa-space-s); }
 iam-gallery section > h2 { flex-basis: 100%; margin: 0; }
+
+/* heading deep links (old markdown-it-anchor permalink) */
+.deep-link { margin-left: .35em; color: var(--wa-color-text-quiet); text-decoration: none; visibility: hidden; }
+:is(h1, h2, h3, h4, h5, h6):hover > .deep-link, .deep-link:focus-visible { visibility: visible; }
+iam-doc-view img { max-width: 100%; height: auto; }
+.task-list-item { list-style: none; }
+div.warning { border-inline-start: 4px solid var(--wa-color-warning-fill-loud, orange); background: var(--wa-color-warning-fill-quiet, transparent); padding: .5rem 1rem; margin-block: 1rem; }

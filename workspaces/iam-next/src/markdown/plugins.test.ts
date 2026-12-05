@@ -52,3 +52,15 @@ describe('warning container', () => {
 		expect(html('::: warning\nx\n:::')).toContain('<div class="warning">\n');
 	});
 });
+
+describe('images, video, deep links', () => {
+	it('imsize sets width and height', () => {
+		expect(html('![a](x.png =100x50)')).toMatch(/width=\"100\".*height=\"50\"|height=\"50\".*width=\"100\"/);
+	});
+	it('video embeds youtube', () => {
+		expect(html('@[youtube](dQw4w9WgXcQ)')).toContain('youtube.com/embed/dQw4w9WgXcQ');
+	});
+	it('headings get a deep link', () => {
+		expect(html('## Hi')).toContain('<a class=\"deep-link\" href=\"#hi\"');
+	});
+});

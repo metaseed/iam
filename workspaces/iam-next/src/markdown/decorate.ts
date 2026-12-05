@@ -37,7 +37,9 @@ export function collectHeadings(article: ParentNode): TocItem[] {
 	const headings = [...article.querySelectorAll<HTMLHeadingElement>('h1,h2,h3,h4,h5,h6')].filter((h) => !NO_TOC.test(h.className));
 	const used = new Set(headings.map((h) => h.id).filter(Boolean));
 	return headings.map((h) => {
-		const text = (h.textContent ?? '').trim();
+		const clone = h.cloneNode(true) as HTMLElement;
+		clone.querySelectorAll('.deep-link').forEach((a) => a.remove());
+		const text = (clone.textContent ?? '').trim();
 		if (!h.id) {
 			const base = slugify(text);
 			let id = base;
