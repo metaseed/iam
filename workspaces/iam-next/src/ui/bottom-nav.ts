@@ -1,6 +1,6 @@
 // Replaces `bottom-navigation`: a fixed bottom bar of links with the current route highlighted. Place it inside
 // `<std-router>` so it can follow the route. Set `items` before or after connecting (it is a signal).
-import { css, state, t, tag, UIElement } from '@std-ui/core';
+import { css, map, state, t, tag, UIElement } from '@std-ui/core';
 import type { StdRouter } from '@std-ui/router';
 
 export interface NavItem {
@@ -43,7 +43,8 @@ export class BottomNav extends UIElement {
 		return () => {
 			const router = (this.closest('std-router') as StdRouter | null)?.router;
 			const path = router?.location.get().pathname;
-			return t`<nav style="display: contents" aria-label="Primary">${this.items.get().map(
+			return t`<nav style="display: contents" aria-label="Primary">${map(
+				this.items,
 				(item) => t`<a href=${item.href} aria-current=${isActive(path, item.href) ? 'page' : null}>
 					${item.glyph ? t`<span class="glyph" aria-hidden="true">${item.glyph}</span>` : null}
 					<span>${item.label}</span></a>`,
