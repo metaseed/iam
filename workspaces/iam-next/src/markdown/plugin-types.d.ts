@@ -8,7 +8,6 @@ declare module 'markdown-it-mark' { const plugin: MdPlugin; export default plugi
 declare module 'markdown-it-abbr' { const plugin: MdPlugin; export default plugin; }
 declare module 'markdown-it-deflist' { const plugin: MdPlugin; export default plugin; }
 declare module 'markdown-it-footnote' { const plugin: MdPlugin; export default plugin; }
-declare module 'markdown-it-imsize' { const plugin: MdPlugin; export default plugin; }
 declare module 'markdown-it-video' { const plugin: MdPlugin; export default plugin; }
 declare module 'markdown-it-container' { const plugin: MdPlugin; export default plugin; }
 declare module 'markdown-it-emoji' { export const full: MdPlugin; export const light: MdPlugin; export const bare: MdPlugin; }

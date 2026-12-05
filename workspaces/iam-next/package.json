@@ -11,7 +11,9 @@
 	},
 	"dependencies": {
 		"@awesome.me/webawesome": "^3.15.0",
+		"asciimath-to-latex": "^0.5.1",
 		"js-yaml": "^4.1.0",
+		"katex": "^0.19.1",
 		"markdown-it": "^14.1.0",
 		"markdown-it-abbr": "^2.0.0",
 		"markdown-it-container": "^4.0.0",
@@ -26,6 +28,7 @@
 	},
 	"devDependencies": {
 		"@types/js-yaml": "^4.0.9",
+		"@types/katex": "^0.16.8",
 		"@types/markdown-it": "^14.1.2",
 		"@types/node": "^22.0.0",
 		"esbuild": "^0.28.2",

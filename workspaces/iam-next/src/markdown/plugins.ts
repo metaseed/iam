@@ -9,7 +9,7 @@ import abbr from 'markdown-it-abbr';
 import deflist from 'markdown-it-deflist';
 import footnote from 'markdown-it-footnote';
 import container from 'markdown-it-container';
-import imsize from 'markdown-it-imsize';
+import { imageSize } from './imsize.ts';
 import video from 'markdown-it-video';
 import { full as emoji } from 'markdown-it-emoji';
 
@@ -70,5 +70,5 @@ export function warningContainer(md: MarkdownIt, name = 'warning'): void {
 
 /** Everything the old viewer used from the npm plugins, plus the two small ones above. */
 export function useBasicPlugins(md: MarkdownIt): void {
-	md.use(sub).use(sup).use(ins).use(mark).use(abbr).use(deflist).use(footnote).use(emoji).use(imsize, { autofill: true }).use(video, { youtube: { width: 640, height: 390 } }).use(taskLists).use(warningContainer);
+	md.use(sub).use(sup).use(ins).use(mark).use(abbr).use(deflist).use(footnote).use(emoji).use(imageSize).use(video, { youtube: { width: 640, height: 390 } }).use(taskLists).use(warningContainer);
 }

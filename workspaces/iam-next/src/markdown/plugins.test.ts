@@ -64,3 +64,13 @@ describe('images, video, deep links', () => {
 		expect(html('## Hi')).toContain('<a class=\"deep-link\" href=\"#hi\"');
 	});
 });
+
+describe('image size details', () => {
+	it('handles title and percent, leaves plain images to markdown-it', () => {
+		const a = html('![x](a.png \"T\" =50%x)');
+		expect(a).toContain('width=\"50%\"');
+		expect(a).toContain('title=\"T\"');
+		expect(a).not.toContain('height');
+		expect(html('![x](a.png)')).toContain('<img src=\"a.png\" alt=\"x\">');
+	});
+});
