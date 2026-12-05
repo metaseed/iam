@@ -2,6 +2,7 @@
 // the ~20 plugins of the old viewer are ported in Phase 4.
 import MarkdownIt from 'markdown-it';
 import { load } from 'js-yaml';
+import { useBasicPlugins } from './plugins.ts';
 
 export interface HeadMeta {
 	author?: string;
@@ -40,6 +41,7 @@ export function slugify(text: string): string {
 }
 
 const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
+useBasicPlugins(md);
 
 // Gives every heading a unique `id`, so deep links work from the first render.
 md.core.ruler.push('heading_ids', (state) => {

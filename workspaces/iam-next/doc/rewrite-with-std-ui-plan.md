@@ -184,7 +184,9 @@ Remaining:
 - [ ] Still open for these two: the commit history list in version (needs `listCommits`), and an empty sub page list shown for editing (Phase 5).
 - [x] Toc parity (`ui/toc.ts`): embedded "Contents" heading, collapsed to the first 4 entries with an expand button, floating "▲" and "TOC" buttons that show while scrolling up (TOC opens a panel with all headings, closed by an outside click), jumps leave room for the sticky top bar (measured, not the old fixed 80 px). 160 tests, `tsc` clean; not browser-checked. The old small-screen auto-hide is not ported (the panel is closed until opened).
 - [ ] Tags: the "open tags cloud" link, then editing (Phase 5).
-- [ ] The ~20 markdown-it plugins (the old `markdown-it-plugins` folder), code blocks (`i-code`, Prism, code-example), Mermaid, KaTeX, lazy images (lozad), code-fence script run with the same isolation.
+- [x] First batch of markdown-it plugins (`markdown/plugins.ts`, 9 new tests, 167 total, `tsc` clean; not browser-checked): npm plugins `sub`, `sup`, `ins`, `mark`, `abbr`, `deflist`, `footnote`, `emoji` (full set), and `container` for `::: warning Title`; ported `taskLists` (enabled checkboxes in a label). Types for the untyped plugins are in `plugin-types.d.ts`. Changes: task-list labels keep inline formatting (the old plugin re-inserted the raw source text) and ids are a counter instead of random; footnote links use the plain `#fn` form (the old copy had a `getUrl` option, needed only for the Angular base href). Installed with `npm install --workspaces=false --include-workspace-root=false` (yarn is not on this PATH).
+- [ ] Still to port from the plugin folder: `imsize` (image `=WxH`), `anchor` permalink icon, `markdown-it-video`, `latex`/KaTeX, `source-line` (editor scroll sync, Phase 5), `lisp`, `mermaid`, and the code/fence/highlight/script-run group.
+- [ ] Remaining of the original item: code blocks (`i-code`, Prism, code-example), Mermaid, KaTeX, lazy images (lozad), code-fence script run with the same isolation.
 - [ ] Doc view states: save pending (`isDbDirty`), deleted doc, offline; scroll position restore.
 - [ ] Sanitizing decision for raw HTML in docs.
 - [ ] Comparison against the Angular viewer on a corpus of real docs.
@@ -239,7 +241,7 @@ Estimated total remaining: about 14-17 weeks for one developer. Adopting Web Awe
 
 ## 8. Next steps
 
-1. Continue Phase 4 (see "Remaining" there): the markdown-it plugins next. Check the version, sub page and toc widgets in the browser.
+1. Continue Phase 4 (see "Remaining" there): the rest of the markdown-it plugins next (`imsize`, `anchor` permalink, video, KaTeX, then the code group). Check the version, sub page and toc widgets in the browser.
 2. Finish the remaining Phase 1 items above (form input wrapper, remaining core services, a11y pass) when a page needs them.
 3. Run `npm run size` in std-ui to get the official size numbers after the `render()` change.
 4. Working agreement: do not commit or push without being asked; live tests never modify or delete existing docs (writes go to `iam-test`).
