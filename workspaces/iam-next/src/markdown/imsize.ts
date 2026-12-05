@@ -31,6 +31,8 @@ export function takeAltSize(label: string): { size?: Size; alt: string } {
 	return { size: { width: m[2] ?? '', height: m[3] ?? '' }, alt };
 }
 
+const px = (v: string) => (v.endsWith('%') ? v : `${v}px`);
+
 export function imageSize(md: MarkdownIt): void {
 	md.inline.ruler.before('image', 'image_size', (state, silent) => {
 		const src = state.src;
@@ -104,6 +106,9 @@ export function imageSize(md: MarkdownIt): void {
 			if (title) token.attrs.push(['title', title]);
 			if (size.width) token.attrs.push(['width', size.width]);
 			if (size.height) token.attrs.push(['height', size.height]);
+			// The attributes alone lose against a stylesheet's `height: auto`, so the size is also set as a style.
+			const css = [size.width && `width:${px(size.width)}`, size.height && `height:${px(size.height)}`].filter(Boolean).join(';');
+			if (css) token.attrs.push(['style', css]);
 		}
 		state.pos = pos;
 		return true;
