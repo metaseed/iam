@@ -14,7 +14,7 @@ describe('math', () => {
 		expect(html('```AsciiMath\nx^2\n```')).toContain('katex-display');
 	});
 	it('leaves other fences alone', () => {
-		expect(html('```js\nlet a\n```')).toContain('<pre><code class="language-js">');
+		expect(html('```js\nlet a\n```')).toContain('markdown-code');
 	});
 	it('shows bad input as text instead of throwing', () => {
 		expect(html('`$\\frac{$`')).toContain('math-error');

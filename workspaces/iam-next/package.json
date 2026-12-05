@@ -24,13 +24,15 @@
 		"markdown-it-mark": "^4.0.0",
 		"markdown-it-sub": "^2.0.0",
 		"markdown-it-sup": "^2.0.0",
-		"markdown-it-video": "^0.6.3"
+		"markdown-it-video": "^0.6.3",
+		"prismjs": "^1.30.0"
 	},
 	"devDependencies": {
 		"@types/js-yaml": "^4.0.9",
 		"@types/katex": "^0.16.8",
 		"@types/markdown-it": "^14.1.2",
 		"@types/node": "^22.0.0",
+		"@types/prismjs": "^1.26.6",
 		"esbuild": "^0.28.2",
 		"fake-indexeddb": "^6.2.8",
 		"jsdom": "^31.0.1",
