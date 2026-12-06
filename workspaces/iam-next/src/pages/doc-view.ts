@@ -1,7 +1,7 @@
 // Doc view at `/doc?id=<n>&f=md`: reads through the caches (store -> IndexedDB -> GitHub), so a doc seen before shows
 // at once and is refreshed when GitHub has a newer version.
 import '../ui/components.ts';
-import { state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
+import { computed, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
 import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { createDecorators, decorate } from '../markdown/decorate.ts';
@@ -47,7 +47,9 @@ export class DocView extends UIElement {
 		this.#undecorate?.();
 		this.#decoratedFor = value;
 		const tag = (name: string) => this.#store.get()?.tags.get(name); // read in the widget's template: reactive
-		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, loadMetas: (ids) => this.#loadMetas(ids), docMeta: (id) => this.#store.get()?.metas.get(id) }, this.#decorators);
+		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, history: () => getCaches().then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
+		 docMeta: (id) => this.#store.get()?.metas.get(id),
+		 metaSignal: (id) => computed(() => this.#store.get()?.metas.get(id)) }, this.#decorators);
 	}
 
 	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */

@@ -3,6 +3,7 @@
 import { HttpError } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
 import type { Issue, Label } from '../github/issues.ts';
+import type { Commit } from '../github/model.ts';
 import { credentials } from '../github/auth.ts';
 import type { Repository } from '../github/repository.ts';
 import { splitHeadMeta } from '../markdown/render.ts';
@@ -265,6 +266,12 @@ export class GithubCache implements NextCache {
 	}
 
 	/** Issue title search merged with file content search; titles from issues win. */
+	/** Commits that touched a doc's file, newest first. */
+	async history(id: number, format: string): Promise<Commit[]> {
+		const repo = await this.#repo();
+		return repo.listCommits({ path: `${DOCUMENTS_FOLDER_NAME}/${id}.${format}` });
+	}
+
 	async search(query: string): Promise<SearchHit[]> {
 		const repo = await this.#repo();
 		const [issues, files] = await Promise.all([repo.searchIssue(query), repo.searchCode(query)]);

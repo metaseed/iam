@@ -3,7 +3,7 @@
 // never re-split, so adding a widget does not re-render the article.
 // A decorator returns a cleanup that undoes its change. Widgets are rendered with `render(..., { before })`, next to the
 // doc's own nodes (which `unsafeHtml` owns), so nothing is wrapped or cleared.
-import { render, t } from '@std-ui/core';
+import { render, t, type ReadableSignal } from '@std-ui/core';
 import { codeActions } from './code.ts';
 import { mermaidDecorator } from './mermaid.ts';
 import { scriptDecorator } from './script-run.ts';
@@ -12,6 +12,7 @@ import '../ui/tags.ts';
 import '../ui/toc.ts';
 import '../ui/version.ts';
 import type { DocMeta } from '../cache/model.ts';
+import type { Commit } from '../github/model.ts';
 import type { Tag } from '../store/doc-store.ts';
 import { slugify, type HeadMeta, type TocItem } from './render.ts';
 
@@ -22,9 +23,13 @@ export interface DecorateContext {
 	/** Id of the doc and a lookup of any doc's meta (dates, titles), for the version and sub page widgets. */
 	id?: number;
 	docMeta?: (id: number) => DocMeta | undefined;
+	/** The meta of a doc as a signal, for widgets that show it. */
+	metaSignal?: (id: number) => ReadableSignal<DocMeta | undefined>;
 	format?: string;
 	/** Loads the metas of docs the store may not have yet (sub pages); errors are the caller's to log. */
 	loadMetas?: (ids: readonly number[]) => void;
+	/** Loads the commits of this doc for the version widget's history list. */
+	history?: () => Promise<Commit[]>;
 }
 
 /** `before` is where widgets go: all decorators render before the same node, so they end up in decorator order. */
@@ -71,9 +76,9 @@ export const tagsDecorator: Decorator = (article, { meta, tag }, before) => {
 };
 
 /** Create and update date, from the store's meta (read in the widget, so it updates when the meta changes). */
-export const versionDecorator: Decorator = (article, { id, docMeta }, before) => {
-	if (id === undefined || !docMeta) return;
-	const w = render(t`<iam-version .createdAt=${() => docMeta(id)?.createDate} .updatedAt=${() => docMeta(id)?.updateDate}></iam-version>`, article, { before });
+export const versionDecorator: Decorator = (article, { id, metaSignal, history }, before) => {
+	if (id === undefined || !metaSignal) return;
+	const w = render(t`<iam-version .meta=${metaSignal(id)} .history=${history}></iam-version>`, article, { before });
 	return () => w.dispose();
 };
 

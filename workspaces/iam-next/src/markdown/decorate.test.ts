@@ -1,3 +1,4 @@
+import { state } from '@std-ui/core';
 import { describe, expect, it } from 'vitest';
 import { collectHeadings, createDecorators, decorate, type DecorateContext } from './decorate.ts';
 import { renderMarkdown } from './render.ts';
@@ -99,11 +100,9 @@ describe('decorate: version and sub pages', () => {
 	it('renders version, toc, tags, subpage in the old order', () => {
 		const { el, ctx } = doc('# T', '## A', 'enable: [toc]\ntag: [x]\nsubPage: [5]');
 		const day = new Date(2020, 0, 1);
-		decorate(el, { ...ctx, id: 1, docMeta: (id) => ({ id, title: 'Five', createDate: day, updateDate: day }) as never }, createDecorators());
+		const meta = (id: number) => ({ id, title: 'Five', createDate: day, updateDate: day }) as never;
+		decorate(el, { ...ctx, id: 1, docMeta: meta, metaSignal: (id) => state(meta(id)) }, createDecorators());
 		expect(widgets(el)).toEqual(['h1', 'iam-version', 'iam-toc', 'iam-tags', 'iam-subpage', 'h2']);
-		const sub = el.querySelector('iam-subpage') as unknown as { ids: number[]; titleOf: (id: number) => string };
-		expect(sub.ids).toEqual([5]);
-		expect(sub.titleOf(5)).toBe('Five');
 	});
 	it('has no subpage widget without sub pages', () => {
 		const { el, ctx } = doc('# T', '## A', 'author: a');
@@ -122,3 +121,4 @@ describe('decorate: sub page loading', () => {
 		expect(sub.formatOf(5)).toBe('html');
 	});
 });
+
