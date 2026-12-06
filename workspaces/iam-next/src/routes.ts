@@ -2,8 +2,6 @@
 // the browser is idle (replaces `SelectivePreloadingStrategy`), and every page is fetched early when a link to it is
 // hovered or focused (see `lib/preload.ts`). `keepAlive` replaces `CustomRouteReuseStrategy` for home.
 import type { RouteDef } from '@std-ui/router';
-import './pages/route-error.ts';
-
 const pages: RouteDef[] = [
 	{ path: '/', redirect: '/home' },
 	{
@@ -28,5 +26,5 @@ const pages: RouteDef[] = [
 	{ path: '*', element: 'iam-not-found', title: 'Not found - iam', lazy: () => import('./pages/not-found.ts') },
 ];
 
-// A failed page load shows `<iam-route-error>` (and logs) instead of an empty outlet.
-export const routes: RouteDef[] = pages.map((r) => (r.element ? { ...r, errorElement: 'iam-route-error' } : r));
+// A failed page load shows std-ui's built-in `<std-route-error>` (stack in dev, a generic message in production).
+export const routes: RouteDef[] = pages;
