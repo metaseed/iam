@@ -196,7 +196,7 @@ Remaining:
 - [ ] Still to port from the plugin folder: `source-line` (editor scroll sync, Phase 5) and the code/fence/highlight/script-run group.
 - [x] Lazy images (`lazyImages` in `markdown/plugins.ts`, 1 new test, 200 total, `tsc` clean; not browser-checked): every image, plain or sized, gets `loading="lazy" decoding="async"`. Native lazy loading replaces the `lozad` observer, so no JS or dependency. Two older tests that expected a bare `<img>` were updated.
 - [ ] Remaining of the original item: code-example, code-fence script run with the same isolation.
-- [ ] Doc view states: save pending (`isDbDirty`), deleted doc, offline; scroll position restore.
+- [x] Doc view states (`pages/doc-view.ts`, `lib/online.ts`; `tsc` clean; offline notice checked in the browser by firing `offline`/`online` events, the others are **not** browser-checked and have no unit test): one notice above the doc, most important first: deleted, "Saving to GitHub...", "saved on this device, not yet on GitHub" (`isDbDirty`/`isStoreDirty`), offline, "could not check for a newer version" (refresh failed but a saved copy is shown). Scroll position restore is left to the Navigation API (not verified on this page).
 - [ ] Sanitizing decision for raw HTML in docs.
 - [ ] Comparison against the Angular viewer on a corpus of real docs.
 

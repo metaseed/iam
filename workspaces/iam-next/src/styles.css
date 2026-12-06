@@ -52,3 +52,5 @@ div.warning { border-inline-start: 4px solid var(--wa-color-warning-fill-loud, o
 .mermaid-diagram .mermaid-source { text-align: left; white-space: pre; }
 .mermaid-diagram.mermaid-done svg { max-width: 100%; height: auto; }
 .mermaid-diagram.mermaid-error { outline: 1px solid var(--wa-color-danger-fill-loud, red); }
+
+.doc-notice { margin-bottom: 1rem; }

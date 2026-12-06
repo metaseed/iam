@@ -6,6 +6,7 @@ import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { createDecorators, decorate } from '../markdown/decorate.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
+import { isOnline } from '../lib/online.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 
 @tag('iam-doc-view')
@@ -69,7 +70,24 @@ export class DocView extends UIElement {
 			const value = this.#rendered?.get();
 			if (load.error.get() && !value) return t`<wa-callout variant="danger">${String(load.error.get())}</wa-callout>`;
 			if (!value) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
+			const store = this.#store.get();
+			const id = Number(this.docId);
+			const status = store?.statuses.get(id);
+			// One notice at most, the most important first. The doc itself is always shown (from the local copy).
+			let notice: ReturnType<typeof t> | undefined;
+			if (store?.contents.get(id)?.isDeleted) {
+				notice = t`<wa-callout variant="danger" class="doc-notice">This doc was deleted.</wa-callout>`;
+			} else if (status?.isSyncing) {
+				notice = t`<wa-callout variant="neutral" class="doc-notice" role="status">Saving to GitHub...</wa-callout>`;
+			} else if (status?.isDbDirty || status?.isStoreDirty) {
+				notice = t`<wa-callout variant="warning" class="doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</wa-callout>`;
+			} else if (!isOnline().get()) {
+				notice = t`<wa-callout variant="neutral" class="doc-notice" role="status">Offline: showing the copy saved on this device.</wa-callout>`;
+			} else if (load.error.get()) {
+				notice = t`<wa-callout variant="warning" class="doc-notice" role="status">Could not check for a newer version. Showing the saved copy.</wa-callout>`;
+			}
 			return t`
+				${notice}
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}
