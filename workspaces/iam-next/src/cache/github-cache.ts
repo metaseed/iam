@@ -3,6 +3,7 @@
 import { HttpError } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
 import type { Issue, Label } from '../github/issues.ts';
+import { credentials } from '../github/auth.ts';
 import type { Repository } from '../github/repository.ts';
 import { splitHeadMeta } from '../markdown/render.ts';
 import { issueToDocMeta, metaFromContent, getTitle, parseDocumentName, sanitizeTitle } from './doc-meta.ts';
@@ -31,12 +32,16 @@ export interface GithubCacheOptions {
 	/** Id range now known to be cached: `low` is exclusive, `high` inclusive. */
 	onIdRange?: (range: { low?: number; high?: number }) => void;
 	now?: () => number;
+	/** Read doc files from the public raw endpoint (no API quota). Default: while signed out. */
+	useRaw?: () => boolean;
 }
 
 const commitMessage = (title: string, version?: string, change?: string): string =>
 	`${title}${version ? `, ver: ${version}` : ''}${change ? `, change: ${change}` : ''}`;
 
 const is404 = (e: unknown): boolean => e instanceof HttpError && e.status === 404;
+/** GitHub answers 403 (or 429) when the API quota is used up; anonymous callers get 60 calls per hour. */
+const isRateLimited = (e: unknown): boolean => e instanceof HttpError && (e.status === 403 || e.status === 429);
 
 /** Which GitHub pages (1 based) hold the ids around `id`; mirrors the old page heuristics. */
 export function pagesFor(id: number, highestId: number, isBelowKey: boolean): number[] {
@@ -155,9 +160,28 @@ export class GithubCache implements NextCache {
 		return unique;
 	}
 
+	/**
+	 * The issue holds the full meta (dates, labels). When the API quota is used up, a meta is built from the doc file
+	 * on the raw endpoint instead: title, summary, picture and head meta only; the dates are unknown (epoch), so any
+	 * cached meta with real dates wins over it.
+	 */
 	async readMeta(id: number): Promise<DocMeta> {
 		const repo = await this.#repo();
-		return this.#toMeta(await repo.issue.get(id));
+		try {
+			return this.#toMeta(await repo.issue.get(id));
+		} catch (e) {
+			if (!isRateLimited(e)) throw e;
+			log.warn(`API quota used up, building the meta of ${id} from its file`);
+			try {
+				const { content } = await repo.getContentsRaw(`${DOCUMENTS_FOLDER_NAME}/${id}.md`);
+				const { meta: head } = splitHeadMeta(content);
+				const epoch = new Date(0);
+				const old = { version: head.version, subPage: head.subPage, enable: head.enable, tag: head.tag } as DocMeta;
+				return metaFromContent(id, content, this.options.contentUrl(id, getTitle(content), 'md'), 'md', epoch, epoch, old).meta;
+			} catch {
+				throw e; // the original error is the useful one
+			}
+		}
 	}
 
 	/**
@@ -167,17 +191,35 @@ export class GithubCache implements NextCache {
 	async readContent(id: number, format: string): Promise<DocContent> {
 		const repo = await this.#repo();
 		let state = 0;
+		const useRaw = (this.options.useRaw ?? (() => !credentials.peek()))();
+		// Signed out (or out of quota) reads the file from the raw endpoint, which has no API limit.
+		const fetchFile = async (path: string): Promise<{ content?: string; sha: string }> => {
+			if (useRaw) return repo.getContentsRaw(path);
+			try {
+				return (await repo.getContents(path)) as { content?: string; sha: string };
+			} catch (e) {
+				if (isRateLimited(e)) return repo.getContentsRaw(path);
+				throw e;
+			}
+		};
 		const get = async (fmt: string, isDeleted = false, title?: string): Promise<DocContent> => {
 			if (isDeleted) return { id, content: '', sha: '', format: fmt, isDeleted: true };
 			const path = `${DOCUMENTS_FOLDER_NAME}/${title ? `${sanitizeTitle(title)}_` : ''}${id}${fmt ? `.${fmt}` : ''}`;
 			try {
-				const c = (await repo.getContents(path)) as { content?: string; sha: string };
+				const c = await fetchFile(path);
 				return { id, content: c.content ?? '', sha: c.sha, format: fmt, isDeleted: false };
 			} catch (e) {
 				if (!is404(e)) throw e;
 				if (state === 0) {
 					state = 1;
-					const meta = await this.readMeta(id); // someone may have renamed or deleted it
+					let meta: DocMeta;
+					try {
+						meta = await this.readMeta(id); // someone may have renamed or deleted it
+					} catch (metaError) {
+						if (!isRateLimited(metaError)) throw metaError;
+						state = 2; // cannot ask: only the bare name is left to try
+						return get('');
+					}
 					return get(meta.format, meta.isDeleted, meta.title);
 				}
 				if (fmt && state === 1) {

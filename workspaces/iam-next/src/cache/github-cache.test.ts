@@ -53,7 +53,7 @@ describe('pagesFor', () => {
 function fakeRepo(over: Record<string, unknown> = {}) {
 	const issueApi = { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn() };
 	const repo = { issue: issueApi, getContents: vi.fn(), newFile: vi.fn(), updateFile: vi.fn(), getSha: vi.fn(), delFile: vi.fn(), searchIssue: vi.fn(), searchCode: vi.fn(), ...over };
-	const cache = new GithubCache(repo as unknown as Repository, { contentUrl: (id, t, f) => `http://app/doc?id=${id}&f=${f}&t=${t}` });
+	const cache = new GithubCache(repo as unknown as Repository, { contentUrl: (id, t, f) => `http://app/doc?id=${id}&f=${f}&t=${t}`, useRaw: () => false });
 	return { repo, issueApi, cache };
 }
 
@@ -109,6 +109,64 @@ describe('GithubCache', () => {
 		issueApi.get.mockResolvedValue(issue(7, { title: 'a:b' }));
 		await expect(cache.readContent(7, 'md')).rejects.toThrow('could not get content');
 		expect(repo.getContents.mock.calls.map((c) => c[0])).toEqual(['documents/7.md', 'documents/7.md', 'documents/7']);
+	});
+
+	describe('raw reads (no API quota)', () => {
+		const raw = (content: string) => ({ content, sha: 'rawsha' });
+		const make = (useRaw: boolean) => {
+			const { repo, issueApi } = fakeRepo({ getContentsRaw: vi.fn() });
+			const cache = new GithubCache(repo as unknown as Repository, { contentUrl: () => 'u', useRaw: () => useRaw });
+			return { repo: repo as typeof repo & { getContentsRaw: ReturnType<typeof vi.fn> }, issueApi, cache };
+		};
+
+		it('readContent uses only the raw endpoint while signed out', async () => {
+			const { repo, cache } = make(true);
+			repo.getContentsRaw.mockResolvedValue(raw('# T'));
+			expect(await cache.readContent(7, 'md')).toMatchObject({ id: 7, content: '# T', sha: 'rawsha', format: 'md' });
+			expect(repo.getContentsRaw).toHaveBeenCalledWith('documents/7.md');
+			expect(repo.getContents).not.toHaveBeenCalled();
+		});
+
+		it('readContent falls back to raw when the API quota is used up', async () => {
+			const { repo, cache } = make(false);
+			repo.getContents.mockRejectedValue(err(403));
+			repo.getContentsRaw.mockResolvedValue(raw('# T'));
+			expect(await cache.readContent(7, 'md')).toMatchObject({ content: '# T' });
+		});
+
+		it('readContent on 404 with the quota gone tries the bare name instead of failing on the meta', async () => {
+			const { repo, issueApi, cache } = make(true);
+			// only the bare file exists; the meta fallback (documents/7.md) is a 404 too
+			repo.getContentsRaw.mockImplementation(async (path: string) => {
+				if (path === 'documents/7') return raw('# bare');
+				throw err(404);
+			});
+			issueApi.get.mockRejectedValue(err(403));
+			expect(await cache.readContent(7, 'md')).toMatchObject({ content: '# bare', format: '' });
+			expect(repo.getContentsRaw.mock.calls.map((c) => c[0])).toEqual(['documents/7.md', 'documents/7.md', 'documents/7']); // read, meta fallback read, bare name
+		});
+
+		it('readMeta builds a meta from the file when the quota is used up', async () => {
+			const { repo, issueApi, cache } = make(true);
+			issueApi.get.mockRejectedValue(err(403));
+			repo.getContentsRaw.mockResolvedValue(raw('# Title\n---\nversion: 1.2.0\nsubPage: [3, 4]\ntag: [x]\n---\n*sum*'));
+			const meta = await cache.readMeta(7);
+			expect(meta).toMatchObject({ id: 7, title: 'Title', version: '1.2.0', subPage: [3, 4], tag: ['x'], isDeleted: false });
+			expect(meta.updateDate.getTime()).toBe(0);
+		});
+
+		it('readMeta rethrows the quota error when the file cannot be read either', async () => {
+			const { repo, issueApi, cache } = make(true);
+			issueApi.get.mockRejectedValue(err(403));
+			repo.getContentsRaw.mockRejectedValue(err(404));
+			await expect(cache.readMeta(7)).rejects.toMatchObject({ status: 403 });
+		});
+
+		it('readMeta does not hide other errors', async () => {
+			const { issueApi, cache } = make(true);
+			issueApi.get.mockRejectedValue(err(500));
+			await expect(cache.readMeta(7)).rejects.toMatchObject({ status: 500 });
+		});
 	});
 
 	it('readContent rethrows non-404 errors', async () => {

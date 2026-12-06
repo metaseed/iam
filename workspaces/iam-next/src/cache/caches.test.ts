@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../lib/http.ts';
 import { Idb } from '../lib/idb.ts';
 import { cacheSchema } from '../lib/schema.ts';
@@ -45,6 +45,8 @@ function fakeGithub() {
 
 const noChannel = { channel: null, onlineTarget: new EventTarget() };
 let disposers: Array<() => void> = [];
+// Signed in: reads go through the (fake) API; signed out they use the raw endpoint, which the fake does not have.
+beforeEach(() => signIn({ name: 'n', email: 'e', token: 't' }));
 afterEach(() => { disposers.forEach((d) => d()); disposers = []; vi.useRealTimers(); });
 
 describe('createCaches (all levels, fake GitHub)', () => {
