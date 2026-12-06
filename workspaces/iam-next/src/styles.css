@@ -47,3 +47,8 @@ div.warning { border-inline-start: 4px solid var(--wa-color-warning-fill-loud, o
 .token.number, .token.constant, .token.symbol, .token.property, .token.tag { color: #d19a66; }
 .token.function, .token.class-name { color: #4a8fe0; }
 .token.operator, .token.punctuation { color: var(--wa-color-text-quiet); }
+
+.mermaid-diagram { margin: 1em 0; overflow-x: auto; text-align: center; }
+.mermaid-diagram .mermaid-source { text-align: left; white-space: pre; }
+.mermaid-diagram.mermaid-done svg { max-width: 100%; height: auto; }
+.mermaid-diagram.mermaid-error { outline: 1px solid var(--wa-color-danger-fill-loud, red); }

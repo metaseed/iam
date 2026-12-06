@@ -5,6 +5,7 @@
 // doc's own nodes (which `unsafeHtml` owns), so nothing is wrapped or cleared.
 import { render, t } from '@std-ui/core';
 import { codeActions } from './code.ts';
+import { mermaidDecorator } from './mermaid.ts';
 import '../ui/subpage.ts';
 import '../ui/tags.ts';
 import '../ui/toc.ts';
@@ -88,7 +89,7 @@ export const subPageDecorator: Decorator = (article, { meta, docMeta, loadMetas 
 /** Wires the buttons of the code blocks (wrap, copy, full screen). */
 export const codeDecorator: Decorator = (article) => codeActions(article);
 
-export const createDecorators = (): Decorator[] => [versionDecorator, tocDecorator, tagsDecorator, subPageDecorator, codeDecorator];
+export const createDecorators = (): Decorator[] => [versionDecorator, tocDecorator, tagsDecorator, subPageDecorator, codeDecorator, mermaidDecorator];
 
 /** Runs the decorators on a rendered article; the returned function undoes all of them. */
 export function decorate(article: HTMLElement, doc: DecorateContext, decorators: readonly Decorator[]): () => void {
