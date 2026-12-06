@@ -73,6 +73,19 @@ export function warningContainer(md: MarkdownIt, name = 'warning'): void {
 }
 
 /** Everything the old viewer used from the npm plugins, plus the two small ones above. */
+/** Images load when they come near the viewport (native lazy loading; replaces the old `lozad` observer). */
+export function lazyImages(md: MarkdownIt): void {
+	md.core.ruler.push('lazy_images', (state) => {
+		for (const block of state.tokens) {
+			for (const token of block.children ?? []) {
+				if (token.type !== 'image') continue;
+				if (token.attrIndex('loading') < 0) token.attrPush(['loading', 'lazy']);
+				if (token.attrIndex('decoding') < 0) token.attrPush(['decoding', 'async']);
+			}
+		}
+	});
+}
+
 export function useBasicPlugins(md: MarkdownIt): void {
-	md.use(sub).use(sup).use(ins).use(mark).use(abbr).use(deflist).use(footnote).use(emoji).use(imageSize).use(video, { youtube: { width: 640, height: 390 } }).use(codeBlocks).use(lisp).use(mermaid).use(math).use(taskLists).use(warningContainer);
+	md.use(sub).use(sup).use(ins).use(mark).use(abbr).use(deflist).use(footnote).use(emoji).use(imageSize).use(video, { youtube: { width: 640, height: 390 } }).use(codeBlocks).use(lisp).use(mermaid).use(math).use(taskLists).use(lazyImages).use(warningContainer);
 }

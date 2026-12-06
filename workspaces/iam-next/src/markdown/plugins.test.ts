@@ -71,6 +71,13 @@ describe('image size details', () => {
 		expect(a).toContain('width="50%"');
 		expect(a).toContain('title="T"');
 		expect(a).not.toContain('height');
-		expect(html('![x](a.png)')).toContain('<img src="a.png" alt="x">');
+		expect(html('![x](a.png)')).toContain('<img src="a.png" alt="x" loading="lazy" decoding="async">');
+	});
+});
+describe('lazy images', () => {
+	it('marks plain and sized images', () => {
+		const out = html('![a](x.png) ![b =40x](y.png)');
+		expect(out.match(/loading="lazy"/g)?.length).toBe(2);
+		expect(out.match(/decoding="async"/g)?.length).toBe(2);
 	});
 });

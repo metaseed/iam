@@ -47,6 +47,6 @@ describe('image sizes in the doc syntax', () => {
 		expect(img('![a =10x](x.png =50x)')).toContain('width="10"');
 	});
 	it('plain images are untouched', () => {
-		expect(img('![x](a.png)')).toBe('<img src="a.png" alt="x">');
+		expect(img('![x](a.png)')).toBe('<img src="a.png" alt="x" loading="lazy" decoding="async">');
 	});
 });
