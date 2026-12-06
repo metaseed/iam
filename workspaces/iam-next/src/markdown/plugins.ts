@@ -11,6 +11,7 @@ import footnote from 'markdown-it-footnote';
 import container from 'markdown-it-container';
 import { imageSize } from './imsize.ts';
 import { math } from './math.ts';
+import { lisp } from './lisp.ts';
 import { mermaid } from './mermaid.ts';
 import { codeBlocks } from './code.ts';
 import video from 'markdown-it-video';
@@ -73,5 +74,5 @@ export function warningContainer(md: MarkdownIt, name = 'warning'): void {
 
 /** Everything the old viewer used from the npm plugins, plus the two small ones above. */
 export function useBasicPlugins(md: MarkdownIt): void {
-	md.use(sub).use(sup).use(ins).use(mark).use(abbr).use(deflist).use(footnote).use(emoji).use(imageSize).use(video, { youtube: { width: 640, height: 390 } }).use(codeBlocks).use(mermaid).use(math).use(taskLists).use(warningContainer);
+	md.use(sub).use(sup).use(ins).use(mark).use(abbr).use(deflist).use(footnote).use(emoji).use(imageSize).use(video, { youtube: { width: 640, height: 390 } }).use(codeBlocks).use(lisp).use(mermaid).use(math).use(taskLists).use(warningContainer);
 }
