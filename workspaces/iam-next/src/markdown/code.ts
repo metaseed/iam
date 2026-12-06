@@ -65,8 +65,10 @@ export function renderCodeBlock(source: string, info: string, escape: (s: string
 				.map(([from, to]) => `<div class="code-line-highlight" style="--from:${from};--count:${to - from + 1}" aria-hidden="true"></div>`)
 				.join('')
 		: '';
-	const buttons = BUTTONS.map(([action, title, text]) => `<button type="button" class="code-button" data-code-action="${action}" title="${title}" aria-label="${title}">${text}</button>`).join('');
-	return `<div class="markdown-code"><div class="markdown-code__lang">${escape(name)}</div><div class="code-buttons">${buttons}</div><pre class="language-${lang}${lines ? ' has-line-highlight' : ''}">${highlights}<code class="inner-code">${body}</code></pre></div>\n`;
+	const runnable = name === 'js' || name === 'javascript';
+	const all = runnable ? ([['run', 'Run code', '▶'], ...BUTTONS] as const) : BUTTONS;
+	const buttons = all.map(([action, title, text]) => `<button type="button" class="code-button" data-code-action="${action}" title="${title}" aria-label="${title}">${text}</button>`).join('');
+	return `<div class="markdown-code"><div class="markdown-code__lang">${escape(name)}</div><div class="code-buttons">${buttons}</div><pre class="language-${lang}${lines ? ' has-line-highlight' : ''}">${highlights}<code class="inner-code">${body}</code></pre>${runnable ? '<div class="code-console" aria-live="polite"></div>' : ''}</div>\n`;
 }
 
 /** markdown-it plugin: fences become highlighted code blocks. Math fences are handled by `math` (apply it after this). */

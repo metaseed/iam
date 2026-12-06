@@ -183,6 +183,7 @@ describe('openRepository', () => {
 	const notFound = () => Promise.reject(new HttpError(404, 'nf', 'u', undefined, new Headers()));
 
 	it('returns the repository when it exists', async () => {
+		signIn({ name: 'n', email: 'e', token: 't' });
 		const post = vi.fn();
 		const repo = await openRepository({ userName: 'u', dataRepoName: 'r' }, http(async () => ({}), post as never));
 		expect(repo.fullName).toBe('u/r');
@@ -193,10 +194,16 @@ describe('openRepository', () => {
 		signIn({ name: 'n', email: 'e', token: 't' });
 		await openRepository({ userName: 'u', dataRepoName: 'r' }, http(notFound, post));
 		expect(post).toHaveBeenCalledWith('/user/repos', expect.objectContaining({ name: 'r' }), { retry: false });
+	});
+	it('signed out: no lookup at all (it would cost an anonymous API call), reads find out about a missing repo', async () => {
 		signOut();
-		await expect(openRepository({ userName: 'u', dataRepoName: 'r' }, http(notFound))).rejects.toThrow('Sign in');
+		const h = http(notFound);
+		const repo = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
+		expect(repo.fullName).toBe('u/r');
+		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).not.toHaveBeenCalled();
 	});
 	it('lazyRepository shares one lookup and retries after a failure', async () => {
+		signIn({ name: 'n', email: 'e', token: 't' });
 		let calls = 0;
 		const h = http(async () => { if (calls++ === 0) throw new Error('offline'); return {}; });
 		const open = lazyRepository({ userName: 'u', dataRepoName: 'r' }, h);

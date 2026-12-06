@@ -15,6 +15,9 @@ export interface RepositoryConfig {
 
 /** Looks the repository up, and creates it on 404 for a signed in user. */
 export async function openRepository({ userName, dataRepoName, branch }: RepositoryConfig, http: Http = createGithubHttp()): Promise<Repository> {
+	// Signed out: nothing can be created, and the lookup would cost one of the 60 anonymous API calls per hour.
+	// A missing repository shows up as a 404 on the first read instead.
+	if (!credentials.peek()) return new Repository(userName, dataRepoName, http, undefined, branch);
 	try {
 		await http.get(`/repos/${userName}/${dataRepoName}`);
 	} catch (e) {

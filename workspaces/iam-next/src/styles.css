@@ -54,3 +54,10 @@ div.warning { border-inline-start: 4px solid var(--wa-color-warning-fill-loud, o
 .mermaid-diagram.mermaid-error { outline: 1px solid var(--wa-color-danger-fill-loud, red); }
 
 .doc-notice { margin-bottom: 1rem; }
+
+.code-console { border-top: 1px solid var(--wa-color-surface-border); padding: .3rem .8rem; font: .8rem var(--wa-font-family-code, monospace); white-space: pre-wrap; }
+.code-console:empty { display: none; }
+.code-console-error { color: var(--wa-color-danger-text, red); }
+.code-console-warn { color: var(--wa-color-warning-text, orange); }
+.code-console-info { color: var(--wa-color-brand-text, blue); }
+.code-console-debug { color: var(--wa-color-text-quiet); }
