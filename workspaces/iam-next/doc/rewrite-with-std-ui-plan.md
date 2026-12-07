@@ -333,7 +333,7 @@ Estimated total remaining: about 14-17 weeks for one developer. Adopting Web Awe
 **Next, in the order I would take them:**
 1. ~~Scroll sync~~ done in code; browser-check it on a long doc (doc 128) in the editor page.
 2. ~~Preview widgets~~ done in code; browser-check on doc 128 (toc via `enable: [toc]`, tags, sub pages, a run button) together with scroll sync.
-3. Editor extras: list continuation on Enter, config `hotkeys` from `commands.ts` instead of fixed keys, `AbortSignal` for stale renders, view/editor swap gesture on handsets, image resize with `pica`, per-language colours in fenced code (`@codemirror/language-data`, heavy).
+3. Editor extras (list continuation on Enter is already there: `markdown()` binds Enter to `insertNewlineContinueMarkup`, 1 test in `ui/list-continuation.test.ts`; leaving a list with Enter on an empty item gave `- a\n\n- ` in jsdom, **check it in a browser**): config `hotkeys` from `commands.ts` instead of fixed keys, `AbortSignal` for stale renders, view/editor swap gesture on handsets, image resize with `pica`, per-language colours in fenced code (`@codemirror/language-data`, heavy).
 4. A sign-in page (Phase 6 `me`) so the items above can be run against `iam-test`; settings for user, repo and branch.
 5. Phase 6 leftovers: `virtualize` for the list, pull-to-refresh, signed-out `index.json` list.
 6. Phase 7: PWA, accessibility pass, bundle budget, parallel run with the Angular app.
