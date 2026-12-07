@@ -26,7 +26,7 @@ import 'prismjs/components/prism-sass';
 import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-vim';
 import 'prismjs/components/prism-yaml';
-import type MarkdownIt from 'markdown-it';
+import type { MarkdownIt } from 'markdown-it';
 
 const LINES = /\s*\{([\d\s,-]+)\}\s*$/;
 

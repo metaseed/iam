@@ -1,8 +1,7 @@
 // Inline lisp (old `lisp.ts` plugin): `*( ... )*` in a paragraph is evaluated and its result is put in the page as html.
 // The expression ends at the first `)*` where the parentheses balance. An error renders as a visible `lisp-error`
 // span (the old plugin logged it and returned the error object, which printed as `[object Object]`).
-import type MarkdownIt from 'markdown-it';
-import type { StateInline } from 'markdown-it';
+import type { MarkdownIt, StateInline } from 'markdown-it';
 import { execute } from '../lib/littlelisp.ts';
 
 const MARKER = /\*\([\s\S]*?\)\*/gm;

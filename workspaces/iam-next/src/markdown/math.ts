@@ -4,7 +4,7 @@
 //   fenced block ```math               KaTeX (display mode)
 //   fenced block ```AsciiMath          AsciiMath (display mode)
 // Errors render as the source text with an error class instead of throwing.
-import type MarkdownIt from 'markdown-it';
+import type { MarkdownIt } from 'markdown-it';
 import katex from 'katex';
 import asciiMathModule from 'asciimath-to-latex';
 

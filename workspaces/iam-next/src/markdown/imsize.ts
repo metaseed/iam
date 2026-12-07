@@ -5,7 +5,7 @@
 // The size is removed from the alt text. Sizes in the alt text win over the one after the link.
 // The npm package pulls in the node-only `image-size`, which cannot load in the browser, so this is a small rule that
 // handles only images that have a size; everything else is left to markdown-it's own image rule.
-import type MarkdownIt from 'markdown-it';
+import type { MarkdownIt } from 'markdown-it';
 
 export interface Size {
 	width: string;

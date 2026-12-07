@@ -1,6 +1,5 @@
 // markdown-it plugins of the old viewer that need no DOM and no framework.
-import type MarkdownIt from 'markdown-it';
-import type { Token } from 'markdown-it';
+import type { MarkdownIt, Token } from 'markdown-it';
 import sub from 'markdown-it-sub';
 import sup from 'markdown-it-sup';
 import ins from 'markdown-it-ins';
@@ -50,7 +49,7 @@ export function taskLists(md: MarkdownIt): void {
 			tokens[i - 2]!.attrJoin('class', 'task-list-item enabled');
 			for (let j = i - 3; j >= 0; j--) {
 				if (tokens[j]!.level === tokens[i - 2]!.level - 1 && tokens[j]!.nesting === 1) {
-					if (!tokens[j]!.attrGet('class')?.includes('contains-task-list')) tokens[j]!.attrJoin('class', 'contains-task-list');
+					if (!tokens[j]!.attrGet('class')?.toString().includes('contains-task-list')) tokens[j]!.attrJoin('class', 'contains-task-list');
 					break;
 				}
 			}

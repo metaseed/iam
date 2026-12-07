@@ -8,6 +8,8 @@ import { getCaches } from '../caches.ts';
 import { guardUnsaved } from '../lib/leave.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
+import { codeActions } from '../markdown/code.ts';
+import { mermaidDecorator } from '../markdown/mermaid.ts';
 import { renderBlocks } from '../markdown/render.ts';
 import { markdownStyles } from '../markdown/styles.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
@@ -77,6 +79,7 @@ export class DocEditView extends UIElement {
 		if (this.#previewOn || !host) return;
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
+		this.#stops.push(codeActions(host)); // one delegated listener for the code block buttons
 		let first = true;
 		// text -> preview, after a pause; only the changed blocks are replaced. Also starts the store timer.
 		this.#stops.push(
@@ -86,7 +89,10 @@ export class DocEditView extends UIElement {
 				if (text === undefined) return;
 				edit?.touch();
 				clearTimeout(this.#timer);
-				const render = () => view.update(renderBlocks(text).blocks);
+				const render = () => {
+					const changed = view.update(renderBlocks(text).blocks);
+					if (changed.inserted) mermaidDecorator(host, { meta: {} }, null); // new diagrams only; done ones are skipped
+				};
 				if (first) render(); // the first render is immediate, later ones wait for a pause in typing
 				else this.#timer = setTimeout(render, PREVIEW_DELAY);
 				first = false;

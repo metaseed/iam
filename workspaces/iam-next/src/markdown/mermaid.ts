@@ -4,7 +4,7 @@
 //
 // Same detection as the old plugin: a fence tagged `mermaid`, or an untagged fence whose first line is `gantt`,
 // `sequenceDiagram` or `graph TB|BT|RL|LR|TD`.
-import type MarkdownIt from 'markdown-it';
+import type { MarkdownIt } from 'markdown-it';
 import type { Decorator } from './decorate.ts';
 
 const GRAPH = /^graph (?:TB|BT|RL|LR|TD);?$/;
@@ -43,29 +43,35 @@ let counter = 0;
 
 /** Renders every `.mermaid-diagram` in the article; a diagram that fails keeps its source and shows the error. */
 export const mermaidDecorator: Decorator = (article) => {
-	const blocks = [...article.querySelectorAll<HTMLElement>('.mermaid-diagram')];
+	// A diagram that is done or being rendered is skipped, so the editor preview can run this after every update.
+	const blocks = [...article.querySelectorAll<HTMLElement>('.mermaid-diagram:not(.mermaid-done):not(.mermaid-busy):not(.mermaid-error)')];
 	if (!blocks.length) return;
+	blocks.forEach((b) => b.classList.add('mermaid-busy'));
 	let cancelled = false;
 	void (async () => {
-		let m: Mermaid;
 		try {
-			m = await loadMermaid();
-		} catch (e) {
-			console.warn('mermaid could not be loaded', e);
-			return;
-		}
-		for (const block of blocks) {
-			if (cancelled) return;
-			const source = block.querySelector('.mermaid-source')?.textContent ?? '';
+			let m: Mermaid;
 			try {
-				const { svg } = await m.render(`mermaid-${++counter}`, source);
-				if (cancelled) return;
-				block.innerHTML = svg;
-				block.classList.add('mermaid-done');
+				m = await loadMermaid();
 			} catch (e) {
-				block.classList.add('mermaid-error');
-				block.title = String(e instanceof Error ? e.message : e);
+				console.warn('mermaid could not be loaded', e);
+				return;
 			}
+			for (const block of blocks) {
+				if (cancelled) return;
+				const source = block.querySelector('.mermaid-source')?.textContent ?? '';
+				try {
+					const { svg } = await m.render(`mermaid-${++counter}`, source);
+					if (cancelled) return;
+					block.innerHTML = svg;
+					block.classList.add('mermaid-done');
+				} catch (e) {
+					block.classList.add('mermaid-error');
+					block.title = String(e instanceof Error ? e.message : e);
+				}
+			}
+		} finally {
+			blocks.forEach((b) => b.classList.remove('mermaid-busy')); // never leave a block stuck as busy
 		}
 	})();
 	return () => {
