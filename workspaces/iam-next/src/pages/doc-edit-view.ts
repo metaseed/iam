@@ -5,6 +5,7 @@ import { computed, css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { formBind } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
+import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
 import { guardUnsaved } from '../lib/leave.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
@@ -133,6 +134,28 @@ export class DocEditView extends UIElement {
 		this.#load?.dispose();
 	}
 
+	/** Uploads images next to the doc and inserts `![name](url)` at the cursor, one after the other. */
+	async #uploadImages(edit: DocEdit, files: File[]): Promise<void> {
+		if (edit.isNew) {
+			snackbar('Save the doc first, then add images.', { variant: 'danger' });
+			return;
+		}
+		const id = Number(this.docId);
+		for (const file of files) {
+			try {
+				snackbar(`Uploading ${file.name}...`);
+				const { githubCache } = await getCaches();
+				const url = await githubCache.uploadFile(id, 'image', file.name, await fileToBase64(file));
+				const view = this.querySelector<IamEditor>('iam-editor')?.view;
+				view?.dispatch(view.state.replaceSelection(imageMarkdown(file.name, url)));
+				view?.focus();
+			} catch (e) {
+				console.error('image upload failed', e);
+				snackbar(`Could not upload ${file.name}. Are you signed in?`, { variant: 'danger' });
+			}
+		}
+	}
+
 	async #save(edit: DocEdit): Promise<void> {
 		const id = await edit.save();
 		if (id === undefined) {
@@ -160,10 +183,12 @@ export class DocEditView extends UIElement {
 				</form>
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${String(edit.error.get())}</p>` : null}
 				<div class="toolbar" role="toolbar" aria-label="Formatting">
+					<button type="button" title="Insert image" aria-label="Insert image" @click=${(e: Event) => ((e.currentTarget as HTMLElement).nextElementSibling as HTMLInputElement).click()}>Image</button>
+					<input type="file" accept="image/*" multiple hidden @change=${(e: Event) => { const input = e.target as HTMLInputElement; const files = imageFiles(input.files); input.value = ''; if (files.length) void this.#uploadImages(edit, files); }} />
 					${tools.map(([label, title, run]) => t`<button type="button" title=${title} aria-label=${title} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => { const v = this.querySelector<IamEditor>('iam-editor')?.view; if (v) run(v); }}>${label}</button>`)}
 				</div>
 				<iam-split position="50" ?vertical=${isHandset().get()}>
-					<iam-editor .value=${formBind(edit.text)}></iam-editor>
+					<iam-editor .value=${formBind(edit.text)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
 					<article class="preview"></article>
 				</iam-split>`;
 		};

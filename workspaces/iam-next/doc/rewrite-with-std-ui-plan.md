@@ -1,6 +1,6 @@
 # Plan: Rewrite IAM (Angular 17) on std-ui
 
-Status: **Phase 0 complete** (see [phase-0-findings.md](./phase-0-findings.md)). Phases 1-7 are planned, not started.
+Status (Dec 7, end of day): Phases 0-4 are done except the postponed browser checks; **Phase 5 (editor) is in progress**; Phase 6 is mostly done (home, tags, tree, search); Phase 7 is not started. 299 tests pass, `tsc` clean, dev server on `http://localhost:5180/` (`npm start` at the repo root). See "8. Next steps" for where to continue.
 
 ## Decisions so far
 
@@ -247,6 +247,7 @@ Original scope:
   - **Preview widgets, first two (Dec 7; browser-checked on doc 140):** mermaid diagrams and the code block buttons work in the preview. `mermaidDecorator` now skips diagrams that are done, busy or failed (and always clears the busy mark), so the preview can run it after every update that inserted blocks; all 8 diagrams of doc 140 rendered, and an edit elsewhere in the text left the same `<svg>` nodes in place (that is what the block diff is for). Still missing in the preview: toc, tags, version, sub pages, run buttons.
   - **Toolbar and shortcuts (Dec 7; 10 tests in `ui/editor-commands.test.ts`, 292 pass; browser-checked on doc 128: bold on and off, heading change):** `ui/editor-commands.ts` has `toggleWrap` (bold, italic, strike, inline code; unwraps marks inside or just around the selection), `setHeading`, `toggleLinePrefix` (list, numbered list, quote), `insertLink` (selects the url), `insertCodeBlock`, and `markdownKeymap` (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Shift+C) which `<iam-editor>` uses. `<iam-doc-edit>` shows 12 text buttons with accessible names (a mousedown handler keeps the editor focus). Not done: the config `hotkeys` from `commands.ts` are not used for the editor yet (fixed CodeMirror keys instead), no icons, no list continuation on Enter.
   - **Editor syntax colours (Dec 7; browser-checked on doc 128 in both themes, `tsc` clean, 48 ui tests pass):** `<iam-editor>` uses a CodeMirror `HighlightStyle` (`markdownHighlight`) built on the iam tokens: headings in the primary colour and bold, strong/emphasis, strikethrough muted, links and urls in the accent colour (urls underlined), inline code and raw html in new `--iam-syntax-code`, quotes in `--iam-syntax-quote`, marks (`#`, `-`, `>`, `---`) muted. The two new tokens are in `tokens.css` and `scripts/contrast.mjs` (all four pairs above 6:1). Needs `@lezer/highlight` (added to `package.json`; restart or reload once after installing, the Vite optimizer reloads the page). Limits: the head-meta block is coloured as markdown (the `---` under `author:` makes it a setext heading, so those lines are bold), fenced code is one colour (no per-language colours, that needs `@codemirror/language-data`), no colours for the `*( )*` lisp or math.
+  - **Image upload (Dec 7; 7 new tests, 299 pass, `tsc` clean; browser-checked signed out only: the toolbar "Image" button and file input exist, pasting an image file is intercepted, nothing is inserted, the snackbar says "Could not upload ... Are you signed in?"; **the upload itself was not run against GitHub**):** `lib/upload.ts` (`uploadPath` = `documents/<id>/image/<date>-<name>` as the old service, `safeFileName`, `fileToBase64`, `imageMarkdown`, `imageFiles`), `GithubCache.uploadFile` (returns the file's `download_url`; `Repository.newBinaryFile` now sends the branch), `<iam-editor>` fires `iam-image-files` for pasted or dropped image files (other pastes are left to CodeMirror), and `<iam-doc-edit>` uploads them one by one and inserts `![name](url)` at the cursor; the toolbar "Image" button opens a file picker (images, several at once). A draft cannot take images (the doc has no id yet): the page says to save first. Not ported: progress and cancel (the old snackbar had a progress bar; `fetch` has no upload progress), the `video` variant of `uploadSelected`, image resizing with `pica` before upload, a placeholder in the text while uploading.
   - **markdown-it 15 types (Dec 7):** `package.json` is on `markdown-it ^15.0.3` (ships its own types, `@types/markdown-it` removed). The `tsc` errors were from the type being a named export now (`import type { MarkdownIt } from 'markdown-it'`) plus one `attrGet(...)` that can return a number; fixed in `markdown/*.ts`, `tsc` clean, 282 tests pass.
   - **Earlier blocker (gone):** the dev server could not load the page because `package.json` in `iam-next` changed to `markdown-it ^15.0.3` (and `@types/markdown-it` was removed) during this session, not by this work; Vite's optimizer fails on the new layout until the server is restarted, and `tsc` reports about 40 errors in the markdown files (`'MarkdownIt' refers to a value, but is being used as a type`). The vitest suite still passes (280).
 - CodeMirror element with form binding (replaces `ControlValueAccessor`). *(done, see above)*
@@ -318,6 +319,27 @@ Estimated total remaining: about 14-17 weeks for one developer. Adopting Web Awe
 5. Is the Web Awesome free tier sufficient for all needed components?
 
 ## 8. Next steps
+
+**Where we stopped (Dec 7, Phase 5 editor).** Built and browser-checked on doc 128/140 (signed out): `<iam-editor>` (CodeMirror 6, form binding, markdown colours, formatting keymap), `<iam-doc-edit>` at `/edit?id=<n>&f=md` (`id=new` for a draft) with the toolbar, a live preview (`renderBlocks` + `blockView`, only changed blocks replaced, mermaid and code buttons), the change note, Save, the leave guard, and image paste/drop/pick. Entry points: "New" on home, "Edit" on the doc view. Logic without UI is in `pages/doc-edit.ts`.
+
+**Not yet verified against the real GitHub (needs a signed-in user, use the scratch repo `metasong/iam-test`, never `iam-data`):**
+1. Save of an existing doc from the editor (write-through with the change note).
+2. Create a new draft (`/edit?id=new`) and the redirect to its real id.
+3. Image upload (`uploadFile`) and the inserted link.
+4. Not checked in a browser at all: light theme and handset layout of the editor page, keyboard use, the list/quote/link/code-block toolbar buttons.
+
+**Next, in the order I would take them:**
+1. Scroll sync between editor and preview (the old `source-line` plugin: add `data-line` from the token `map`; the block diff already knows the blocks).
+2. Preview widgets still missing: toc, tags, version, sub pages, run buttons (reuse `markdown/decorate.ts`; decorators must be idempotent like `mermaidDecorator` now is).
+3. Editor extras: list continuation on Enter, config `hotkeys` from `commands.ts` instead of fixed keys, `AbortSignal` for stale renders, view/editor swap gesture on handsets, image resize with `pica`, per-language colours in fenced code (`@codemirror/language-data`, heavy).
+4. A sign-in page (Phase 6 `me`) so the items above can be run against `iam-test`; settings for user, repo and branch.
+5. Phase 6 leftovers: `virtualize` for the list, pull-to-refresh, signed-out `index.json` list.
+6. Phase 7: PWA, accessibility pass, bundle budget, parallel run with the Angular app.
+
+**Housekeeping notes:**
+- `markdown-it` is now 15.x (own types, `import type { MarkdownIt } from 'markdown-it'`); after adding any dependency, reload the page once (Vite re-optimizes and reloads).
+- Browser checks on real docs write to IndexedDB through the editor's local save; after such a check remove the dirty marker (`dirty_docs`) and make sure the stored text equals the original.
+- Open decisions: keep markdown-it 15 (assumed yes), Phase 7 std-ui release consumption, which browsers to support (`@scope`, Navigation API).
 
 1. Finish Phase 4: Phase 4 is done except the postponed browser check of the doc view notices and the manual visual comparison (both moved to before cutover). Start Phase 5 (editor), beginning with the preview block diff, or Phase 6 (home).
 2. Finish the remaining Phase 1 items above (form input wrapper, remaining core services, a11y pass) when a page needs them.

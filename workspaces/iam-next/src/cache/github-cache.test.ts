@@ -53,7 +53,7 @@ describe('pagesFor', () => {
 
 function fakeRepo(over: Record<string, unknown> = {}) {
 	const issueApi = { list: vi.fn(), get: vi.fn(), create: vi.fn(), edit: vi.fn() };
-	const repo = { issue: issueApi, getContents: vi.fn(), newFile: vi.fn(), updateFile: vi.fn(), getSha: vi.fn(), delFile: vi.fn(), searchIssue: vi.fn(), searchCode: vi.fn(), ...over };
+	const repo = { issue: issueApi, getContents: vi.fn(), newFile: vi.fn(), newBinaryFile: vi.fn(), updateFile: vi.fn(), getSha: vi.fn(), delFile: vi.fn(), searchIssue: vi.fn(), searchCode: vi.fn(), ...over };
 	const cache = new GithubCache(repo as unknown as Repository, { contentUrl: (id, t, f) => `http://app/doc?id=${id}&f=${f}&t=${t}`, useRaw: () => false });
 	return { repo, issueApi, cache };
 }
@@ -187,6 +187,19 @@ describe('GithubCache', () => {
 		expect(doc.content.sha).toBe('new');
 		expect(doc.meta.updateDate.toISOString()).toBe('2022-02-02T00:00:00.000Z');
 		expect(issueApi.edit).toHaveBeenCalledWith(3, expect.objectContaining({ title: 'T', body: expect.stringContaining('type:iam') }));
+	});
+
+	it('uploadFile puts the base64 under the doc folder and returns the download url', async () => {
+		const { repo, cache } = fakeRepo();
+		repo.newBinaryFile.mockResolvedValue({ content: { download_url: 'https://raw.example/a.png' } });
+		const url = await cache.uploadFile(7, 'image', 'my pic.png', 'QUJD');
+		expect(url).toBe('https://raw.example/a.png');
+		const [path, base64, message] = repo.newBinaryFile.mock.calls[0]!;
+		expect(path).toMatch(/^documents\/7\/image\/\d{8}T\d{9}Z-my-pic\.png$/);
+		expect(base64).toBe('QUJD');
+		expect(message).toContain('doc 7');
+		repo.newBinaryFile.mockResolvedValue({ content: {} });
+		await expect(cache.uploadFile(7, 'image', 'a.png', 'QQ==')).rejects.toThrow(/address/);
 	});
 
 	it('delete closes the issue and tolerates a missing file', async () => {

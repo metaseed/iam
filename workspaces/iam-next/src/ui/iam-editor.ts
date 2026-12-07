@@ -15,6 +15,7 @@ import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/v
 
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
+import { imageFiles } from '../lib/upload.ts';
 import { markdownKeymap } from './editor-commands.ts';
 
 /** Marks transactions that come from the model, so they are not reported back as user edits. */
@@ -77,6 +78,11 @@ export class IamEditor extends UIElement {
 					markdown(),
 					syntaxHighlighting(markdownHighlight),
 					EditorView.lineWrapping,
+					// Pasted or dropped image files are not inserted as text: the page gets them as `iam-image-files`.
+					EditorView.domEventHandlers({
+						paste: (e) => this.#offerImages(e, e.clipboardData?.files),
+						drop: (e) => this.#offerImages(e, e.dataTransfer?.files),
+					}),
 					theme,
 					this.#editable.of(EditorState.readOnly.of(this.isReadonly.peek())),
 					this.#hint.of(placeholderExt(this.placeholder.peek())),
@@ -102,6 +108,15 @@ export class IamEditor extends UIElement {
 				effects: [this.#editable.reconfigure(EditorState.readOnly.of(readonly)), this.#hint.reconfigure(placeholderExt(hint))],
 			});
 		}) as () => void;
+	}
+
+	/** Hands image files to the listeners (`detail` is the `File[]`) and stops the default insert. */
+	#offerImages(event: Event, files: FileList | null | undefined): boolean {
+		const images = imageFiles(files);
+		if (!images.length) return false;
+		event.preventDefault();
+		this.dispatchEvent(new CustomEvent<File[]>('iam-image-files', { detail: images, bubbles: true }));
+		return true;
 	}
 
 	protected override disconnect(): void {

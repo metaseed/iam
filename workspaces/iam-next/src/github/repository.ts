@@ -123,7 +123,7 @@ export class Repository {
 
 	/** Upload with already base64 encoded content (images, other binary files). */
 	newBinaryFile(path: string, base64: string, message = 'create file', o: Opts = {}): Promise<FileResult> {
-		return this.put(path, { message, committer: this.committer, content: base64 }, o);
+		return this.put(path, { message, committer: this.committer, content: base64, branch: this.branch }, o);
 	}
 
 	/** Create or update: looks up the current sha first, and creates when the file does not exist (404). */

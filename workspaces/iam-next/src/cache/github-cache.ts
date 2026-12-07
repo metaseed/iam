@@ -7,6 +7,7 @@ import type { LabelData } from '../github/labels.ts';
 import type { Commit } from '../github/model.ts';
 import { credentials } from '../github/auth.ts';
 import type { Repository } from '../github/repository.ts';
+import { uploadPath } from '../lib/upload.ts';
 import { splitHeadMeta } from '../markdown/render.ts';
 import { issueToDocMeta, metaFromContent, getTitle, parseDocumentName, sanitizeTitle } from './doc-meta.ts';
 import type { Doc, DocContent, DocMeta, NextCache } from './model.ts';
@@ -267,6 +268,19 @@ export class GithubCache implements NextCache {
 	}
 
 	/** Issue title search merged with file content search; titles from issues win. */
+	/**
+	 * Uploads a file (already base64) to `documents/<id>/<sub folder>/<date>-<name>` and returns the url to link to.
+	 * Needs a signed-in user; a failure is thrown, nothing is retried.
+	 */
+	async uploadFile(docId: number, subFolder: string, fileName: string, base64: string): Promise<string> {
+		const repo = await this.#repo();
+		const path = uploadPath(DOCUMENTS_FOLDER_NAME, docId, subFolder, fileName);
+		const result = await repo.newBinaryFile(path, base64, `upload ${subFolder} for doc ${docId}`);
+		const url = result.content?.download_url;
+		if (!url) throw new Error('GitHub did not return the address of the uploaded file.');
+		return url;
+	}
+
 	/** Commits that touched a doc's file, newest first. */
 	async history(id: number, format: string): Promise<Commit[]> {
 		const repo = await this.#repo();
