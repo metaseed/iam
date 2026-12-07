@@ -13,10 +13,26 @@ import { markdown } from '@codemirror/lang-markdown';
 import { Annotation, Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view';
 
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
+import { markdownKeymap } from './editor-commands.ts';
+
 /** Marks transactions that come from the model, so they are not reported back as user edits. */
 const external = Annotation.define<boolean>();
 
-import { markdownKeymap } from './editor-commands.ts';
+/** Markdown colours from the iam tokens (`ui/tokens.css`), so both themes work and the pairs are contrast checked. */
+export const markdownHighlight = HighlightStyle.define([
+	{ tag: [tags.heading1, tags.heading2, tags.heading3, tags.heading4, tags.heading5, tags.heading6], color: 'var(--iam-primary)', fontWeight: 'bold' },
+	{ tag: tags.strong, fontWeight: 'bold' },
+	{ tag: tags.emphasis, fontStyle: 'italic' },
+	{ tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--iam-on-surface-muted)' },
+	{ tag: [tags.link, tags.url], color: 'var(--iam-accent)' },
+	{ tag: tags.url, textDecoration: 'underline' },
+	{ tag: tags.monospace, color: 'var(--iam-syntax-code)' },
+	{ tag: tags.quote, color: 'var(--iam-syntax-quote)', fontStyle: 'italic' },
+	{ tag: [tags.processingInstruction, tags.contentSeparator, tags.meta], color: 'var(--iam-on-surface-muted)' },
+	{ tag: [tags.comment, tags.angleBracket, tags.tagName, tags.attributeName], color: 'var(--iam-syntax-code)' },
+]);
 
 const theme = EditorView.theme({
 	'&': { color: 'var(--iam-on-surface)', backgroundColor: 'var(--iam-surface-2)', fontSize: '16px', height: '100%' },
@@ -59,6 +75,7 @@ export class IamEditor extends UIElement {
 					history(),
 					keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
 					markdown(),
+					syntaxHighlighting(markdownHighlight),
 					EditorView.lineWrapping,
 					theme,
 					this.#editable.of(EditorState.readOnly.of(this.isReadonly.peek())),
