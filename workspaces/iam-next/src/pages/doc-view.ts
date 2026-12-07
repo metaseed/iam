@@ -93,6 +93,7 @@ export class DocView extends UIElement {
 			}
 			return t`
 				${notice}
+				<p><a href=${`/edit?id=${this.docId}&f=${this.format ?? 'md'}`}>Edit</a></p>
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}

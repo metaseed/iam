@@ -1,0 +1,141 @@
+// Editor page at `/edit?id=<n>&f=md` (`id=new` starts a draft): the markdown editor and a live preview in a split pane.
+// The editing logic is in `doc-edit.ts`; this element wires `<iam-editor>`, the preview (`renderBlocks` + `blockView`,
+// so only changed blocks are replaced) and the save button.
+import { computed, css, effect, state, t, tag, UIElement } from '@std-ui/core';
+import { formBind } from '@std-ui/ext';
+import { searchParam, type StdRouter } from '@std-ui/router';
+import { getCaches } from '../caches.ts';
+import { guardUnsaved } from '../lib/leave.ts';
+import { resource, type Resource } from '../lib/resource.ts';
+import { blockView, type BlockView } from '../markdown/block-view.ts';
+import { renderBlocks } from '../markdown/render.ts';
+import { markdownStyles } from '../markdown/styles.ts';
+import { NEW_DOC_ID } from '../store/const.ts';
+import '../ui/iam-editor.ts';
+import '../ui/iam-input.ts';
+import '../ui/iam-split.ts';
+import { isHandset } from '../ui/media.ts';
+import { snackbar } from '../ui/native-snackbar.ts';
+import { createDocEdit, type DocEdit } from './doc-edit.ts';
+
+/** Pause after the last keystroke before the preview is rendered again. */
+const PREVIEW_DELAY = 300;
+
+@tag('iam-doc-edit')
+export class DocEditView extends UIElement {
+	static override styles = [
+		markdownStyles,
+		css`
+			:host { display: flex; flex-direction: column; height: calc(100dvh - 3.5rem); padding: 0.5rem; gap: 0.5rem; }
+			.edit-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
+			.edit-bar iam-input { flex: 1 1 14rem; }
+			iam-split { flex: 1; min-height: 0; }
+			iam-editor { display: block; height: 100%; }
+			.preview { padding: 0 1rem; }
+		`,
+	];
+
+	@searchParam('id') readonly docId?: string;
+	@searchParam('f') readonly format?: string;
+
+	#load?: Resource<DocEdit>;
+	#edit = state<DocEdit | undefined>(undefined);
+	#stops: Array<() => void> = [];
+	#preview?: BlockView;
+	#previewOn = false;
+	#timer?: ReturnType<typeof setTimeout>;
+
+	protected override connect(): void {
+		this.#load = resource(
+			() => (this.docId ? { id: this.docId, format: this.format ?? 'md' } : undefined),
+			async ({ id, format }) => {
+				const { store, storeCache } = await getCaches();
+				let docId: number;
+				if (id === 'new') {
+					storeCache.createDraft();
+					docId = NEW_DOC_ID;
+				} else {
+					docId = Number(id);
+					store.currentId.set(docId);
+					for await (const _ of storeCache.readContent(docId, format)); // cached copy first, then a newer one
+					if (!store.getContent(docId)) throw new Error(`Doc ${docId} was not found.`);
+				}
+				const edit = createDocEdit({ store, storeCache, id: docId });
+				this.#edit.set(edit);
+				return edit;
+			},
+		);
+
+		const router = (this.closest('std-router') as StdRouter | null)?.router;
+		if (router) this.#stops.push(guardUnsaved(router, () => this.#edit.peek()?.needsGuard.peek() ?? false));
+
+	}
+
+	/** The preview pane exists only after the first render with a loaded doc: start following the text then. */
+	protected override updated(): void {
+		const host = this.querySelector<HTMLElement>('.preview');
+		if (this.#previewOn || !host) return;
+		this.#previewOn = true;
+		const view = (this.#preview = blockView(host));
+		let first = true;
+		// text -> preview, after a pause; only the changed blocks are replaced. Also starts the store timer.
+		this.#stops.push(
+			effect(() => {
+				const edit = this.#edit.get();
+				const text = edit?.text.get();
+				if (text === undefined) return;
+				edit?.touch();
+				clearTimeout(this.#timer);
+				const render = () => view.update(renderBlocks(text).blocks);
+				if (first) render(); // the first render is immediate, later ones wait for a pause in typing
+				else this.#timer = setTimeout(render, PREVIEW_DELAY);
+				first = false;
+			}) as () => void,
+		);
+	}
+
+	protected override disconnect(): void {
+		clearTimeout(this.#timer);
+		this.#stops.forEach((stop) => stop());
+		this.#stops = [];
+		this.#preview?.clear();
+		this.#preview = undefined;
+		this.#previewOn = false;
+		void this.#edit.peek()?.dispose();
+		this.#edit.set(undefined);
+		this.#load?.dispose();
+	}
+
+	async #save(edit: DocEdit): Promise<void> {
+		const id = await edit.save();
+		if (id === undefined) {
+			snackbar('Could not save to GitHub. Your text is kept here.', { variant: 'danger' });
+			return;
+		}
+		snackbar('Saved.');
+		if (edit.isNew) (this.closest('std-router') as StdRouter | null)?.router.navigate(`/edit?id=${id}&f=md`, { replace: true });
+	}
+
+	protected override template() {
+		return () => {
+			const load = this.#load;
+			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
+			if (!load) return;
+			const edit = this.#edit.get();
+			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${String(load.error.get())}</p>`;
+			if (!edit) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			const doc = edit.isNew ? '' : `/doc?id=${this.docId}&f=${this.format ?? 'md'}`;
+			return t`
+				<form class="edit-bar" @submit=${(e: Event) => { e.preventDefault(); void this.#save(edit); }}>
+					<iam-input label="Change note" .value=${formBind(edit.changeNote)} placeholder="What changed? (optional)"></iam-input>
+					<button class="primary" type="submit" ?disabled=${edit.saving.get()}>${edit.saving.get() ? 'Saving...' : 'Save'}</button>
+					${doc ? t`<a href=${doc}>View</a>` : null}
+				</form>
+				${edit.error.get() ? t`<p class="callout danger" role="alert">${String(edit.error.get())}</p>` : null}
+				<iam-split position="50" ?vertical=${isHandset().get()}>
+					<iam-editor .value=${formBind(edit.text)}></iam-editor>
+					<article class="preview"></article>
+				</iam-split>`;
+		};
+	}
+}

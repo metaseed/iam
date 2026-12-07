@@ -152,6 +152,7 @@ export class HomePage extends UIElement {
 					<h1>Home</h1>
 					<span class="home-actions">
 						<button type="button" @click=${() => this.#openTree()}>Tree</button>
+						<a class="button" href="/edit?id=new">New</a>
 						<button type="button" @click=${() => this.#openTags()}>Tags</button>
 						<button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${list.loading.get() ? 'Refreshing...' : 'Refresh'}</button>
 					</span>

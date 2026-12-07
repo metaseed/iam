@@ -41,6 +41,8 @@ export function slugify(text: string): string {
 }
 
 const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
+// linkify-it v6 (markdown-it 15) turned fuzzy links off; keep bare `example.com` linkified.
+md.linkify.set({ fuzzyLink: true });
 useBasicPlugins(md);
 
 // Gives every heading a unique `id`, so deep links work from the first render.

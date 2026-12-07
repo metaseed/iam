@@ -18,6 +18,7 @@ const pages: RouteDef[] = [
 		meta: { preload: true },
 		lazy: () => import('./pages/doc-view.ts'),
 	},
+	{ path: '/edit', element: 'iam-doc-edit', title: 'Edit - iam', lazy: () => import('./pages/doc-edit-view.ts') },
 	{ path: '/explore', element: 'iam-explore', title: 'Explore - iam', lazy: () => import('./pages/explore.ts') },
 	{ path: '/message', element: 'iam-message', title: 'Messages - iam', lazy: () => import('./pages/message.ts') },
 	{ path: '/search', element: 'iam-search', title: 'Search - iam', lazy: () => import('./pages/search.ts') },
