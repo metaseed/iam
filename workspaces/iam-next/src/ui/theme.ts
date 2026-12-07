@@ -28,5 +28,6 @@ export function initTheme(root: HTMLElement = document.documentElement): () => v
 	themeChoice.set(stored());
 	return effect(() => {
 		root.classList.toggle('wa-dark', theme.get() === 'dark');
+		root.dataset.theme = theme.get(); // for the in-house tokens (`ui/tokens.css`)
 	}) as () => void;
 }

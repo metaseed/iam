@@ -23,6 +23,7 @@ const pages: RouteDef[] = [
 	{ path: '/search', element: 'iam-search', title: 'Search - iam', lazy: () => import('./pages/search.ts') },
 	{ path: '/me', element: 'iam-me', title: 'Me - iam', lazy: () => import('./pages/me.ts') },
 	{ path: '/gallery', element: 'iam-gallery', title: 'Gallery - iam', lazy: () => import('./pages/gallery.ts') },
+	{ path: '/ui-lab', element: 'iam-ui-lab', title: 'UI lab - iam', lazy: () => import('./pages/ui-lab.ts') },
 	{ path: '*', element: 'iam-not-found', title: 'Not found - iam', lazy: () => import('./pages/not-found.ts') },
 ];
 

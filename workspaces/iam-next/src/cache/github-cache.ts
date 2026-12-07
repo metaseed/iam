@@ -311,7 +311,17 @@ export class GithubCache implements NextCache {
 
 	async search(query: string): Promise<SearchHit[]> {
 		const repo = await this.#repo();
-		const [issues, files] = await Promise.all([repo.searchIssue(query), repo.searchCode(query)]);
+		// GitHub's code search needs a signed-in user (401 otherwise), the issue search does not. One failing part must not
+		// lose the other: only when every part fails is the error thrown.
+		const [issuesR, filesR] = await Promise.allSettled([
+			repo.searchIssue(query),
+			credentials.peek() ? repo.searchCode(query) : Promise.resolve({ items: [] }),
+		]);
+		if (issuesR.status === 'rejected' && filesR.status === 'rejected') throw issuesR.reason;
+		if (issuesR.status === 'rejected') log.warn('issue search failed', issuesR.reason);
+		if (filesR.status === 'rejected') log.warn('code search failed', filesR.reason);
+		const issues = issuesR.status === 'fulfilled' ? issuesR.value : { items: [] };
+		const files = filesR.status === 'fulfilled' ? filesR.value : { items: [] };
 		type Item = { number?: number; name?: string; score: number; title?: string; text_matches?: unknown };
 		const fromFiles: SearchHit[] = (files.items as Item[]).map((item) => {
 			const { id, sanitizedTitle } = parseDocumentName(item.name!);

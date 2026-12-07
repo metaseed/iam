@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { signIn, signOut } from '../github/auth.ts';
 import { HttpError } from '../lib/http.ts';
 import type { Issue } from '../github/issues.ts';
 import type { Repository } from '../github/repository.ts';
@@ -214,11 +215,33 @@ describe('GithubCache', () => {
 		expect(issueApi.edit).toHaveBeenLastCalledWith(8, { state: 'closed' });
 	});
 
-	it('search merges issue and file hits, issue titles win', async () => {
-		const { repo, cache } = fakeRepo();
-		repo.searchIssue.mockResolvedValue({ items: [{ number: 1, score: 2, title: 'Real Title' }, { number: 9, score: 1, title: 'Only Issue' }] });
-		repo.searchCode.mockResolvedValue({ items: [{ name: 'File_1.md', score: 3 }] });
-		const hits = await cache.search('q');
-		expect(hits.map((h) => [h.id, h.title, h.source])).toEqual([[1, 'Real Title', 'netFile'], [9, 'Only Issue', 'netIssue']]);
+	describe('search', () => {
+		beforeEach(() => signIn({ name: 'u', email: 'u@x', token: 't' }));
+		afterEach(() => signOut());
+
+		it('merges issue and file hits, issue titles win', async () => {
+			const { repo, cache } = fakeRepo();
+			repo.searchIssue.mockResolvedValue({ items: [{ number: 1, score: 2, title: 'Real Title' }, { number: 9, score: 1, title: 'Only Issue' }] });
+			repo.searchCode.mockResolvedValue({ items: [{ name: 'File_1.md', score: 3 }] });
+			const hits = await cache.search('q');
+			expect(hits.map((h) => [h.id, h.title, h.source])).toEqual([[1, 'Real Title', 'netFile'], [9, 'Only Issue', 'netIssue']]);
+		});
+
+		it('signed out, the code search (which GitHub only allows signed in) is not asked for', async () => {
+			signOut();
+			const { repo, cache } = fakeRepo();
+			repo.searchIssue.mockResolvedValue({ items: [{ number: 4, score: 1, title: 'Issue hit' }] });
+			expect((await cache.search('q')).map((h) => h.id)).toEqual([4]);
+			expect(repo.searchCode).not.toHaveBeenCalled();
+		});
+
+		it('one failing part keeps the other; both failing throws', async () => {
+			const { repo, cache } = fakeRepo();
+			repo.searchCode.mockRejectedValue(err(401));
+			repo.searchIssue.mockResolvedValue({ items: [{ number: 4, score: 1, title: 'Issue hit' }] });
+			expect((await cache.search('q')).map((h) => h.id)).toEqual([4]);
+			repo.searchIssue.mockRejectedValue(err(403));
+			await expect(cache.search('q')).rejects.toMatchObject({ status: 403 });
+		});
 	});
 });

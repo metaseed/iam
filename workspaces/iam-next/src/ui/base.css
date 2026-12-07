@@ -1,0 +1,105 @@
+/* Native-element styles for the in-house UI layer. Opt-in: everything is under `.iam-ui`, so it can coexist with
+   Web Awesome while pages migrate one by one. Variants are plain classes: `.primary`, `.danger`, `.chip`. */
+@layer iam-base {
+	.iam-ui {
+		font-family: var(--iam-font);
+		font-size: var(--iam-font-size);
+		color: var(--iam-on-surface);
+	}
+
+	.iam-ui :focus-visible {
+		outline: 2px solid var(--iam-focus);
+		outline-offset: 2px;
+	}
+
+	/* button */
+	.iam-ui button,
+	.iam-ui a.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--iam-space-2);
+		min-height: var(--iam-touch);
+		padding: 0 var(--iam-space-4);
+		font: inherit;
+		color: var(--iam-primary);
+		background: transparent;
+		border: 1px solid var(--iam-outline);
+		border-radius: var(--iam-radius-full);
+		cursor: pointer;
+		text-decoration: none;
+		transition: background-color var(--iam-duration);
+	}
+	.iam-ui button:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-primary) 10%, transparent); }
+	.iam-ui button:disabled { opacity: 0.4; cursor: not-allowed; }
+	.iam-ui button.primary { color: var(--iam-on-primary); background: var(--iam-primary); border-color: transparent; }
+	.iam-ui button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-primary) 90%, var(--iam-on-primary)); }
+	.iam-ui button.primary:hover:not(:disabled) { box-shadow: var(--iam-shadow-2); }
+	.iam-ui button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-error) 90%, var(--iam-on-error)); box-shadow: var(--iam-shadow-2); }
+	.iam-ui button.danger { color: var(--iam-on-error); background: var(--iam-error); border-color: transparent; }
+	.iam-ui button.text { border-color: transparent; }
+
+	/* text input */
+	.iam-ui label { display: grid; gap: var(--iam-space-1); font-size: 0.875rem; color: var(--iam-on-surface-muted); }
+	.iam-ui input:not([type='checkbox'], [type='radio'], [type='color'], [type='range']),
+	.iam-ui textarea,
+	.iam-ui select {
+		min-height: var(--iam-touch);
+		padding: 0 var(--iam-space-3);
+		font: inherit;
+		color: var(--iam-on-surface);
+		background: var(--iam-surface);
+		border: 1px solid var(--iam-outline);
+		border-radius: var(--iam-radius-s);
+	}
+	.iam-ui textarea { padding-block: var(--iam-space-2); }
+	.iam-ui input:hover, .iam-ui textarea:hover { border-color: var(--iam-on-surface-muted); }
+	.iam-ui :is(input, textarea, select):user-invalid,
+	.iam-ui :is(input, textarea, select)[aria-invalid='true'] { border-color: var(--iam-error); }
+	.iam-ui .hint { font-size: 0.8125rem; color: var(--iam-on-surface-muted); }
+	.iam-ui .hint.error { color: var(--iam-error); }
+
+	/* chip (a tag; use <a> for a link chip, <button> for a toggle) */
+	.iam-ui .chip {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+		padding: 0 var(--iam-space-3);
+		font-size: 0.875rem;
+		color: var(--iam-on-surface);
+		background: var(--iam-surface-2);
+		border: 1px solid var(--iam-outline);
+		border-radius: var(--iam-radius-s);
+		text-decoration: none;
+	}
+	.iam-ui button.chip { min-height: 1.75rem; border-radius: var(--iam-radius-s); }
+	.iam-ui .chip[aria-pressed='true'],
+	.iam-ui button.chip[aria-pressed='true']:hover:not(:disabled) { color: var(--iam-on-primary); background: var(--iam-primary); }
+	.iam-ui button.chip[aria-pressed='true']:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-primary) 78%, var(--iam-on-primary)); }
+	.iam-ui button.chip[aria-pressed='false']:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-primary) 15%, var(--iam-surface-2)); }
+
+	/* card */
+	.iam-ui .card {
+		padding: var(--iam-space-4);
+		background: var(--iam-surface-2);
+		border: 1px solid var(--iam-outline);
+		border-radius: var(--iam-radius-m);
+	}
+
+	/* dialog: native <dialog>, opened with showModal() (focus trap, Escape and the backdrop come from the browser) */
+	dialog.iam-dialog {
+		min-width: min(90vw, 20rem);
+		max-width: min(90vw, 32rem);
+		padding: var(--iam-space-6);
+		font-family: var(--iam-font);
+		color: var(--iam-on-surface);
+		background: var(--iam-surface);
+		border: 0;
+		border-radius: var(--iam-radius-m);
+		box-shadow: var(--iam-shadow-2);
+	}
+	dialog.iam-dialog::backdrop { background: var(--iam-scrim); }
+	dialog.iam-dialog > h2 { margin: 0 0 var(--iam-space-3); font-size: 1.25rem; }
+	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
+	dialog.iam-dialog > footer { display: flex; justify-content: flex-end; gap: var(--iam-space-2); }
+}
