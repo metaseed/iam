@@ -1,22 +1,24 @@
-// App shell: top bar (menu, title, theme), side drawer, routed page, reading progress, bottom navigation.
-import './ui/components.ts';
+// App shell: top bar (menu, title, theme), side menu, routed page, reading progress, bottom navigation.
+// UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>` for the menu), no Web Awesome here.
 import './ui/bottom-nav.ts';
 import './ui/reading-progress.ts';
-import { css, t, tag, state, UIElement } from '@std-ui/core';
+import { css, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
+import { svgIcon } from './ui/icons.ts';
+import { panel } from './ui/native-dialog.ts';
 import type { BottomNav, NavItem } from './ui/bottom-nav.ts';
 import { setTheme, themeChoice, type ThemeChoice } from './ui/theme.ts';
 
-/** Main destinations: bottom bar on every screen, and the drawer. */
+/** Main destinations: bottom bar on every screen, and the menu. */
 export const mainNav: readonly NavItem[] = [
 	{ href: '/home', label: 'Home', glyph: '⌂' },
 	{ href: '/explore', label: 'Explore', glyph: '◎' },
 	{ href: '/search', label: 'Search', glyph: '⌕' },
 	{ href: '/me', label: 'Me', glyph: '☺' },
 ];
-const drawerNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/gallery', label: 'Component gallery' }];
+const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/gallery', label: 'Component gallery' }, { href: '/ui-lab', label: 'UI lab' }];
 
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -27,21 +29,19 @@ const THEME_ICON: Record<ThemeChoice, string> = { system: 'user', light: 'sun', 
 @tag('iam-app')
 export class App extends UIElement {
 	static override styles = css`
+		:host { display: block; min-height: 100vh; }
 		main { display: block; padding-bottom: 4.5rem; }
 		.top-bar {
 			position: sticky; top: 0; z-index: 8;
-			display: flex; align-items: center; gap: var(--wa-space-s);
-			padding: var(--wa-space-2xs) var(--wa-space-s);
-			background: var(--wa-color-surface-default); border-bottom: 1px solid var(--wa-color-surface-border);
+			display: flex; align-items: center; gap: var(--iam-space-2);
+			padding: var(--iam-space-1) var(--iam-space-2);
+			background: var(--iam-surface-2); border-bottom: 1px solid var(--iam-divider);
 		}
-		.top-bar .title { flex: 1; font-weight: var(--wa-font-weight-bold); color: inherit; text-decoration: none; }
-		.drawer-nav { display: flex; flex-direction: column; gap: var(--wa-space-s); }
-		.drawer-nav a { color: inherit; text-decoration: none; padding: var(--wa-space-xs) 0; }
+		.top-bar .title { flex: 1; font-weight: 500; color: inherit; text-decoration: none; }
 	`;
 
-	readonly #drawerOpen = state(false);
-
 	protected override connect(): void {
+		this.classList.add('iam-ui');
 		this.#stop = prefetchOnIntent(this, routes, BASE);
 		preloadOnIdle(routes);
 	}
@@ -57,6 +57,21 @@ export class App extends UIElement {
 		(this.querySelector('iam-bottom-nav') as BottomNav).items.set([...mainNav]);
 	}
 
+	/** The menu is a side panel built on each open; a click on a link closes it. */
+	#openMenu(): void {
+		const nav = document.createElement('nav');
+		nav.setAttribute('aria-label', 'Menu');
+		nav.className = 'menu-nav';
+		for (const item of menuNav) {
+			const a = document.createElement('a');
+			a.href = item.href;
+			a.textContent = item.label;
+			nav.append(a);
+		}
+		const sheet = panel(nav, 'Menu', 'start');
+		nav.addEventListener('click', (e) => (e.target as Element).closest('a') && sheet.close());
+	}
+
 	protected override template() {
 		return () => this.#view(themeChoice.get());
 	}
@@ -64,26 +79,10 @@ export class App extends UIElement {
 	#view(choice: ThemeChoice) {
 		return t`
 			<header class="top-bar">
-				<wa-button appearance="plain" id="menu" @click=${() => this.#drawerOpen.set(true)}>
-					<wa-icon name="menu" label="Open menu"></wa-icon>
-				</wa-button>
+				<button type="button" class="icon" id="menu" aria-label="Open menu" @click=${() => this.#openMenu()}>${unsafeHtml(svgIcon('menu'))}</button>
 				<a class="title" href="/home">IAM</a>
-				<wa-button appearance="plain" id="theme" @click=${() => setTheme(NEXT_THEME[choice])}>
-					<wa-icon name=${THEME_ICON[choice]} label=${`Theme: ${choice}. Change theme`}></wa-icon>
-				</wa-button>
+				<button type="button" class="icon" id="theme" aria-label=${`Theme: ${choice}. Change theme`} @click=${() => setTheme(NEXT_THEME[choice])}>${unsafeHtml(svgIcon(THEME_ICON[choice]))}</button>
 			</header>
-
-			<wa-drawer
-				label="Menu"
-				placement="start"
-				.open=${this.#drawerOpen.get()}
-				@wa-after-hide=${() => this.#drawerOpen.set(false)}
-				@click=${(e: Event) => (e.target as Element).closest('a') && this.#drawerOpen.set(false)}
-			>
-				<nav aria-label="Menu" class="drawer-nav">
-					${drawerNav.map((item) => t`<a href=${item.href}>${item.label}</a>`)}
-				</nav>
-			</wa-drawer>
 
 			<std-router>
 				<main><std-outlet></std-outlet></main>

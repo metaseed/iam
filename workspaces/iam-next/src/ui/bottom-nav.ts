@@ -18,8 +18,8 @@ export class BottomNav extends UIElement {
 			position: fixed;
 			inset: auto 0 0 0;
 			display: flex;
-			background: var(--wa-color-surface-default);
-			border-top: 1px solid var(--wa-color-surface-border);
+			background: var(--iam-surface-2);
+			border-top: 1px solid var(--iam-divider);
 			z-index: 9;
 		}
 		a {
@@ -29,12 +29,12 @@ export class BottomNav extends UIElement {
 			align-items: center;
 			gap: 0.125rem;
 			padding: 0.5rem 0.25rem;
-			color: var(--wa-color-text-quiet);
+			color: var(--iam-on-surface-muted);
 			text-decoration: none;
-			font-size: var(--wa-font-size-s);
+			font-size: 0.75rem; /* old app: label 12px */
 		}
-		a[aria-current='page'] { color: var(--wa-color-brand-on-quiet); font-weight: var(--wa-font-weight-bold); }
-		.glyph { font-size: 1.25rem; line-height: 1; }
+		a[aria-current='page'] { color: var(--iam-primary); font-weight: 500; }
+		.glyph { font-size: 1.5rem; line-height: 1; }
 	`;
 
 	readonly items = state<readonly NavItem[]>([]);

@@ -14,7 +14,7 @@ export class ReadingProgress extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
 		:host { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 11; pointer-events: none; }
-		div { height: 100%; background: var(--wa-color-brand-fill-loud); transition: width 0.1s linear; }
+		div { height: 100%; background: var(--iam-primary); transition: width 0.1s linear; }
 	`;
 
 	@attribute() readonly target = state('');

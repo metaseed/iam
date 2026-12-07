@@ -137,6 +137,11 @@
 	dialog.iam-modal > header > h2 { margin: 0; font-size: 1.25rem; }
 	dialog.iam-modal > div { padding: var(--iam-space-4) var(--iam-space-6) var(--iam-space-6); }
 
+	/* side menu: a list of links */
+	nav.menu-nav { display: flex; flex-direction: column; }
+	nav.menu-nav a { display: block; padding: var(--iam-space-3) var(--iam-space-2); color: inherit; text-decoration: none; border-radius: var(--iam-radius-s); }
+	nav.menu-nav a:hover { background: var(--iam-divider); }
+
 	/* tabs (<iam-tabs>) */
 	.iam-ui iam-tabs { display: flex; gap: var(--iam-space-1); border-bottom: 1px solid var(--iam-divider); overflow-x: auto; }
 	.iam-ui iam-tabs > [role='tab'] {

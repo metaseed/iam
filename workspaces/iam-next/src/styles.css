@@ -2,4 +2,4 @@
 @import 'katex/dist/katex.min.css';
 
 /* Global only: the page background and the base font. Everything else is in the `static styles` of the element it styles. */
-body { margin: 0; font-family: var(--wa-font-family-body); color: var(--wa-color-text-normal); background: var(--wa-color-surface-default); }
+body { margin: 0; font-family: var(--iam-font); color: var(--iam-on-surface); background: var(--iam-surface); }
