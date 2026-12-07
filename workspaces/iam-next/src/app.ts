@@ -9,7 +9,7 @@ import { routes } from './routes.ts';
 import { svgIcon } from './ui/icons.ts';
 import { panel } from './ui/native-dialog.ts';
 import type { BottomNav, NavItem } from './ui/bottom-nav.ts';
-import { setTheme, themeChoice, type ThemeChoice } from './ui/theme.ts';
+import { setTheme, theme } from './ui/theme.ts';
 
 /** Main destinations: bottom bar on every screen, and the menu. */
 export const mainNav: readonly NavItem[] = [
@@ -23,8 +23,8 @@ const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Mes
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-const NEXT_THEME: Record<ThemeChoice, ThemeChoice> = { system: 'light', light: 'dark', dark: 'system' };
-const THEME_ICON: Record<ThemeChoice, string> = { system: 'user', light: 'sun', dark: 'moon' };
+const NEXT_THEME = { light: 'dark', dark: 'light' } as const;
+const THEME_ICON = { light: 'sun', dark: 'moon' } as const;
 
 @tag('iam-app')
 export class App extends UIElement {
@@ -73,10 +73,11 @@ export class App extends UIElement {
 	}
 
 	protected override template() {
-		return () => this.#view(themeChoice.get());
+		// Icon follows the applied theme (system preference until the user toggles); a toggle pins the opposite one.
+		return () => this.#view(theme.get());
 	}
 
-	#view(choice: ThemeChoice) {
+	#view(choice: 'light' | 'dark') {
 		return t`
 			<header class="top-bar">
 				<button type="button" class="icon" id="menu" aria-label="Open menu" @click=${() => this.#openMenu()}>${unsafeHtml(svgIcon('menu'))}</button>

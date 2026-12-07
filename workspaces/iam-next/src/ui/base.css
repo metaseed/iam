@@ -1,5 +1,5 @@
-/* Native-element styles for the in-house UI layer. Opt-in: everything is under `.iam-ui`, so it can coexist with
-   Web Awesome while pages migrate one by one. Variants are plain classes: `.primary`, `.danger`, `.chip`. */
+/* Native-element styles for the in-house UI layer. Scoped to `.iam-ui` (the app element, dialogs and panels carry it).
+   Variants are plain classes: `.primary`, `.accent`, `.danger`, `.text`, `.icon`, `.chip`, `.callout`, `.spinner`. */
 @layer iam-base {
 	.iam-ui {
 		font-family: var(--iam-font);
@@ -187,8 +187,7 @@
 		cursor: pointer;
 	}
 	.iam-ui ul.tree summary:hover, .iam-ui ul.tree a[role='treeitem']:hover, .iam-ui ul.tree .leaf:hover { background: var(--iam-surface-2); }
-	/* Web Awesome's global stylesheet styles every native <details> (border, padding, its own chevron) while pages
-	   still use it; the tree opts out of all of that. */
+	/* The tree does not use the browser's own <details> look: no border or padding, our own chevron. */
 	.iam-ui ul.tree details { padding: 0; margin: 0; background: none; border: 0; border-radius: 0; }
 	.iam-ui ul.tree li { margin: 0; padding: 0; }
 	.iam-ui ul.tree summary { justify-content: flex-start; list-style: none; padding-block: 0; margin: 0; }
