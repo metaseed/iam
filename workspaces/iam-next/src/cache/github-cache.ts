@@ -100,7 +100,10 @@ export class GithubCache implements NextCache {
 			} catch (e) {
 				if (!(e instanceof HttpError) || e.status !== 422) throw e;
 				// the file is already there (a reused issue number): overwrite it
-				const { sha } = await repo.getSha(path);
+				// a 422 for another reason must not turn into a confusing 404 from this lookup
+				const { sha } = await repo.getSha(path).catch((err) => {
+					throw err instanceof HttpError && err.status === 404 ? e : err;
+				});
 				file = await repo.updateFile(path, content, sha, message);
 			}
 			const url = this.options.contentUrl(id, title, format);

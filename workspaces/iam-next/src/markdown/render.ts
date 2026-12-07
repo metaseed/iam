@@ -84,8 +84,13 @@ export function renderBlocks(source: string): { blocks: string[]; lines: number[
 	const lines: number[] = [];
 	const toSource = (n: number) => (skip && n >= skip.at ? n + skip.count : n);
 	let start = 0;
+	// markdown-it-footnote gives the tokens inside its section level 0 too; keep the whole section as one block
+	let inFootnotes = false;
 	tokens.forEach((token, i) => {
-		if (token.level === 0 && token.nesting <= 0) {
+		if (token.type === 'footnote_block_open') inFootnotes = true;
+		const closes = token.type === 'footnote_block_close';
+		if (closes) inFootnotes = false;
+		if ((closes || !inFootnotes) && token.level === 0 && token.nesting <= 0) {
 			const map = tokens.slice(start, i + 1).find((tk) => tk.map)?.map;
 			// never before the previous block: the footnote section's inner tokens report lines out of order
 			lines.push(Math.max(lines[lines.length - 1] ?? 0, map ? toSource(map[0]) : 0));

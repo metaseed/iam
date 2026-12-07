@@ -77,7 +77,8 @@ export class Repository {
 	private get committer() {
 		const c = credentials.peek();
 		if (!c) throw new NotSignedInError();
-		return { name: c.name, email: c.email };
+		// GitHub answers 422 to a committer without an email; leave it out then and the token's user is used
+		return c.email ? { name: c.name, email: c.email } : undefined;
 	}
 
 	private contentsPath(path: string) {

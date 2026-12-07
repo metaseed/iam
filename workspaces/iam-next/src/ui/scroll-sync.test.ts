@@ -31,6 +31,17 @@ describe('renderBlocks lines', () => {
 	});
 });
 
+describe('footnotes', () => {
+	it('stay one block, and the blocks still join to the full html', async () => {
+		const { renderMarkdown } = await import('../markdown/render.ts');
+		const src = '# T\n\ntext[^1] and more[^2]\n\n[^1]: one\n[^2]: two\n\nafter\n';
+		const { blocks, lines } = renderBlocks(src);
+		expect(blocks.filter((b) => b.includes('footnotes-sep'))).toHaveLength(1);
+		expect(blocks.join('')).toBe(renderMarkdown(src).html);
+		expect(lines).toEqual([...lines].sort((a, b) => a - b));
+	});
+});
+
 describe('blockView.elements', () => {
 	it('lists the first element of each block', () => {
 		const c = document.createElement('div');
