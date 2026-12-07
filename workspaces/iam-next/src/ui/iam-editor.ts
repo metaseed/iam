@@ -16,6 +16,8 @@ import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/v
 /** Marks transactions that come from the model, so they are not reported back as user edits. */
 const external = Annotation.define<boolean>();
 
+import { markdownKeymap } from './editor-commands.ts';
+
 const theme = EditorView.theme({
 	'&': { color: 'var(--iam-on-surface)', backgroundColor: 'var(--iam-surface-2)', fontSize: '16px', height: '100%' },
 	'&.cm-focused': { outline: '2px solid var(--iam-focus)' },
@@ -55,7 +57,7 @@ export class IamEditor extends UIElement {
 				doc: this.value.peek(),
 				extensions: [
 					history(),
-					keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+					keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
 					markdown(),
 					EditorView.lineWrapping,
 					theme,

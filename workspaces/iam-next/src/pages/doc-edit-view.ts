@@ -13,12 +13,31 @@ import { mermaidDecorator } from '../markdown/mermaid.ts';
 import { renderBlocks } from '../markdown/render.ts';
 import { markdownStyles } from '../markdown/styles.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
+import type { EditorView } from '@codemirror/view';
+import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap } from '../ui/editor-commands.ts';
 import '../ui/iam-editor.ts';
+import type { IamEditor } from '../ui/iam-editor.ts';
 import '../ui/iam-input.ts';
 import '../ui/iam-split.ts';
 import { isHandset } from '../ui/media.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
+
+/** Toolbar buttons: label, accessible name (with the shortcut), command. */
+const tools: Array<[string, string, (v: EditorView) => boolean]> = [
+	['B', 'Bold (Ctrl+B)', (v) => toggleWrap(v, '**')],
+	['I', 'Italic (Ctrl+I)', (v) => toggleWrap(v, '*')],
+	['S', 'Strikethrough', (v) => toggleWrap(v, '~~')],
+	['H1', 'Heading 1', (v) => setHeading(v, 1)],
+	['H2', 'Heading 2', (v) => setHeading(v, 2)],
+	['H3', 'Heading 3', (v) => setHeading(v, 3)],
+	['• List', 'Bulleted list', (v) => toggleLinePrefix(v, '- ')],
+	['1. List', 'Numbered list', (v) => toggleLinePrefix(v, '1. ')],
+	['❝', 'Quote', (v) => toggleLinePrefix(v, '> ')],
+	['</>', 'Inline code', (v) => toggleWrap(v, '`')],
+	['{ }', 'Code block (Ctrl+Shift+C)', insertCodeBlock],
+	['Link', 'Link (Ctrl+K)', insertLink],
+];
 
 /** Pause after the last keystroke before the preview is rendered again. */
 const PREVIEW_DELAY = 300;
@@ -31,6 +50,8 @@ export class DocEditView extends UIElement {
 			:host { display: flex; flex-direction: column; height: calc(100dvh - 3.5rem); padding: 0.5rem; gap: 0.5rem; }
 			.edit-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
 			.edit-bar iam-input { flex: 1 1 14rem; }
+			.toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+			.toolbar button { min-width: 2.25rem; padding-inline: 0.5rem; }
 			iam-split { flex: 1; min-height: 0; }
 			iam-editor { display: block; height: 100%; }
 			.preview { padding: 0 1rem; }
@@ -138,6 +159,9 @@ export class DocEditView extends UIElement {
 					${doc ? t`<a href=${doc}>View</a>` : null}
 				</form>
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${String(edit.error.get())}</p>` : null}
+				<div class="toolbar" role="toolbar" aria-label="Formatting">
+					${tools.map(([label, title, run]) => t`<button type="button" title=${title} aria-label=${title} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => { const v = this.querySelector<IamEditor>('iam-editor')?.view; if (v) run(v); }}>${label}</button>`)}
+				</div>
 				<iam-split position="50" ?vertical=${isHandset().get()}>
 					<iam-editor .value=${formBind(edit.text)}></iam-editor>
 					<article class="preview"></article>
