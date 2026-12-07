@@ -10,8 +10,10 @@ import { guardUnsaved } from '../lib/leave.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { codeActions } from '../markdown/code.ts';
+import { decorate, subPageDecorator, tagsDecorator, tocDecorator, versionDecorator } from '../markdown/decorate.ts';
 import { mermaidDecorator } from '../markdown/mermaid.ts';
-import { renderBlocks } from '../markdown/render.ts';
+import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
+import { scriptDecorator } from '../markdown/script-run.ts';
 import { markdownStyles } from '../markdown/styles.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
 import type { EditorView } from '@codemirror/view';
@@ -69,13 +71,17 @@ export class DocEditView extends UIElement {
 	#preview?: BlockView;
 	#previewOn = false;
 	#lines: number[] = [];
+	#caches?: Awaited<ReturnType<typeof getCaches>>;
+	#widgetKey?: string;
+	#undecorate?: () => void;
 	#timer?: ReturnType<typeof setTimeout>;
 
 	protected override connect(): void {
 		this.#load = resource(
 			() => (this.docId ? { id: this.docId, format: this.format ?? 'md' } : undefined),
 			async ({ id, format }) => {
-				const { store, storeCache } = await getCaches();
+				const caches = (this.#caches = await getCaches());
+				const { store, storeCache } = caches;
 				let docId: number;
 				if (id === 'new') {
 					storeCache.createDraft();
@@ -104,6 +110,8 @@ export class DocEditView extends UIElement {
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
 		this.#stops.push(codeActions(host)); // one delegated listener for the code block buttons
+		this.#stops.push(scriptDecorator(host, { meta: {} }, null) as () => void); // run buttons: delegated, wired once
+		this.#stops.push(() => this.#undecorate?.());
 		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
 		if (editorView) {
 			this.#stops.push(syncScroll({ view: editorView, preview: host, blocks: () => ({ lines: this.#lines, elements: view.elements() }) }));
@@ -118,10 +126,11 @@ export class DocEditView extends UIElement {
 				edit?.touch();
 				clearTimeout(this.#timer);
 				const render = () => {
-					const { blocks, lines } = renderBlocks(text);
+					const { blocks, lines, meta } = renderBlocks(text);
 					this.#lines = lines;
 					const changed = view.update(blocks);
 					if (changed.inserted) mermaidDecorator(host, { meta: {} }, null); // new diagrams only; done ones are skipped
+					this.#refreshWidgets(host, meta);
 				};
 				if (first) render(); // the first render is immediate, later ones wait for a pause in typing
 				else this.#timer = setTimeout(render, PREVIEW_DELAY);
@@ -130,7 +139,41 @@ export class DocEditView extends UIElement {
 		);
 	}
 
+	/**
+	 * Version, toc, tags and sub pages, rendered into the preview after the title as in the doc view. They are rebuilt
+	 * only when what they show changed (the head meta or the headings), not on every keystroke, so the toc keeps its state.
+	 */
+	#refreshWidgets(host: HTMLElement, meta: HeadMeta): void {
+		const caches = this.#caches;
+		if (!caches) return;
+		const headings = [...host.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+			.filter((h) => !h.closest('iam-toc,iam-subpage,iam-tags,iam-version'))
+			.map((h) => `${h.tagName}${h.id}:${h.textContent}`);
+		const key = JSON.stringify([meta, headings]);
+		if (key === this.#widgetKey) return;
+		this.#widgetKey = key;
+		this.#undecorate?.();
+		const { store, storeCache } = caches;
+		const id = this.#edit.peek()?.isNew ? undefined : Number(this.docId);
+		this.#undecorate = decorate(
+			host,
+			{
+				meta,
+				id,
+				format: this.format ?? 'md',
+				tag: (name) => store.tags.getByKey(name),
+				docMeta: (n) => store.metas.getByKey(n),
+				metaSignal: (n) => computed(() => store.metas.getByKey(n)),
+				loadMetas: (ids) => void Promise.all(ids.map(async (n) => { try { for await (const _ of storeCache.readMeta(n)); } catch (e) { console.warn('sub page meta', n, e); } })),
+				history: id === undefined ? undefined : () => caches.githubCache.history(id, this.format ?? 'md'),
+			},
+			[versionDecorator, tocDecorator, tagsDecorator, subPageDecorator],
+		);
+	}
+
 	protected override disconnect(): void {
+		this.#widgetKey = undefined;
+		this.#undecorate = undefined;
 		clearTimeout(this.#timer);
 		this.#stops.forEach((stop) => stop());
 		this.#stops = [];
