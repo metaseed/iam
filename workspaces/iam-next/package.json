@@ -10,6 +10,11 @@
 		"typecheck": "tsc -p tsconfig.json"
 	},
 	"dependencies": {
+		"@codemirror/commands": "^6.11.2",
+		"@codemirror/lang-markdown": "^6.5.3",
+		"@codemirror/language": "^6.13.1",
+		"@codemirror/state": "^6.7.6",
+		"@codemirror/view": "^6.44.2",
 		"asciimath-to-latex": "^0.5.1",
 		"fuse.js": "^7.5.0",
 		"js-yaml": "^4.1.0",
