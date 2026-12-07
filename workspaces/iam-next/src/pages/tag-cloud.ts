@@ -64,7 +64,7 @@ export function createTagCloud({ store, github }: TagCloudDeps) {
 		}
 	}
 
-	const nameTaken = (n: string) => store.tags.hasKey(n);
+	const nameTaken = (n: string) => store.tags.hasKey(n); // tracked: read by computeds
 	const colorOk = () => isColor(color.get());
 
 	const api = {

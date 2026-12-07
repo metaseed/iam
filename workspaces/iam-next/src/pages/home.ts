@@ -34,6 +34,11 @@ export class HomePage extends UIElement {
 
 	readonly #list = state<DocList | undefined>(undefined);
 	readonly #tagsOpen = state(false);
+	readonly #treeOpen = state(false);
+
+	#openTree(): void {
+		void import('./doc-tree-view.ts').then(() => this.#treeOpen.set(true));
+	}
 
 	#openTags(): void {
 		void import('./tags-cloud.ts').then(() => this.#tagsOpen.set(true));
@@ -111,10 +116,15 @@ export class HomePage extends UIElement {
 				<div class="home-bar">
 					<h1>Home</h1>
 					<span class="home-actions">
+						<wa-button size="small" appearance="outlined" @click=${() => this.#openTree()}>Tree</wa-button>
 						<wa-button size="small" appearance="outlined" @click=${() => this.#openTags()}>Tags</wa-button>
 						<wa-button size="small" .loading=${list.loading.get()} @click=${() => void list.refresh()}>Refresh</wa-button>
 					</span>
 				</div>
+				<wa-drawer label="Doc tree" placement="start" .open=${this.#treeOpen.get()} @wa-after-hide=${(e: Event) => e.target === e.currentTarget && this.#treeOpen.set(false)}
+					@click=${(e: Event) => (e.target as Element).closest?.('a') && this.#treeOpen.set(false)}>
+					${this.#treeOpen.get() ? t`<iam-doc-tree></iam-doc-tree>` : null}
+				</wa-drawer>
 				<wa-dialog label="Tags" light-dismiss .open=${this.#tagsOpen.get()} @wa-after-hide=${(e: Event) => e.target === e.currentTarget && this.#tagsOpen.set(false)}
 					@click=${(e: Event) => (e.target as Element).closest?.('a') && this.#tagsOpen.set(false)}>
 					${this.#tagsOpen.get() ? t`<iam-tags-cloud></iam-tags-cloud>` : null}
