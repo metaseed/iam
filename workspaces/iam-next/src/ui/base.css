@@ -101,5 +101,44 @@
 	dialog.iam-dialog::backdrop { background: var(--iam-scrim); }
 	dialog.iam-dialog > h2 { margin: 0 0 var(--iam-space-3); font-size: 1.25rem; }
 	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
+	/* panels: bottom sheet and side drawer. The dialog itself is the full-size hit area for the backdrop click. */
+	dialog.iam-panel { position: fixed; margin: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: none; max-width: none; }
+	dialog.iam-panel > div { padding: var(--iam-space-4); background: var(--iam-surface); box-shadow: var(--iam-shadow-2); overflow: auto; }
+	dialog.iam-panel.bottom { inset: auto 0 0 0; width: 100%; max-height: 80vh; }
+	dialog.iam-panel.bottom > div { border-radius: var(--iam-radius-m) var(--iam-radius-m) 0 0; }
+	dialog.iam-panel.start { inset: 0 auto 0 0; width: min(85vw, 20rem); height: 100%; max-height: none; }
+	dialog.iam-panel.start > div { height: 100%; box-sizing: border-box; }
+	dialog.iam-panel[open] { animation: iam-slide var(--iam-duration) ease-out; }
+	@keyframes iam-slide { from { transform: translateY(1.5rem); opacity: 0; } }
+	dialog.iam-panel.start[open] { animation-name: iam-slide-x; }
+	@keyframes iam-slide-x { from { transform: translateX(-1.5rem); opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) { dialog.iam-panel[open] { animation: none; } }
+
+	/* snackbar stack: a manual popover pinned to the bottom centre */
+	.iam-snackbar-stack {
+		inset: auto 0 var(--iam-space-4) 0;
+		margin: 0 auto;
+		width: max-content;
+		max-width: 90vw;
+		padding: 0;
+		background: transparent;
+		border: 0;
+		overflow: visible;
+	}
+	.iam-snackbar-stack:popover-open { display: grid; gap: var(--iam-space-2); }
+	.iam-snackbar {
+		display: flex;
+		align-items: center;
+		gap: var(--iam-space-3);
+		padding: var(--iam-space-2) var(--iam-space-4);
+		color: var(--iam-surface);
+		background: var(--iam-on-surface);
+		border-radius: var(--iam-radius-s);
+		box-shadow: var(--iam-shadow-2);
+	}
+	.iam-snackbar.danger { color: var(--iam-on-error); background: var(--iam-error); }
+	.iam-snackbar.success { color: var(--iam-on-primary); background: var(--iam-primary); }
+	.iam-snackbar button.text { min-height: 2rem; color: inherit; font-weight: 600; }
+
 	dialog.iam-dialog > footer { display: flex; justify-content: flex-end; gap: var(--iam-space-2); }
 }

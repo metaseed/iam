@@ -49,6 +49,38 @@ export function confirm(message: string, { title = '', ok = 'OK', cancel = 'Canc
 	]);
 }
 
+export interface Sheet {
+	/** Resolves after the sheet has closed. */
+	closed: Promise<void>;
+	close(): void;
+}
+
+/** A panel on a native <dialog>: `placement` `bottom` is the bottom sheet, `start` the side drawer. */
+export function panel(content: Node | string, label = '', placement: 'bottom' | 'start' = 'bottom'): Sheet {
+	const dialog = document.createElement('dialog');
+	dialog.className = `iam-dialog iam-ui iam-panel ${placement}`;
+	dialog.setAttribute('aria-label', label);
+	const body = document.createElement('div');
+	body.append(content);
+	dialog.append(body);
+	// A click on the backdrop targets the dialog element itself (it has no padding), so it closes.
+	dialog.addEventListener('click', (e) => {
+		if (e.target === dialog) dialog.close();
+	});
+	const closed = new Promise<void>((resolve) =>
+		dialog.addEventListener('close', () => {
+			dialog.remove();
+			resolve();
+		}),
+	);
+	document.body.append(dialog);
+	dialog.showModal();
+	return { closed, close: () => dialog.close() };
+}
+
+/** MatBottomSheet: a panel sliding up from the bottom. */
+export const bottomSheet = (content: Node | string, label = ''): Sheet => panel(content, label, 'bottom');
+
 /** A message with a single OK button. */
 export async function alert(message: string, title = ''): Promise<void> {
 	await open(message, title, [{ text: 'OK', cls: 'primary', value: true }]);

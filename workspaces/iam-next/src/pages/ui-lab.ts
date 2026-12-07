@@ -4,7 +4,8 @@ import '../ui/tokens.css';
 import '../ui/base.css';
 import { tag, t, UIElement, state } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
-import { confirm } from '../ui/native-dialog.ts';
+import { confirm, panel } from '../ui/native-dialog.ts';
+import { snackbar } from '../ui/native-snackbar.ts';
 import { setTheme } from '../ui/theme.ts';
 
 @tag('iam-ui-lab')
@@ -15,6 +16,17 @@ export class UiLab extends UIElement {
 
 	async #ask(): Promise<void> {
 		this.#answer.set(String(await confirm('Delete this document?', { title: 'Confirm', ok: 'Delete', variant: 'danger' })));
+	}
+
+	#sheet(placement: 'bottom' | 'start'): void {
+		const body = document.createElement('div');
+		body.innerHTML = '<p>Panel content.</p>';
+		const close = document.createElement('button');
+		close.type = 'button';
+		close.textContent = 'Close';
+		body.append(close);
+		const sheet = panel(body, placement === 'bottom' ? 'Sheet' : 'Menu', placement);
+		close.addEventListener('click', () => sheet.close());
 	}
 
 	protected override template() {
@@ -45,6 +57,13 @@ export class UiLab extends UIElement {
 				<p>
 					<button type="button" @click=${() => void this.#ask()}>Confirm dialog</button>
 					Answer: ${this.#answer.get()}
+				</p>
+				<p>
+					<button type="button" @click=${() => snackbar('Saved', { variant: 'success' })}>Snackbar</button>
+					<button type="button" @click=${() => snackbar('Document deleted', { action: { label: 'Undo', run: () => snackbar('Restored') } })}>With action</button>
+					<button type="button" @click=${() => snackbar('Something failed', { variant: 'danger', duration: 0 })}>Sticky error</button>
+					<button type="button" @click=${() => this.#sheet('bottom')}>Bottom sheet</button>
+					<button type="button" @click=${() => this.#sheet('start')}>Drawer</button>
 				</p>
 			</div>
 		`;
