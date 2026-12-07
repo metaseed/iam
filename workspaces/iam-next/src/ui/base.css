@@ -191,6 +191,22 @@
 		box-shadow: var(--iam-shadow-24); /* a light bar needs the lift to stand off the page */
 	}
 	.iam-snackbar.danger { color: var(--iam-on-error); background: var(--iam-error); }
+	/* countdown snackbar: a ring that empties over the time, the number inside, and a cancel ✕ */
+	.iam-countdown { position: relative; display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex: none; }
+	.iam-countdown > * { grid-area: 1 / 1; }
+	.iam-countdown-ring { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+	.iam-countdown-ring .track { stroke: var(--iam-divider); }
+	.iam-countdown-ring .bar {
+		stroke: var(--iam-snackbar-action);
+		stroke-linecap: round;
+		stroke-dashoffset: 0;
+		animation: iam-ring var(--iam-countdown-ms, 6s) linear forwards;
+	}
+	.iam-snackbar.paused .iam-countdown-ring .bar { animation-play-state: paused; }
+	@keyframes iam-ring { to { stroke-dashoffset: 87.9645943; } } /* 2 * pi * r, r = 14 */
+	.iam-countdown-number { font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+	.iam-snackbar .iam-countdown-cancel { min-width: 2rem; padding: 0; border-radius: 50%; color: var(--iam-snackbar-on); }
+	@media (prefers-reduced-motion: reduce) { .iam-countdown-ring .bar { animation: none; } }
 	.iam-snackbar.success { border-inline-start: 4px solid var(--iam-accent); }
 	.iam-snackbar button.text { min-height: 2rem; color: var(--iam-snackbar-action); font-weight: 500; }
 

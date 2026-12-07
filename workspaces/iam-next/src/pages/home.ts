@@ -5,7 +5,6 @@ import '../ui/components.ts';
 import { css, t, tag, state, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
 import { getCaches } from '../caches.ts';
-import { confirm } from '../ui/dialogs.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocList, type DocList } from './doc-list.ts';
 import type { DocMeta } from '../cache/model.ts';
@@ -75,15 +74,36 @@ export class HomePage extends UIElement {
 		this.#observer?.disconnect();
 	}
 
-	async #remove(list: DocList, doc: DocMeta): Promise<void> {
-		if (!(await confirm(`Delete "${doc.title}"?`, { title: 'Delete doc', ok: 'Delete', variant: 'danger' }))) return;
-		try {
-			await list.remove(doc.id);
-			void snackbar('Doc deleted.');
-		} catch (e) {
-			console.error('delete doc', doc.id, e);
-			void snackbar('Could not delete the doc. Are you signed in?', { variant: 'danger' });
-		}
+	/** Docs waiting out the delete countdown: hidden from the list, not yet deleted. Cancel brings them back. */
+	readonly #pending = state<ReadonlySet<number>>(new Set());
+
+	#setPending(id: number, on: boolean): void {
+		const next = new Set(this.#pending.peek());
+		on ? next.add(id) : next.delete(id);
+		this.#pending.set(next);
+	}
+
+	/** Deleting asks nothing: the doc leaves the list at once and is really deleted when the 6 s countdown ends. */
+	#remove(list: DocList, doc: DocMeta): void {
+		this.#setPending(doc.id, true);
+		snackbar(`Deleting "${doc.title}"`, {
+			countdown: {
+				seconds: 6,
+				cancelLabel: `Cancel deleting ${doc.title}`,
+				onCancel: () => this.#setPending(doc.id, false),
+				onExpire: async () => {
+					try {
+						await list.remove(doc.id);
+						this.#setPending(doc.id, false);
+						snackbar('Doc deleted.');
+					} catch (e) {
+						console.error('delete doc', doc.id, e);
+						this.#setPending(doc.id, false);
+						snackbar('Could not delete the doc. Are you signed in?', { variant: 'danger' });
+					}
+				},
+			},
+		});
 	}
 
 	#card(list: DocList, doc: DocMeta) {
@@ -110,7 +130,8 @@ export class HomePage extends UIElement {
 		return () => {
 			const list = this.#list.get();
 			if (!list) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
-			const docs = list.docs.get();
+			const hidden = this.#pending.get();
+			const docs = list.docs.get().filter((d) => !hidden.has(d.id));
 			const failed = list.error.get();
 			return t`
 				<div class="home-bar">
