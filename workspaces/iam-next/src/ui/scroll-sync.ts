@@ -23,6 +23,18 @@ export function blockToLine(lines: readonly number[], index: number, fraction: n
 	return from + (to - from) * fraction;
 }
 
+/**
+ * The block to measure for block `index`: itself, or the nearest earlier block that has an element (a block can render
+ * only comments or text). `fraction` is dropped to 0 when the block moved.
+ */
+export function elementFor<T>(elements: ReadonlyArray<T | undefined>, index: number, fraction: number): { index: number; el: T; fraction: number } | undefined {
+	for (let i = index; i >= 0; i--) {
+		const el = elements[i];
+		if (el) return { index: i, el, fraction: i === index ? fraction : 0 };
+	}
+	return undefined;
+}
+
 export interface ScrollSyncOptions {
 	view: EditorView;
 	/** The scrolling element of the preview. */
@@ -57,12 +69,13 @@ export function syncScroll({ view, preview, blocks }: ScrollSyncOptions): () => 
 		const block = view.lineBlockAtHeight(scroller.scrollTop);
 		const at = view.state.doc.lineAt(block.from).number - 1;
 		const hit = lineToBlock(lines, at, total);
-		const el = hit && elements[hit.index];
-		if (!hit || !el) return;
-		const next = elements[hit.index + 1];
+		const found = hit && elementFor(elements, hit.index, hit.fraction);
+		if (!found) return;
+		const { el } = found;
+		const next = elements.slice(found.index + 1).find(Boolean);
 		const start = top(el);
 		const end = next ? top(next) : start + (el as HTMLElement).offsetHeight;
-		preview.scrollTop = start + (end - start) * hit.fraction;
+		preview.scrollTop = start + (end - start) * found.fraction;
 	};
 
 	const fromPreview = () => {

@@ -87,7 +87,8 @@ export function renderBlocks(source: string): { blocks: string[]; lines: number[
 	tokens.forEach((token, i) => {
 		if (token.level === 0 && token.nesting <= 0) {
 			const map = tokens.slice(start, i + 1).find((tk) => tk.map)?.map;
-			lines.push(map ? toSource(map[0]) : (lines[lines.length - 1] ?? 0));
+			// never before the previous block: the footnote section's inner tokens report lines out of order
+			lines.push(Math.max(lines[lines.length - 1] ?? 0, map ? toSource(map[0]) : 0));
 			blocks.push(md.renderer.render(tokens.slice(start, i + 1), md.options, env));
 			start = i + 1;
 		}
