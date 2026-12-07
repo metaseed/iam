@@ -24,6 +24,9 @@ export const icons: Record<string, string> = {
 	moon: svg('<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>'),
 };
 
+/** An inline <svg> string for `name` (empty when unknown), for templates: `unsafeHtml(svgIcon('trash'))`. */
+export const svgIcon = (name: string): string => icons[name] ?? '';
+
 export const iconUri = (name: string): string | undefined => {
 	const s = icons[name];
 	return s && `data:image/svg+xml,${encodeURIComponent(s)}`;

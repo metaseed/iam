@@ -64,6 +64,32 @@
 	.iam-ui .hint { font-size: 0.8125rem; color: var(--iam-on-surface-muted); }
 	.iam-ui .hint.error { color: var(--iam-error); }
 
+	/* icon button: round, no border, an inline <svg> (24x24, currentColor) inside */
+	.iam-ui button.icon { width: var(--iam-touch); padding: 0; border-color: transparent; border-radius: 50%; }
+	.iam-ui button.icon svg { width: 1.25rem; height: 1.25rem; }
+
+	/* spinner and callout */
+	.iam-ui .spinner {
+		display: inline-block;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 3px solid var(--iam-divider);
+		border-top-color: var(--iam-primary);
+		border-radius: 50%;
+		animation: iam-spin 0.8s linear infinite;
+	}
+	@keyframes iam-spin { to { transform: rotate(360deg); } }
+	@media (prefers-reduced-motion: reduce) { .iam-ui .spinner { animation-duration: 3s; } }
+	.iam-ui .callout {
+		padding: var(--iam-space-3) var(--iam-space-4);
+		background: var(--iam-surface-2);
+		border-inline-start: 4px solid var(--iam-accent);
+		border-radius: var(--iam-radius-s);
+		box-shadow: var(--iam-shadow-2);
+	}
+	.iam-ui .callout.warning { border-inline-start-color: var(--iam-warning); }
+	.iam-ui .callout.danger { border-inline-start-color: var(--iam-error); }
+
 	/* chip (a tag; use <a> for a link chip, <button> for a toggle) */
 	.iam-ui .chip {
 		display: inline-flex;
@@ -106,6 +132,11 @@
 	dialog.iam-dialog::backdrop { background: var(--iam-scrim); }
 	dialog.iam-dialog > h2 { margin: 0 0 var(--iam-space-3); font-size: 1.25rem; }
 	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
+	dialog.iam-modal { width: min(90vw, 40rem); max-width: none; max-height: 85vh; padding: 0; overflow: auto; }
+	dialog.iam-modal > header { display: flex; align-items: center; justify-content: space-between; padding: var(--iam-space-2) var(--iam-space-2) 0 var(--iam-space-6); }
+	dialog.iam-modal > header > h2 { margin: 0; font-size: 1.25rem; }
+	dialog.iam-modal > div { padding: var(--iam-space-4) var(--iam-space-6) var(--iam-space-6); }
+
 	/* tabs (<iam-tabs>) */
 	.iam-ui iam-tabs { display: flex; gap: var(--iam-space-1); border-bottom: 1px solid var(--iam-divider); overflow-x: auto; }
 	.iam-ui iam-tabs > [role='tab'] {

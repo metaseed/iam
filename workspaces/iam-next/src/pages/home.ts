@@ -1,10 +1,16 @@
 // Home: the doc list (newest first), as cards. The route is `keepAlive`: the same element instance is shown again
 // when you come back, so the list, the loaded pages and the scroll position of the list survive navigation.
-// The tags cloud opens in a dialog (loaded on first use). Not yet ported: the doc tree drawer, pull-to-refresh by touch (a button for now).
-import '../ui/components.ts';
-import { css, t, tag, state, UIElement } from '@std-ui/core';
+// The tags cloud opens in a modal and the doc tree in a side panel (both loaded on first use). Not yet ported:
+// pull-to-refresh by touch (a button for now).
+//
+// UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>`), no Web Awesome in this page. The card
+// follows the old `doc-item.component.scss`: max 400px wide, title 22px (3 lines), summary 16px (6 lines), the id small
+// and grey in the top right corner, the delete button shown on hover.
+import { css, t, tag, state, unsafeHtml, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
 import { getCaches } from '../caches.ts';
+import { svgIcon } from '../ui/icons.ts';
+import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocList, type DocList } from './doc-list.ts';
 import type { DocMeta } from '../cache/model.ts';
@@ -16,37 +22,51 @@ export class HomePage extends UIElement {
 	static override styles = [
 		pageStyles,
 		css`
-			.home-bar { display: flex; align-items: center; justify-content: space-between; }
-			.home-actions { display: flex; gap: var(--wa-space-xs); }
-			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--wa-space-m); }
-			.doc-card { --spacing: var(--wa-space-s); }
-			.doc-row { display: flex; gap: var(--wa-space-2xs); align-items: flex-start; }
-			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--wa-space-s); align-items: flex-start; color: inherit; text-decoration: none; }
-			.doc-id { color: var(--wa-color-text-quiet); font-size: var(--wa-font-size-s); }
-			.doc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--wa-space-2xs); }
-			.doc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-			.doc-summary { color: var(--wa-color-text-quiet); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-			.doc-image { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: var(--wa-border-radius-s); }
-			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--wa-space-m); }
+			:host { max-width: 56rem; }
+			.home-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--iam-space-2); }
+			.home-actions { display: flex; flex-wrap: wrap; gap: var(--iam-space-2); }
+			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 400px)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
+			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
+			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
+			.doc-link:hover .doc-title { text-decoration: underline; }
+			.doc-id { position: absolute; top: var(--iam-space-2); right: var(--iam-space-4); font-size: var(--iam-font-size-small); color: var(--iam-on-surface-muted); }
+			.doc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--iam-space-1); }
+			.doc-title { font-size: 1.375rem; font-weight: 400; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-inline-end: 2.5rem; }
+			.doc-summary { font-size: 1rem; line-height: 1.2; color: var(--iam-on-surface-muted); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+			.doc-image { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: var(--iam-radius-s); }
+			.doc-delete { align-self: flex-end; opacity: 0; color: var(--iam-on-surface-muted); }
+			.doc-card:hover .doc-delete, .doc-card:focus-within .doc-delete { opacity: 1; }
+			@media (hover: none) { .doc-delete { opacity: 1; } }
+			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--iam-space-4); }
 		`,
 	];
 
 	readonly #list = state<DocList | undefined>(undefined);
-	readonly #tagsOpen = state(false);
-	readonly #treeOpen = state(false);
+	/** Docs waiting out the delete countdown: hidden from the list, not yet deleted. Cancel brings them back. */
+	readonly #pending = state<ReadonlySet<number>>(new Set());
 
 	#openTree(): void {
-		void import('./doc-tree-view.ts').then(() => this.#treeOpen.set(true));
+		void import('./doc-tree-view.ts').then(() => {
+			const tree = document.createElement('iam-doc-tree');
+			const sheet = panel(tree, 'Doc tree', 'start');
+			tree.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
+		});
 	}
 
 	#openTags(): void {
-		void import('./tags-cloud.ts').then(() => this.#tagsOpen.set(true));
+		void import('./tags-cloud.ts').then(() => {
+			const cloud = document.createElement('iam-tags-cloud');
+			const sheet = modal(cloud, 'Tags');
+			cloud.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
+		});
 	}
+
 	#started = false;
 	#observer?: IntersectionObserver;
 
 	/** The constructor-level one-time setup lives in `connect` guarded by `#started`: connect runs again on every return. */
 	protected override connect(): void {
+		this.classList.add('iam-ui');
 		if (this.#started) return;
 		this.#started = true;
 		void getCaches().then(({ store, storeCache }) => {
@@ -74,12 +94,10 @@ export class HomePage extends UIElement {
 		this.#observer?.disconnect();
 	}
 
-	/** Docs waiting out the delete countdown: hidden from the list, not yet deleted. Cancel brings them back. */
-	readonly #pending = state<ReadonlySet<number>>(new Set());
-
 	#setPending(id: number, on: boolean): void {
 		const next = new Set(this.#pending.peek());
-		on ? next.add(id) : next.delete(id);
+		if (on) next.add(id);
+		else next.delete(id);
 		this.#pending.set(next);
 	}
 
@@ -109,27 +127,23 @@ export class HomePage extends UIElement {
 	#card(list: DocList, doc: DocMeta) {
 		const href = `/doc?id=${doc.id}&f=${encodeURIComponent(doc.format || 'md')}`;
 		return t`
-			<wa-card class="doc-card">
-				<div class="doc-row">
-					<a class="doc-link" href=${href}>
-						<span class="doc-id">${String(doc.id)}</span>
-						<span class="doc-info">
-							<strong class="doc-title">${doc.title}</strong>
-							<span class="doc-summary">${doc.summary}</span>
-						</span>
-						${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
-					</a>
-					<wa-button appearance="plain" size="small" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, doc)}>
-						<wa-icon name="trash" label="Delete"></wa-icon>
-					</wa-button>
-				</div>
-			</wa-card>`;
+			<article class="doc-card">
+				<a class="doc-link" href=${href}>
+					<span class="doc-info">
+						<strong class="doc-title">${doc.title}</strong>
+						<span class="doc-summary">${doc.summary}</span>
+					</span>
+					${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
+				</a>
+				<span class="doc-id" aria-hidden="true">${String(doc.id)}</span>
+				<button type="button" class="icon doc-delete" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, doc)}>${unsafeHtml(svgIcon('trash'))}</button>
+			</article>`;
 	}
 
 	protected override template() {
 		return () => {
 			const list = this.#list.get();
-			if (!list) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
+			if (!list) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
 			const hidden = this.#pending.get();
 			const docs = list.docs.get().filter((d) => !hidden.has(d.id));
 			const failed = list.error.get();
@@ -137,28 +151,20 @@ export class HomePage extends UIElement {
 				<div class="home-bar">
 					<h1>Home</h1>
 					<span class="home-actions">
-						<wa-button size="small" appearance="outlined" @click=${() => this.#openTree()}>Tree</wa-button>
-						<wa-button size="small" appearance="outlined" @click=${() => this.#openTags()}>Tags</wa-button>
-						<wa-button size="small" .loading=${list.loading.get()} @click=${() => void list.refresh()}>Refresh</wa-button>
+						<button type="button" @click=${() => this.#openTree()}>Tree</button>
+						<button type="button" @click=${() => this.#openTags()}>Tags</button>
+						<button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${list.loading.get() ? 'Refreshing...' : 'Refresh'}</button>
 					</span>
 				</div>
-				<wa-drawer label="Doc tree" placement="start" .open=${this.#treeOpen.get()} @wa-after-hide=${(e: Event) => e.target === e.currentTarget && this.#treeOpen.set(false)}
-					@click=${(e: Event) => (e.target as Element).closest?.('a') && this.#treeOpen.set(false)}>
-					${this.#treeOpen.get() ? t`<iam-doc-tree></iam-doc-tree>` : null}
-				</wa-drawer>
-				<wa-dialog label="Tags" light-dismiss .open=${this.#tagsOpen.get()} @wa-after-hide=${(e: Event) => e.target === e.currentTarget && this.#tagsOpen.set(false)}
-					@click=${(e: Event) => (e.target as Element).closest?.('a') && this.#tagsOpen.set(false)}>
-					${this.#tagsOpen.get() ? t`<iam-tags-cloud></iam-tags-cloud>` : null}
-				</wa-dialog>
-				${failed ? t`<wa-callout variant="warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${String((failed as Error)?.message ?? failed)}</wa-callout>` : null}
+				${failed ? t`<p class="callout warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${String((failed as Error)?.message ?? failed)}</p>` : null}
 				<div class="doc-cards">${docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}
 				<div class="list-end">
 					${list.loadingMore.get() || (list.loading.get() && !docs.length)
-						? t`<wa-spinner></wa-spinner>`
+						? t`<span class="spinner" role="status" aria-label="Loading"></span>`
 						: list.exhausted.get() || !docs.length
 							? null
-							: t`<wa-button size="small" appearance="plain" @click=${() => void list.more()}>Load more</wa-button>`}
+							: t`<button type="button" class="text" @click=${() => void list.more()}>Load more</button>`}
 				</div>`;
 		};
 	}

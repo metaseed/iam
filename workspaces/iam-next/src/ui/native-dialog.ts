@@ -78,6 +78,39 @@ export function panel(content: Node | string, label = '', placement: 'bottom' | 
 	return { closed, close: () => dialog.close() };
 }
 
+/** A centred modal with a title and a close button; `content` is moved into it. */
+export function modal(content: Node | string, title: string): Sheet {
+	const dialog = document.createElement('dialog');
+	dialog.className = 'iam-dialog iam-ui iam-modal';
+	const head = document.createElement('header');
+	const h = document.createElement('h2');
+	h.textContent = title;
+	h.id = `dlg-${crypto.randomUUID()}`;
+	dialog.setAttribute('aria-labelledby', h.id);
+	const x = document.createElement('button');
+	x.type = 'button';
+	x.className = 'icon';
+	x.setAttribute('aria-label', 'Close');
+	x.textContent = '\u2715';
+	x.addEventListener('click', () => dialog.close());
+	head.append(h, x);
+	const body = document.createElement('div');
+	body.append(content);
+	dialog.append(head, body);
+	dialog.addEventListener('click', (e) => {
+		if (e.target === dialog) dialog.close(); // the backdrop
+	});
+	const closed = new Promise<void>((resolve) =>
+		dialog.addEventListener('close', () => {
+			dialog.remove();
+			resolve();
+		}),
+	);
+	document.body.append(dialog);
+	dialog.showModal();
+	return { closed, close: () => dialog.close() };
+}
+
 /** MatBottomSheet: a panel sliding up from the bottom. */
 export const bottomSheet = (content: Node | string, label = ''): Sheet => panel(content, label, 'bottom');
 

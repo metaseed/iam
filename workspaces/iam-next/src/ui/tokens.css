@@ -28,6 +28,7 @@
 		--iam-divider: light-dark(#e1e3ec, #2c3042); /* separators, chip fill; decoration only */
 		--iam-error: light-dark(#b3261e, #f2b8b5);
 		--iam-on-error: light-dark(#ffffff, #601410);
+		--iam-warning: light-dark(#8a5300, #ffb74d); /* callout edge, 3:1 against the surfaces */
 		--iam-focus: light-dark(#3949ab, #aab4f5); /* focus ring, same hue as primary */
 		--iam-scrim: rgb(10 12 25 / 0.5); /* behind dialogs */
 		--iam-snackbar-bg: light-dark(#e3e6f7, #2c3042); /* follows the theme: pale indigo / raised dark indigo */

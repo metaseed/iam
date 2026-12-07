@@ -9,8 +9,8 @@ const ratio = (a, b) => {
 };
 
 const themes = {
-	light: { primary: '#3949ab', onPrimary: '#ffffff', accent: '#00695c', onAccent: '#ffffff', surface: '#f7f8fc', surface2: '#ffffff', text: '#1a1c25', muted: '#575c70', outline: '#767b90', error: '#b3261e', onError: '#ffffff', focus: '#3949ab', snack: '#e3e6f7', onSnack: '#1a1c25', snackAction: '#00695c' },
-	dark: { primary: '#aab4f5', onPrimary: '#10196b', accent: '#4db6ac', onAccent: '#00201c', surface: '#12141d', surface2: '#1c1f2b', text: '#e7e9f3', muted: '#a4a9bf', outline: '#7a8097', error: '#f2b8b5', onError: '#601410', focus: '#aab4f5', snack: '#2c3042', onSnack: '#e7e9f3', snackAction: '#80cbc4' },
+	light: { primary: '#3949ab', onPrimary: '#ffffff', accent: '#00695c', onAccent: '#ffffff', surface: '#f7f8fc', surface2: '#ffffff', text: '#1a1c25', muted: '#575c70', outline: '#767b90', error: '#b3261e', onError: '#ffffff', warning: '#8a5300', focus: '#3949ab', snack: '#e3e6f7', onSnack: '#1a1c25', snackAction: '#00695c' },
+	dark: { primary: '#aab4f5', onPrimary: '#10196b', accent: '#4db6ac', onAccent: '#00201c', surface: '#12141d', surface2: '#1c1f2b', text: '#e7e9f3', muted: '#a4a9bf', outline: '#7a8097', error: '#f2b8b5', onError: '#601410', warning: '#ffb74d', focus: '#aab4f5', snack: '#2c3042', onSnack: '#e7e9f3', snackAction: '#80cbc4' },
 };
 
 // [foreground, background, minimum ratio, what]
@@ -28,6 +28,7 @@ const pairs = (t) => [
 	['error', 'surface2', 4.5, 'error text on card'],
 	['outline', 'surface2', 3, 'input border (UI component)'],
 	['focus', 'surface', 3, 'focus ring'],
+	['warning', 'surface2', 3, 'warning callout edge'],
 	['onSnack', 'snack', 4.5, 'snackbar text'],
 	['snackAction', 'snack', 4.5, 'snackbar action'],
 ];
