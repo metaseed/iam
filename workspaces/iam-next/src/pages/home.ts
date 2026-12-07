@@ -1,6 +1,6 @@
 // Home: the doc list (newest first), as cards. The route is `keepAlive`: the same element instance is shown again
 // when you come back, so the list, the loaded pages and the scroll position of the list survive navigation.
-// Not yet ported: the doc tree drawer and the tags cloud (later in Phase 6), pull-to-refresh by touch (a button for now).
+// The tags cloud opens in a dialog (loaded on first use). Not yet ported: the doc tree drawer, pull-to-refresh by touch (a button for now).
 import '../ui/components.ts';
 import { css, t, tag, state, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
@@ -18,6 +18,7 @@ export class HomePage extends UIElement {
 		pageStyles,
 		css`
 			.home-bar { display: flex; align-items: center; justify-content: space-between; }
+			.home-actions { display: flex; gap: var(--wa-space-xs); }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--wa-space-m); }
 			.doc-card { --spacing: var(--wa-space-s); }
 			.doc-row { display: flex; gap: var(--wa-space-2xs); align-items: flex-start; }
@@ -32,6 +33,11 @@ export class HomePage extends UIElement {
 	];
 
 	readonly #list = state<DocList | undefined>(undefined);
+	readonly #tagsOpen = state(false);
+
+	#openTags(): void {
+		void import('./tags-cloud.ts').then(() => this.#tagsOpen.set(true));
+	}
 	#started = false;
 	#observer?: IntersectionObserver;
 
@@ -104,8 +110,15 @@ export class HomePage extends UIElement {
 			return t`
 				<div class="home-bar">
 					<h1>Home</h1>
-					<wa-button size="small" .loading=${list.loading.get()} @click=${() => void list.refresh()}>Refresh</wa-button>
+					<span class="home-actions">
+						<wa-button size="small" appearance="outlined" @click=${() => this.#openTags()}>Tags</wa-button>
+						<wa-button size="small" .loading=${list.loading.get()} @click=${() => void list.refresh()}>Refresh</wa-button>
+					</span>
 				</div>
+				<wa-dialog label="Tags" light-dismiss .open=${this.#tagsOpen.get()} @wa-after-hide=${(e: Event) => e.target === e.currentTarget && this.#tagsOpen.set(false)}
+					@click=${(e: Event) => (e.target as Element).closest?.('a') && this.#tagsOpen.set(false)}>
+					${this.#tagsOpen.get() ? t`<iam-tags-cloud></iam-tags-cloud>` : null}
+				</wa-dialog>
 				${failed ? t`<wa-callout variant="warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${String((failed as Error)?.message ?? failed)}</wa-callout>` : null}
 				<div class="doc-cards">${docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}

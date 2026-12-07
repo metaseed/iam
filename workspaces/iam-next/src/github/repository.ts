@@ -5,6 +5,7 @@ import { createHttp, HttpError, type Http, type Interceptor, type RequestOptions
 import { Logger } from '../lib/logger.ts';
 import { authorization, credentials } from './auth.ts';
 import { IssuesApi } from './issues.ts';
+import { LabelsApi } from './labels.ts';
 import { Media } from './media.ts';
 import type { Commit, Content, FileResult, ListCommitsOptions, SearchResult } from './model.ts';
 
@@ -63,9 +64,11 @@ export class Repository {
 	) {
 		this.fullName = `${owner}/${name}`;
 		this.issue = new IssuesApi(http, this.fullName);
+		this.label = new LabelsApi(http, this.fullName);
 	}
 
 	readonly issue: IssuesApi;
+	readonly label: LabelsApi;
 
 	private requireSignedIn(): void {
 		if (!credentials.peek()) throw new NotSignedInError();

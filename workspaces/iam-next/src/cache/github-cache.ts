@@ -3,6 +3,7 @@
 import { HttpError } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
 import type { Issue, Label } from '../github/issues.ts';
+import type { LabelData } from '../github/labels.ts';
 import type { Commit } from '../github/model.ts';
 import { credentials } from '../github/auth.ts';
 import type { Repository } from '../github/repository.ts';
@@ -270,6 +271,42 @@ export class GithubCache implements NextCache {
 	async history(id: number, format: string): Promise<Commit[]> {
 		const repo = await this.#repo();
 		return repo.listCommits({ path: `${DOCUMENTS_FOLDER_NAME}/${id}.${format}` });
+	}
+
+	/** All labels of the repository (the tags), also handed to `onLabels` so the tag store learns them. */
+	async listLabels(): Promise<Label[]> {
+		const labels = await (await this.#repo()).label.list();
+		this.options.onLabels?.(labels);
+		return labels;
+	}
+
+	async createLabel(data: LabelData): Promise<Label> {
+		const label = await (await this.#repo()).label.create(data);
+		this.options.onLabels?.([label]);
+		return label;
+	}
+
+	/** Renames and/or recolors a label; GitHub keeps it on the docs that have it. */
+	async editLabel(name: string, data: Partial<LabelData> & { newName?: string }): Promise<Label> {
+		const label = await (await this.#repo()).label.edit(name, data);
+		this.options.onLabels?.([label]);
+		return label;
+	}
+
+	/** Deletes the label, which also removes it from every doc that has it. */
+	async deleteLabel(name: string): Promise<void> {
+		await (await this.#repo()).label.delete(name);
+	}
+
+	/** The open docs that carry the tag (all pages), newest first. */
+	async docsWithTag(name: string): Promise<DocMeta[]> {
+		const repo = await this.#repo();
+		const metas: DocMeta[] = [];
+		for (let page = 1; ; page++) {
+			const issues = await repo.issue.list({ state: 'open', labels: name, per_page: 100, page, sort: 'updated' });
+			metas.push(...issues.map((i) => this.#toMeta(i)));
+			if (issues.length < 100) return metas;
+		}
 	}
 
 	async search(query: string): Promise<SearchHit[]> {
