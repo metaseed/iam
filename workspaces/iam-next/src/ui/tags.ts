@@ -15,9 +15,9 @@ export class Tags extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
 		:host { display: block; }
-		nav { display: flex; flex-wrap: wrap; gap: var(--wa-space-xs); }
-		a { padding: 0 var(--wa-space-s); border: 1px solid var(--tag-color, var(--wa-color-neutral-border-normal)); border-radius: 999px;
-			font-size: var(--wa-font-size-s); text-decoration: none; color: var(--tag-color, inherit);
+		nav { display: flex; flex-wrap: wrap; gap: var(--iam-space-2); }
+		a { padding: 0 var(--iam-space-3); border: 1px solid var(--tag-color, var(--iam-outline)); border-radius: var(--iam-radius-full);
+			font-size: var(--iam-font-size-small); text-decoration: none; color: var(--tag-color, inherit);
 			background: color-mix(in srgb, var(--tag-color, transparent) 13%, transparent); }
 		a:hover { text-decoration: underline; }
 	`;

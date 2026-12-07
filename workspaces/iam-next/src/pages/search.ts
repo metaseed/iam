@@ -1,6 +1,5 @@
 // Search page at `/search`: `?q=<text>` or typing searches the docs (on this device first, then GitHub);
 // `?tag=<name>` lists the docs with a tag (the link of a tag chip in a doc).
-import '../ui/components.ts';
 import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
@@ -31,14 +30,14 @@ export class SearchPage extends UIElement {
 	static override styles = [
 		pageStyles,
 		css`
-			wa-input { margin-bottom: var(--wa-space-m); }
-			ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--wa-space-s); }
-			li > wa-card::part(body) { display: grid; gap: var(--wa-space-2xs); }
-			.title { font-weight: var(--wa-font-weight-bold); color: inherit; }
-			.info { color: var(--wa-color-text-quiet); font-size: var(--wa-font-size-s); }
+			input[type='search'] { width: 100%; box-sizing: border-box; margin-bottom: var(--iam-space-4); }
+			ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--iam-space-3); }
+			li > article { display: grid; gap: var(--iam-space-1); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
+			.title { font-weight: 500; color: inherit; }
+			.info { color: var(--iam-on-surface-muted); font-size: var(--iam-font-size-small); }
 			.fragment { margin: 0; overflow-wrap: anywhere; }
-			em { font-style: normal; background: color-mix(in srgb, var(--wa-color-warning-fill-loud, orange) 30%, transparent); }
-			.status { color: var(--wa-color-text-quiet); }
+			em { font-style: normal; background: color-mix(in srgb, var(--iam-warning) 30%, transparent); }
+			.status { color: var(--iam-on-surface-muted); }
 		`,
 	];
 
@@ -90,28 +89,28 @@ export class SearchPage extends UIElement {
 	}
 
 	#card(item: SearchItem) {
-		return t`<li><wa-card>
+		return t`<li><article>
 			<a class="title" href=${`/doc?id=${item.id}&f=md`}>${item.title}</a>
 			<span class="info">Id ${String(item.id)} · score ${String(item.score)} · ${item.sources.map((s) => SOURCE_LABEL[s]).join(', ')}</span>
 			${item.textMatches.map((m) => t`<p class="fragment">${pieces(m)}</p>`)}
-		</wa-card></li>`;
+		</article></li>`;
 	}
 
 	protected override template() {
 		return () => {
 			const search = this.#search.get();
-			if (!search) return t`<wa-spinner></wa-spinner>`;
+			if (!search) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
 			const results = search.results.get();
 			const filter = this.tagFilter;
 			return t`
 				<h1>${filter ? `Tag: ${filter}` : 'Search'}</h1>
 				${filter
 					? null
-					: t`<wa-input type="search" clearable placeholder="Search the docs" aria-label="Search the docs" .value=${this.#typed.get()}
+					: t`<input type="search" placeholder="Search the docs" aria-label="Search the docs" .value=${this.#typed.get()}
 						@input=${(e: Event) => this.#type(search, (e.target as HTMLInputElement).value)}
-						@keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') { clearTimeout(this.#timer); void search.text(this.#typed.peek()); } }}></wa-input>`}
+						@keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') { clearTimeout(this.#timer); void search.text(this.#typed.peek()); } }} />`}
 				<p class="status" role="status">${search.searching.get() ? 'Searching…' : search.searched.get() ? (results.length ? `Found ${results.length} item${results.length === 1 ? '' : 's'}.` : 'Found nothing.') : ''}</p>
-				${search.error.get() ? t`<wa-callout variant="warning">GitHub search failed (${String((search.error.get() as Error)?.message ?? search.error.get())}). Showing what is on this device.</wa-callout>` : null}
+				${search.error.get() ? t`<p class="callout warning" role="status">GitHub search failed (${String((search.error.get() as Error)?.message ?? search.error.get())}). Showing what is on this device.</p>` : null}
 				<ul>${results.map((r) => this.#card(r))}</ul>`;
 		};
 	}

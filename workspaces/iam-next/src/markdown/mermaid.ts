@@ -31,7 +31,7 @@ let loading: Promise<Mermaid> | undefined;
 
 function loadMermaid(): Promise<Mermaid> {
 	loading ??= import('mermaid').then((m) => {
-		m.default.initialize({ startOnLoad: false, theme: document.documentElement.classList.contains('wa-dark') ? 'dark' : 'default' });
+		m.default.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default' });
 		return m.default;
 	});
 	// A failed load (offline) may be retried by the next doc.

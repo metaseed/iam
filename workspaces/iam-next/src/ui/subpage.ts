@@ -6,8 +6,9 @@ export class SubPage extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
 		:host { display: block; }
-		h2 { font-size: var(--wa-font-size-m); margin: 0 0 var(--wa-space-xs); }
-		ul { margin: 0; padding-left: var(--wa-space-l); }
+		h2 { font-size: 1.125rem; margin: 0 0 var(--iam-space-2); }
+		a { color: var(--iam-primary); }
+		ul { margin: 0; padding-left: var(--iam-space-6); }
 	`;
 
 	/** Ids of the sub pages; set with a `.ids=` binding. */

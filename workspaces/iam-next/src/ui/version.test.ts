@@ -20,7 +20,7 @@ describe('history list', () => {
 		expect(el.querySelectorAll('li')).toHaveLength(1);
 		expect(el.querySelector('li a')!.textContent).toBe('a, change: <b>x</b>');
 		expect(el.querySelector('li b')).toBeNull();
-		const sw = el.querySelector('wa-switch') as HTMLElement & { checked: boolean };
+		const sw = el.querySelector('input[type=checkbox]') as HTMLInputElement;
 		sw.checked = true;
 		sw.dispatchEvent(new Event('change'));
 		expect(el.querySelectorAll('li')).toHaveLength(2);

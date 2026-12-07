@@ -3,7 +3,7 @@
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import type { DocMeta } from '../cache/model.ts';
 import type { Commit } from '../github/model.ts';
-import { bottomSheet } from './dialogs.ts';
+import { bottomSheet } from './native-dialog.ts';
 
 const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const fmtTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -18,25 +18,27 @@ export const isChangeCommit = (c: Commit): boolean => /, change:.*/.test(c.commi
 /** Builds the commit list shown in the sheet. Plain DOM with `textContent`: commit messages are not trusted as html. */
 export function historyList(commits: readonly Commit[]): HTMLElement {
 	const root = document.createElement('div');
-	const toggle = document.createElement('wa-switch');
-	toggle.textContent = 'All commits';
+	const label = document.createElement('label');
+	const toggle = document.createElement('input');
+	toggle.type = 'checkbox';
+	label.append(toggle, ' All commits');
 	const list = document.createElement('ul');
 	list.style.cssText = 'list-style:none;margin:0;padding:0';
-	root.append(toggle, list);
+	root.append(label, list);
 	const draw = () => {
-		const all = (toggle as HTMLElement & { checked: boolean }).checked;
+		const all = toggle.checked;
 		const shown = all ? commits : commits.filter(isChangeCommit);
 		list.replaceChildren(
 			...(shown.length ? shown : []).map((c) => {
 				const li = document.createElement('li');
-				li.style.cssText = 'padding:var(--wa-space-xs) 0';
+				li.style.cssText = 'padding:var(--iam-space-2) 0';
 				const a = document.createElement('a');
 				a.href = c.html_url;
 				a.target = '_blank';
 				a.rel = 'noopener';
 				a.textContent = c.commit.message;
 				const meta = document.createElement('div');
-				meta.style.cssText = 'color:var(--wa-color-neutral-text-quiet,gray);font-size:var(--wa-font-size-s)';
+				meta.style.cssText = 'color:var(--iam-on-surface-muted);font-size:var(--iam-font-size-small)';
 				const when = new Date(c.commit.committer.date);
 				meta.textContent = `${Number.isNaN(when.getTime()) ? '' : fmtTime.format(when)} ${c.commit.author.name}`.trim();
 				li.append(a, meta);
@@ -54,7 +56,7 @@ export function historyList(commits: readonly Commit[]): HTMLElement {
 export class Version extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
-		:host { display: block; color: var(--wa-color-neutral-text-quiet, gray); font-size: var(--wa-font-size-s); }
+		:host { display: block; color: var(--iam-on-surface-muted); font-size: var(--iam-font-size-small); }
 		button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 	`;
 

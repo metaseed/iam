@@ -21,17 +21,17 @@ export function activeHeading(tops: ReadonlyMap<string, number>, ids: readonly s
 export class Toc extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
-		:host { display: block; font-size: var(--wa-font-size-s); }
-		nav { border-inline-start: 2px solid var(--wa-color-neutral-border-quiet); padding-inline-start: var(--wa-space-s); }
-		a { display: block; padding: 2px 0; color: var(--wa-color-text-quiet); text-decoration: none; }
-		a[aria-current='location'] { color: var(--wa-color-brand-on-quiet); font-weight: var(--wa-font-weight-semibold); }
+		:host { display: block; font-size: var(--iam-font-size-small); }
+		nav { border-inline-start: 2px solid var(--iam-divider); padding-inline-start: var(--iam-space-3); }
+		a { display: block; padding: 2px 0; color: var(--iam-on-surface-muted); text-decoration: none; }
+		a[aria-current='location'] { color: var(--iam-primary); font-weight: 500; }
 		a:hover { text-decoration: underline; }
-		.heading { display: flex; align-items: center; gap: var(--wa-space-xs); margin: 0 0 var(--wa-space-2xs); font-weight: var(--wa-font-weight-semibold); background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+		.heading { display: flex; align-items: center; gap: var(--iam-space-2); margin: 0 0 var(--iam-space-1); font-weight: 500; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
 		button.heading { cursor: pointer; }
 		.float { position: fixed; right: 6px; bottom: 30px; z-index: 100; display: flex; flex-direction: column; }
-		.float button { color: #ffffffcc; background: #c1c1c1aa; border: 0; cursor: pointer; padding: var(--wa-space-xs); }
+		.float button { color: #ffffffcc; background: #c1c1c1aa; border: 0; cursor: pointer; padding: var(--iam-space-2); }
 		.panel { position: fixed; right: 6px; bottom: 90px; z-index: 100; max-height: 60vh; overflow: auto; max-width: min(90vw, 24rem);
-			background: var(--wa-color-surface-raised, canvas); border: 1px solid var(--wa-color-neutral-border-normal); border-radius: var(--wa-border-radius-m); padding: var(--wa-space-s); }
+			background: var(--iam-surface-2); color: var(--iam-on-surface); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-24); padding: var(--iam-space-3); }
 		@media print { .float, .panel { display: none; } }
 	`;
 

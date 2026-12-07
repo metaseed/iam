@@ -1,6 +1,5 @@
 // Doc view at `/doc?id=<n>&f=md`: reads through the caches (store -> IndexedDB -> GitHub), so a doc seen before shows
 // at once and is refreshed when GitHub has a newer version.
-import '../ui/components.ts';
 import { computed, css, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
 import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
@@ -71,26 +70,26 @@ export class DocView extends UIElement {
 	protected override template() {
 		return () => {
 			const load = this.#load;
-			if (!this.docId) return t`<wa-callout variant="warning">Missing <code>?id=</code>.</wa-callout>`;
+			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
 			if (!load) return;
 			const value = this.#rendered?.get();
-			if (load.error.get() && !value) return t`<wa-callout variant="danger">${String(load.error.get())}</wa-callout>`;
-			if (!value) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
+			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${String(load.error.get())}</p>`;
+			if (!value) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
 			const store = this.#store.get();
 			const id = Number(this.docId);
 			const status = store?.statuses.getByKey(id);
 			// One notice at most, the most important first. The doc itself is always shown (from the local copy).
 			let notice: ReturnType<typeof t> | undefined;
 			if (store?.contents.getByKey(id)?.isDeleted) {
-				notice = t`<wa-callout variant="danger" class="doc-notice">This doc was deleted.</wa-callout>`;
+				notice = t`<p class="callout danger doc-notice">This doc was deleted.</p>`;
 			} else if (status?.isSyncing) {
-				notice = t`<wa-callout variant="neutral" class="doc-notice" role="status">Saving to GitHub...</wa-callout>`;
+				notice = t`<p class="callout doc-notice" role="status">Saving to GitHub...</p>`;
 			} else if (status?.isDbDirty || status?.isStoreDirty) {
-				notice = t`<wa-callout variant="warning" class="doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</wa-callout>`;
+				notice = t`<p class="callout warning doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</p>`;
 			} else if (!isOnline().get()) {
-				notice = t`<wa-callout variant="neutral" class="doc-notice" role="status">Offline: showing the copy saved on this device.</wa-callout>`;
+				notice = t`<p class="callout doc-notice" role="status">Offline: showing the copy saved on this device.</p>`;
 			} else if (load.error.get()) {
-				notice = t`<wa-callout variant="warning" class="doc-notice" role="status">Could not check for a newer version. Showing the saved copy.</wa-callout>`;
+				notice = t`<p class="callout warning doc-notice" role="status">Could not check for a newer version. Showing the saved copy.</p>`;
 			}
 			return t`
 				${notice}
