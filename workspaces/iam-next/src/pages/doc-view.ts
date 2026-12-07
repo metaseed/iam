@@ -31,7 +31,7 @@ export class DocView extends UIElement {
 				return true as const;
 			},
 		);
-		this.#rendered = renderedDoc(() => this.#store.get()?.contents.get(Number(this.docId))?.content);
+		this.#rendered = renderedDoc(() => this.#store.get()?.contents.getByKey(Number(this.docId))?.content);
 	}
 
 	/** The rendered doc the widgets were inserted for, and the function that removes them again. */
@@ -46,10 +46,10 @@ export class DocView extends UIElement {
 		if (!value || !article || value === this.#decoratedFor) return;
 		this.#undecorate?.();
 		this.#decoratedFor = value;
-		const tag = (name: string) => this.#store.get()?.tags.get(name); // read in the widget's template: reactive
+		const tag = (name: string) => this.#store.get()?.tags.getByKey(name); // read in the widget's template: reactive
 		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, history: () => getCaches().then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
-		 docMeta: (id) => this.#store.get()?.metas.get(id),
-		 metaSignal: (id) => computed(() => this.#store.get()?.metas.get(id)) }, this.#decorators);
+		 docMeta: (id) => this.#store.get()?.metas.getByKey(id),
+		 metaSignal: (id) => computed(() => this.#store.get()?.metas.getByKey(id)) }, this.#decorators);
 	}
 
 	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */
@@ -74,10 +74,10 @@ export class DocView extends UIElement {
 			if (!value) return t`<wa-spinner style="font-size: 2rem"></wa-spinner>`;
 			const store = this.#store.get();
 			const id = Number(this.docId);
-			const status = store?.statuses.get(id);
+			const status = store?.statuses.getByKey(id);
 			// One notice at most, the most important first. The doc itself is always shown (from the local copy).
 			let notice: ReturnType<typeof t> | undefined;
-			if (store?.contents.get(id)?.isDeleted) {
+			if (store?.contents.getByKey(id)?.isDeleted) {
 				notice = t`<wa-callout variant="danger" class="doc-notice">This doc was deleted.</wa-callout>`;
 			} else if (status?.isSyncing) {
 				notice = t`<wa-callout variant="neutral" class="doc-notice" role="status">Saving to GitHub...</wa-callout>`;

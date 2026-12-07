@@ -70,18 +70,18 @@ describe('createCaches (all levels, fake GitHub)', () => {
 		// edit: store -> db
 		const edited = { ...store.getContent(1)!, content: '# First\nedited' };
 		await storeCache.update(store.getMeta(1)!, edited, 'edit');
-		expect(store.statuses.peek(1)!.isStoreDirty).toBe(true);
+		expect(store.statuses.peekByKey(1)!.isStoreDirty).toBe(true);
 		vi.spyOn(console, 'info').mockImplementation(() => undefined);
 		await storeCache.saveDirtyNow();
-		expect(store.dirty.all()).toEqual([]);
-		expect(store.statuses.peek(1)).toMatchObject({ isStoreDirty: false, isDbDirty: true });
+		expect(store.dirty.get({ depth: 1 })).toEqual([]);
+		expect(store.statuses.peekByKey(1)).toMatchObject({ isStoreDirty: false, isDbDirty: true });
 		expect(await dbCache.dirtyIds()).toEqual([1]);
 
 		// db -> GitHub
 		await dbSaver.saveNow();
 		expect(files.get('documents/1.md')!.content).toBe('# First\nedited');
 		expect(await dbCache.dirtyIds()).toEqual([]);
-		expect(store.statuses.peek(1)).toMatchObject({ isDbDirty: false, isSyncing: false });
+		expect(store.statuses.peekByKey(1)).toMatchObject({ isDbDirty: false, isSyncing: false });
 		expect(store.getContent(1)!.sha).toBe(files.get('documents/1.md')!.sha);
 		expect(store.getContent(1)!.content).toBe('# First\nedited'); // this tab saved it: its text is kept
 	});
@@ -101,7 +101,7 @@ describe('createCaches (all levels, fake GitHub)', () => {
 		expect(seen).toEqual(['# Remote']);
 		expect(caches.store.getContent(1)!.sha).toBe('r1');
 		expect(caches.store.getMeta(1)).toBeTruthy(); // meta synced with the content
-		expect(caches.store.tags.has('js')).toBe(true); // issue labels feed the tag store
+		expect(caches.store.tags.hasKey('js')).toBe(true); // issue labels feed the tag store
 	});
 });
 
@@ -144,7 +144,7 @@ describe('DbAutoSaver', () => {
 		await saver.saveNow();
 		expect(next.update).toHaveBeenCalledTimes(2);
 		expect((await db.dirtyIds()).sort()).toEqual([1, 2]);
-		expect(store.statuses.peek(1)!.isSyncing).toBe(false);
+		expect(store.statuses.peekByKey(1)!.isSyncing).toBe(false);
 	});
 
 	it('applies messages from other tabs: takes their content unless this tab saved last', async () => {

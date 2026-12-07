@@ -3,7 +3,6 @@ import { effect } from '@std-ui/core';
 import type { Doc, DocContent, DocMeta } from '../cache/model.ts';
 import { NEW_DOC_ID } from './const.ts';
 import { DocStore } from './doc-store.ts';
-import { EntityMap } from './entities.ts';
 import { StoreCache, withTags, type StoreNext } from './store-cache.ts';
 
 const meta = (id: number, day = 1, extra: Partial<DocMeta> = {}): DocMeta => ({
@@ -14,25 +13,48 @@ const content = (id: number, sha = 's1', text = `c${id}`): DocContent => ({ id, 
 async function* gen<T>(...items: T[]): AsyncGenerator<T> { for (const i of items) yield i; }
 const drain = async <T>(g: AsyncGenerator<T>): Promise<T[]> => { const o: T[] = []; for await (const v of g) o.push(v); return o; };
 
-describe('EntityMap', () => {
-	it('upserts, updates, deletes and sorts; changes are reactive', async () => {
-		const m = new EntityMap<number, { id: number; v: number }>((i) => i.id, (a, b) => b.v - a.v);
-		const seen: number[][] = [];
-		const stop = effect(() => void seen.push(m.all().map((i) => i.id)));
-		const tick = () => new Promise((r) => setTimeout(r, 0)); // effects run asynchronously
+describe('entities are separate signals', () => {
+	const tick = () => new Promise((r) => setTimeout(r, 0));
+	it('a change to one doc does not re-run readers of another', async () => {
+		const s = new DocStore();
+		s.metas.upsertMany([meta(1), meta(2)]);
+		s.contents.upsertMany([content(1), content(2)]);
+		const text1: Array<string | undefined> = [], text2: Array<string | undefined> = [], title2: Array<string | undefined> = [];
+		const stops = [
+			effect(() => void text1.push(s.contents.getByKey(1)?.content)),
+			effect(() => void text2.push(s.contents.getByKey(2)?.content)),
+			effect(() => void title2.push(s.metas.getByKey(2)?.title)),
+		];
 		await tick();
-		m.upsertMany([{ id: 1, v: 1 }, { id: 2, v: 2 }]);
+		s.contents.upsert(content(1, 's2', 'changed'));
+		s.metas.upsert(meta(1, 5, { title: 'new' }));
+		s.metas.upsert(meta(3)); // a new doc
 		await tick();
-		m.update(1, { v: 5 });
+		stops.forEach((stop) => stop());
+		expect(text1).toEqual(['c1', 'changed']);
+		expect(text2).toEqual(['c2']);
+		expect(title2).toEqual(['t2']);
+	});
+	it('getByKey follows a doc that arrives late and is deleted', async () => {
+		const s = new DocStore();
+		const seen: Array<number | undefined> = [];
+		const stop = effect(() => void seen.push(s.metas.getByKey(7)?.id));
 		await tick();
-		m.update(99, { v: 1 }); // unknown id: ignored
+		s.metas.upsert(meta(7));
 		await tick();
-		m.delete(2);
-		await tick();
-		m.delete(2); // no change, no notification
+		s.delete(7);
 		await tick();
 		stop();
-		expect(seen).toEqual([[], [2, 1], [1, 2], [1]]);
+		expect(seen).toEqual([undefined, 7, undefined]);
+	});
+	it('records handle ids that collide with object method names', () => {
+		const s = new DocStore();
+		s.tags.upsertMany([{ name: 'set' }, { name: 'at' }, { name: 'check', color: 'ff0000' }]);
+		expect(s.tags.getByKey('set')?.name).toBe('set');
+		expect(s.tags.peekByKey('check')?.color).toBe('ff0000');
+		expect(s.tags.get({ depth: 1 }).map((t) => t.name).sort()).toEqual(['at', 'check', 'set']);
+		s.tags.removeKey('at');
+		expect(s.tags.hasKey('at')).toBe(false);
 	});
 });
 
@@ -51,12 +73,12 @@ describe('DocStore', () => {
 		expect(s.isEditable.get()).toBe(true); // a new status starts editable
 		s.delete(1);
 		expect(s.currentMeta.get()).toBeUndefined();
-		expect(s.statuses.has(1)).toBe(false);
+		expect(s.statuses.hasKey(1)).toBe(false);
 	});
 	it('sorts metas by update date, newest first', () => {
 		const s = new DocStore();
 		s.metas.upsertMany([meta(1, 3), meta(2, 9), meta(3, 5)]);
-		expect(s.metas.all().map((m) => m.id)).toEqual([2, 3, 1]);
+		expect(s.metasByDate.get({ depth: 1 }).map((m) => m.id)).toEqual([2, 3, 1]);
 	});
 });
 
@@ -96,13 +118,13 @@ describe('StoreCache', () => {
 	it('createDraft adds a draft; create replaces it with the real doc', async () => {
 		cache.createDraft();
 		expect(store.currentId.get()).toBe(NEW_DOC_ID);
-		expect(store.contents.has(NEW_DOC_ID)).toBe(true);
+		expect(store.contents.hasKey(NEW_DOC_ID)).toBe(true);
 		next.create.mockResolvedValue({ meta: meta(5), content: content(5) } satisfies Doc);
 		await cache.create('# T', 'md');
 		expect(store.currentId.get()).toBe(5);
-		expect(store.contents.has(NEW_DOC_ID)).toBe(false);
+		expect(store.contents.hasKey(NEW_DOC_ID)).toBe(false);
 		expect(store.getMeta(5)).toBeTruthy();
-		expect(store.statuses.peek(5)?.isEditable).toBe(true);
+		expect(store.statuses.peekByKey(5)?.isEditable).toBe(true);
 	});
 
 	it('readBulkMeta merges changed metas and removes deleted ones', async () => {
@@ -111,8 +133,8 @@ describe('StoreCache', () => {
 		store.metas.upsert(meta(2, 1));
 		next.readBulkMeta.mockReturnValue(gen([meta(1, 1), meta(3, 2)], [meta(2, 1, { isDeleted: true })]));
 		await drain(cache.readBulkMeta(undefined));
-		expect(store.metas.all().map((m) => m.id).sort()).toEqual([1, 3]);
-		expect(store.contents.has(2)).toBe(false);
+		expect(store.metasByDate.get({ depth: 1 }).map((m) => m.id).sort()).toEqual([1, 3]);
+		expect(store.contents.hasKey(2)).toBe(false);
 	});
 
 	it('readMeta only takes newer metas', async () => {
@@ -140,26 +162,26 @@ describe('StoreCache', () => {
 
 		next.readContent.mockReturnValue(gen({ ...content(1, ''), isDeleted: true }));
 		await drain(cache.readContent(1, 'md'));
-		expect(store.contents.has(1)).toBe(false);
+		expect(store.contents.hasKey(1)).toBe(false);
 	});
 
 	it('update without forceSave marks the doc dirty; with forceSave it writes through and clears flags', async () => {
 		await cache.update(meta(1), content(1, 's1', 'edit'), 'note');
-		expect(store.dirty.peek(1)).toEqual({ id: 1, changeLog: 'note' });
-		expect(store.statuses.peek(1)!.isStoreDirty).toBe(true);
+		expect(store.dirty.peekByKey(1)).toEqual({ id: 1, changeLog: 'note' });
+		expect(store.statuses.peekByKey(1)!.isStoreDirty).toBe(true);
 		expect(next.update).not.toHaveBeenCalled();
 
 		next.update.mockResolvedValue({ meta: meta(1, 4), content: content(1, 'remote', 'sent') });
 		await cache.update(meta(1), content(1, 's1', 'typed after'), 'n2', true);
 		expect(store.getContent(1)).toMatchObject({ content: 'typed after', sha: 'remote' });
-		expect(store.statuses.peek(1)).toMatchObject({ isStoreDirty: false, isDbDirty: false, isSyncing: false });
+		expect(store.statuses.peekByKey(1)).toMatchObject({ isStoreDirty: false, isDbDirty: false, isSyncing: false });
 	});
 
 	it('a failed forceSave clears isSyncing and rethrows', async () => {
 		next.update.mockRejectedValue(new Error('net'));
 		await expect(cache.update(meta(1), content(1), 'n', true)).rejects.toThrow('net');
-		expect(store.statuses.peek(1)!.isSyncing).toBe(false);
-		expect(store.statuses.peek(1)!.isStoreDirty).toBe(true);
+		expect(store.statuses.peekByKey(1)!.isSyncing).toBe(false);
+		expect(store.statuses.peekByKey(1)!.isStoreDirty).toBe(true);
 	});
 
 	it('saveDirtyNow saves dirty docs, keeps failures dirty, and drops docs that are gone', async () => {
@@ -176,8 +198,8 @@ describe('StoreCache', () => {
 		await vi.runAllTimersAsync();
 		await done;
 		vi.useRealTimers();
-		expect(store.dirty.all().map((d) => d.id)).toEqual([2]);
-		expect(store.statuses.peek(1)).toMatchObject({ isStoreDirty: false, isDbDirty: true });
+		expect(store.dirty.get({ depth: 1 }).map((d) => d.id)).toEqual([2]);
+		expect(store.statuses.peekByKey(1)).toMatchObject({ isStoreDirty: false, isDbDirty: true });
 		expect(next.update).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), expect.anything(), 'a', false);
 	});
 
@@ -190,7 +212,7 @@ describe('StoreCache', () => {
 		const stop = cache.startAutoSave(1000);
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(next.update).toHaveBeenCalledTimes(1);
-		expect(store.dirty.all()).toEqual([]);
+		expect(store.dirty.get({ depth: 1 })).toEqual([]);
 		stop();
 		store.dirty.upsert({ id: 1, changeLog: 'y' });
 		await vi.advanceTimersByTimeAsync(5000);
@@ -202,7 +224,7 @@ describe('StoreCache', () => {
 		cache.createDraft();
 		await cache.delete(NEW_DOC_ID);
 		expect(next.delete).not.toHaveBeenCalled();
-		expect(store.contents.has(NEW_DOC_ID)).toBe(false);
+		expect(store.contents.hasKey(NEW_DOC_ID)).toBe(false);
 		await cache.delete(7);
 		expect(next.delete).toHaveBeenCalledWith(7);
 	});

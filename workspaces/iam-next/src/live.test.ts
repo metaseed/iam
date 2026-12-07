@@ -32,19 +32,19 @@ describe.skipIf(!token)('live GitHub (read only)', () => {
 		const caches = make();
 		const pages: number[] = [];
 		for await (const metas of caches.storeCache.readBulkMeta(undefined)) pages.push(metas.length);
-		const metas = caches.store.metas.all();
+		const metas = caches.store.metasByDate.get({ depth: 1 });
 		console.log('pages yielded:', pages, 'docs in store:', metas.length, 'id range:', caches.store.idRangeLow.get(), caches.store.idRangeHigh.get());
 		expect(metas.length).toBeGreaterThan(0);
 		expect(metas[0]!.updateDate.getTime()).toBeGreaterThanOrEqual(metas.at(-1)!.updateDate.getTime());
 		expect(caches.store.idRangeHigh.get()).toBeGreaterThan(caches.store.idRangeLow.get()!);
-		expect(caches.store.tags.all().length).toBeGreaterThanOrEqual(0);
+		expect(caches.store.tags.get({ depth: 1 }).length).toBeGreaterThanOrEqual(0);
 		caches.dispose();
 	});
 
 	it('reads one doc (meta + content) and the db copy matches the store', { timeout: 30_000 }, async () => {
 		const caches = make();
 		for await (const metas of caches.storeCache.readBulkMeta(undefined)) void metas;
-		const meta = caches.store.metas.all().find((m) => !m.isDeleted)!;
+		const meta = caches.store.metasByDate.get({ depth: 1 }).find((m) => !m.isDeleted)!;
 		const seen: string[] = [];
 		for await (const c of caches.storeCache.readContent(meta.id, meta.format)) seen.push(c.sha);
 		const content = caches.store.getContent(meta.id)!;
@@ -68,10 +68,10 @@ describe.skipIf(!token)('live GitHub (read only)', () => {
 		const caches = make();
 		for await (const metas of caches.storeCache.readBulkMeta(undefined)) void metas;
 		const low = caches.store.idRangeLow.get()!;
-		const before = caches.store.metas.all().length;
+		const before = caches.store.metasByDate.get({ depth: 1 }).length;
 		for await (const metas of caches.storeCache.readBulkMeta(low, true)) void metas;
-		console.log('older page: docs', before, '->', caches.store.metas.all().length, 'low', low, '->', caches.store.idRangeLow.get());
-		expect(caches.store.metas.all().length).toBeGreaterThanOrEqual(before);
+		console.log('older page: docs', before, '->', caches.store.metasByDate.get({ depth: 1 }).length, 'low', low, '->', caches.store.idRangeLow.get());
+		expect(caches.store.metasByDate.get({ depth: 1 }).length).toBeGreaterThanOrEqual(before);
 		caches.dispose();
 	});
 });

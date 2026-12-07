@@ -58,7 +58,7 @@ export class StoreCache {
 		this.store.metas.upsert(doc.meta);
 		this.store.upsertStatus({ isEditable: true }, id);
 		this.store.currentId.set(id);
-		this.store.contents.delete(NEW_DOC_ID);
+		this.store.contents.removeKey(NEW_DOC_ID);
 		return doc;
 	}
 
@@ -98,7 +98,7 @@ export class StoreCache {
 	async *readContent(id: number, format: string): AsyncGenerator<DocContent> {
 		// After a reload the db may still hold unsynced edits: show the "save pending" state again.
 		void this.next.dirtyIds().then(
-			(ids) => ids.includes(id) && !this.store.statuses.peek(id)?.isDbDirty && this.store.upsertStatus({ isDbDirty: true }, id),
+			(ids) => ids.includes(id) && !this.store.statuses.peekByKey(id)?.isDbDirty && this.store.upsertStatus({ isDbDirty: true }, id),
 			(e) => log.warn('could not read the dirty list', e),
 		);
 		for await (const content of this.next.readContent(id, format)) {
@@ -134,7 +134,8 @@ export class StoreCache {
 				const doc = await this.next.update(meta, content, changeLog, true);
 				this.store.metas.upsert(doc.meta);
 				// keep the text (the user may have typed meanwhile), take the new remote sha
-				this.store.contents.update(doc.content.id, { sha: doc.content.sha });
+				const current = this.store.contents.peekByKey(doc.content.id);
+				if (current) this.store.contents.upsert({ ...current, sha: doc.content.sha });
 				this.store.upsertStatus({ isStoreDirty: false, isDbDirty: false, isSyncing: false }, content.id);
 				return doc;
 			} catch (e) {
@@ -156,19 +157,19 @@ export class StoreCache {
 		const meta = this.store.getMeta(id);
 		const content = this.store.getContent(id);
 		if (!meta || !content) {
-			this.store.dirty.delete(id); // the doc is gone; nothing to save
+			this.store.dirty.removeKey(id); // the doc is gone; nothing to save
 			return;
 		}
 		await retry(() => this.next.update(meta, content, changeLog, false), { maxRetries: 2, interval: intervals.linear(2000) });
 		log.info('auto saved doc to the db', id);
-		this.store.dirty.delete(id);
+		this.store.dirty.removeKey(id);
 		// `isStoreDirty` is cleared by the db level once the content is stored there
 		this.store.upsertStatus({ isStoreDirty: false, isDbDirty: true }, id);
 	}
 
 	/** Saves all dirty docs now, one after another. Failures are logged and stay dirty for the next round. */
 	async saveDirtyNow(): Promise<void> {
-		for (const { id, changeLog } of this.store.dirty.all()) {
+		for (const { id, changeLog } of this.store.dirty.get({ depth: 1 })) {
 			try {
 				await this.#saveDirty(id, changeLog);
 			} catch (e) {
@@ -182,7 +183,7 @@ export class StoreCache {
 		this.#stopAutoSave?.();
 		let running = false;
 		const timer = setInterval(() => {
-			if (running || this.store.dirty.all().length === 0) return;
+			if (running || this.store.dirty.get({ depth: 1 }).length === 0) return;
 			running = true;
 			void this.saveDirtyNow().finally(() => (running = false));
 		}, intervalMs);
