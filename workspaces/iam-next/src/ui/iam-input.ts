@@ -1,14 +1,14 @@
-// `<iam-input>`: `<wa-input>` as a form control for std-ui's `formBind()`.
+// `<iam-input>`: a labelled native `<input>` as a form control for std-ui's `formBind()`.
 //
-// `formBind` shows validation only on native controls or on elements with `setErrors()`, and `<wa-input>` is neither, so
-// this thin element implements the contract and forwards everything to the inner `<wa-input>`:
+// `formBind` shows validation only on native controls or on elements with `setErrors()`, and a custom element wrapping
+// an input is neither, so this thin element implements the contract and forwards everything to the inner `<input>`:
 //
 //   const form = store({ title: '' }).with(check).with(formUi);
 //   form.title.check.validators.set([required()]);
 //   t`<iam-input label="Title" .value=${formBind(form.title)}></iam-input>`
 //
-// `value` is a signal-valued property: `bind` reads it and calls `.set()` on it, and listens for `value-change`.
-import './components.ts';
+// Light DOM (styled by `ui/base.css` inside `.iam-ui`). `value` is a signal-valued property: `bind` reads it and calls
+// `.set()` on it, and listens for `value-change`. The error text replaces the hint once the user has left the field.
 import { attribute, state, t, tag, UIElement } from '@std-ui/core';
 import type { ValidationError } from '@std-ui/ext';
 
@@ -21,12 +21,7 @@ export function mergeErrors(byProperty: ReadonlyMap<string, readonly ValidationE
 	return messages.join('\n');
 }
 
-interface InnerInput extends HTMLElement {
-	value: string;
-	validity: ValidityState;
-	setCustomValidity(message: string): void;
-	focus(): void;
-}
+let uid = 0;
 
 @tag('iam-input')
 export class IamInput extends UIElement {
@@ -42,6 +37,7 @@ export class IamInput extends UIElement {
 
 	readonly #errors = state<ReadonlyMap<string, readonly ValidationError[]>>(new Map());
 	readonly #touched = state(false);
+	readonly #id = `iam-input-${++uid}`;
 
 	/** Called by `formBind` with the errors of one bound property (merged across properties here). */
 	setErrors(property: string, errors: readonly ValidationError[]): void {
@@ -65,8 +61,8 @@ export class IamInput extends UIElement {
 		if (!this.#inner) super.focus(options);
 	}
 
-	get #inner(): InnerInput | null {
-		return this.renderRoot.querySelector<InnerInput>('wa-input');
+	get #inner(): HTMLInputElement | null {
+		return this.querySelector<HTMLInputElement>('input');
 	}
 
 	protected override connect(): void {
@@ -86,20 +82,24 @@ export class IamInput extends UIElement {
 	protected override template() {
 		return () => {
 			const error = this.#touched.get() ? mergeErrors(this.#errors.get()) : '';
-			return t`<wa-input
-				label=${this.label.get()}
-				type=${this.type.get()}
-				placeholder=${this.placeholder.get()}
-				hint=${error || this.hint.get()}
-				.value=${this.value.get()}
-				.disabled=${this.isDisabled.get()}
-				.readonly=${this.isReadonly.get()}
-				aria-invalid=${error ? 'true' : null}
-				@input=${(e: Event) => {
-					this.value.set((e.target as InnerInput).value);
-					this.dispatchEvent(new Event('value-change', { bubbles: true }));
-				}}
-			></wa-input>`;
+			const note = error || this.hint.get();
+			const hintId = `${this.#id}-hint`;
+			return t`<label>${this.label.get()}
+				<input
+					type=${this.type.get()}
+					placeholder=${this.placeholder.get()}
+					.value=${this.value.get()}
+					.disabled=${this.isDisabled.get()}
+					.readOnly=${this.isReadonly.get()}
+					aria-invalid=${error ? 'true' : null}
+					aria-describedby=${note ? hintId : null}
+					@input=${(e: Event) => {
+						this.value.set((e.target as HTMLInputElement).value);
+						this.dispatchEvent(new Event('value-change', { bubbles: true }));
+					}}
+				/>
+				${note ? t`<span id=${hintId} class=${error ? 'hint error' : 'hint'}>${note}</span>` : null}
+			</label>`;
 		};
 	}
 }

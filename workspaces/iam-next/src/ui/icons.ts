@@ -1,9 +1,7 @@
-import { registerIconLibrary } from '@awesome.me/webawesome/dist/webawesome.js';
-
-// The free Web Awesome package ships no icon files, so named icons would be fetched from a CDN.
-// Instead we bundle the few icons the app needs as inline SVG (24x24, stroke based, currentColor).
+// The few icons the app needs as inline SVG (24x24, stroke based, currentColor), so no icon request ever leaves the app
+// and no icon font is loaded. Use them in templates with `unsafeHtml(svgIcon('trash'))`; add an entry when a feature needs one.
 const svg = (body: string) =>
-	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const icons: Record<string, string> = {
 	menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
@@ -26,14 +24,3 @@ export const icons: Record<string, string> = {
 
 /** An inline <svg> string for `name` (empty when unknown), for templates: `unsafeHtml(svgIcon('trash'))`. */
 export const svgIcon = (name: string): string => icons[name] ?? '';
-
-export const iconUri = (name: string): string | undefined => {
-	const s = icons[name];
-	return s && `data:image/svg+xml,${encodeURIComponent(s)}`;
-};
-
-export function registerIcons(): void {
-	// Replace the default library so no icon request ever leaves the app.
-	registerIconLibrary('default', { resolver: (name) => iconUri(name) ?? '' });
-	// The 'system' library (used internally by Web Awesome components) is inline already; leave it alone.
-}

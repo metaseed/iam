@@ -132,6 +132,8 @@
 	dialog.iam-dialog::backdrop { background: var(--iam-scrim); }
 	dialog.iam-dialog > h2 { margin: 0 0 var(--iam-space-3); font-size: 1.25rem; }
 	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
+	dialog.iam-busy { display: flex; align-items: center; gap: var(--iam-space-3); }
+	dialog.iam-busy:not([open]) { display: none; }
 	dialog.iam-modal { width: min(90vw, 40rem); max-width: none; max-height: 85vh; padding: 0; overflow: auto; }
 	dialog.iam-modal > header { display: flex; align-items: center; justify-content: space-between; padding: var(--iam-space-2) var(--iam-space-2) 0 var(--iam-space-6); }
 	dialog.iam-modal > header > h2 { margin: 0; font-size: 1.25rem; }

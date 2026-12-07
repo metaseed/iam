@@ -64,17 +64,17 @@ describe('theme', () => {
 		expect(theme.get()).toBe('dark');
 	});
 
-	it('toggles the wa-dark class on the root element', async () => {
+	it('sets data-theme on the root element', async () => {
 		const { initTheme, setTheme } = await import('./theme.ts');
 		initTheme();
 		setTheme('dark');
 		await Promise.resolve(); // effects flush in a microtask
 		await Promise.resolve();
-		expect(document.documentElement.classList.contains('wa-dark')).toBe(true);
+		expect(document.documentElement.dataset.theme).toBe('dark');
 		setTheme('light');
 		await Promise.resolve();
 		await Promise.resolve();
-		expect(document.documentElement.classList.contains('wa-dark')).toBe(false);
+		expect(document.documentElement.dataset.theme).toBe('light');
 	});
 
 	it('restores a stored choice on init', async () => {

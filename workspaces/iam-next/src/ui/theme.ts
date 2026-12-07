@@ -1,4 +1,4 @@
-// Light/dark theme. Web Awesome switches on the `wa-dark` class on <html>. The choice is persisted; "system" follows
+// Light/dark theme. The tokens (`ui/tokens.css`) switch on `data-theme` on <html>. The choice is persisted; "system" follows
 // the OS setting. Call `initTheme()` once at startup.
 import { computed, effect, state } from '@std-ui/core';
 import { isDark } from './media.ts';
@@ -27,7 +27,6 @@ export function setTheme(choice: ThemeChoice): void {
 export function initTheme(root: HTMLElement = document.documentElement): () => void {
 	themeChoice.set(stored());
 	return effect(() => {
-		root.classList.toggle('wa-dark', theme.get() === 'dark');
-		root.dataset.theme = theme.get(); // for the in-house tokens (`ui/tokens.css`)
+		root.dataset.theme = theme.get();
 	}) as () => void;
 }

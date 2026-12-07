@@ -114,6 +114,25 @@ export function modal(content: Node | string, title: string): Sheet {
 /** MatBottomSheet: a panel sliding up from the bottom. */
 export const bottomSheet = (content: Node | string, label = ''): Sheet => panel(content, label, 'bottom');
 
+/** Replaces `dialog-spinner`: a blocking spinner with a message (no Escape, no backdrop click). Call the result to dismiss. */
+export function busy(message = ''): () => void {
+	const dialog = document.createElement('dialog');
+	dialog.className = 'iam-dialog iam-ui iam-busy';
+	dialog.setAttribute('aria-label', message || 'Working');
+	const spinner = document.createElement('span');
+	spinner.className = 'spinner';
+	spinner.setAttribute('role', 'status');
+	spinner.setAttribute('aria-hidden', 'true');
+	dialog.append(spinner, ` ${message}`);
+	dialog.addEventListener('cancel', (e) => e.preventDefault()); // Escape does not dismiss it
+	document.body.append(dialog);
+	dialog.showModal();
+	return () => {
+		dialog.close();
+		dialog.remove();
+	};
+}
+
 /** A message with a single OK button. */
 export async function alert(message: string, title = ''): Promise<void> {
 	await open(message, title, [{ text: 'OK', cls: 'primary', value: true }]);

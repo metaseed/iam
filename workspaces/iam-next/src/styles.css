@@ -1,4 +1,3 @@
-@import '@awesome.me/webawesome/dist/styles/webawesome.css';
 @import 'katex/dist/katex.min.css';
 
 /* Global only: the page background and the base font. Everything else is in the `static styles` of the element it styles. */

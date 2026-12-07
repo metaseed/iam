@@ -1,10 +1,10 @@
 // Replaces `float-button` (ngc-float-button): a floating action button that expands slotted action buttons (speed dial).
+// The slotted buttons are the page's own (plain `<button>`, styled by `ui/base.css` inside `.iam-ui`):
 //
 //   <iam-float-button>
-//     <wa-button variant="neutral" pill>Edit</wa-button>
-//     <wa-button variant="neutral" pill>Share</wa-button>
+//     <button type="button">Edit</button>
+//     <button type="button">Share</button>
 //   </iam-float-button>
-import './components.ts';
 import { attribute, css, state, t, tag, UIElement } from '@std-ui/core';
 
 @tag('iam-float-button')
@@ -14,17 +14,23 @@ export class FloatButton extends UIElement {
 		:host {
 			position: fixed;
 			right: var(--iam-float-right, 1.25rem);
-			bottom: var(--iam-float-bottom, 1.25rem);
+			bottom: var(--iam-float-bottom, 5.5rem); /* above the bottom navigation */
 			display: flex;
 			flex-direction: column;
 			align-items: flex-end;
-			gap: var(--wa-space-s);
+			gap: var(--iam-space-3);
 			z-index: 10;
 		}
-		.items { display: none; flex-direction: column; align-items: flex-end; gap: var(--wa-space-s); }
+		.items { display: none; flex-direction: column; align-items: flex-end; gap: var(--iam-space-3); }
 		:host([open]) .items { display: flex; }
 		.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-		.fab::part(base) { width: 3.5rem; height: 3.5rem; border-radius: 50%; box-shadow: var(--wa-shadow-l); }
+		.fab {
+			width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%; padding: 0;
+			font: inherit; font-size: 1.75rem; line-height: 1; cursor: pointer;
+			color: var(--iam-on-accent); background: var(--iam-accent); box-shadow: var(--iam-shadow-24);
+		}
+		.fab:hover { background: color-mix(in srgb, var(--iam-accent) 90%, var(--iam-on-accent)); }
+		.fab:focus-visible { outline: 2px solid var(--iam-focus); outline-offset: 2px; }
 	`;
 
 	/** Reflected as the `open` attribute. */
@@ -59,14 +65,15 @@ export class FloatButton extends UIElement {
 			const open = this.open.get();
 			return t`
 				<div class="items"><slot></slot></div>
-				<wa-button
+				<button
+					type="button"
 					class="fab"
-					variant="brand"
+					aria-expanded=${String(open)}
 					@click=${(e: Event) => {
 						e.stopPropagation();
 						this.open.set(!this.open.peek());
 					}}
-				><span class="sr">${open ? 'Close actions' : 'Open actions'}</span><span aria-hidden="true">${open ? '×' : '+'}</span></wa-button>`;
+				><span class="sr">${open ? 'Close actions' : 'Open actions'}</span><span aria-hidden="true">${open ? '×' : '+'}</span></button>`;
 		};
 	}
 }

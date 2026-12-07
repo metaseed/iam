@@ -11,7 +11,7 @@ describe('route table', () => {
 	it('knows every page of the old app', () => {
 		for (const [path, element] of [
 			['/home', 'iam-home'], ['/doc', 'iam-doc-view'], ['/explore', 'iam-explore'], ['/message', 'iam-message'],
-			['/search', 'iam-search'], ['/me', 'iam-me'], ['/gallery', 'iam-gallery'],
+			['/search', 'iam-search'], ['/me', 'iam-me'], ['/ui-lab', 'iam-ui-lab'],
 		] as const) {
 			expect(leaf(path)?.element, path).toBe(element);
 		}

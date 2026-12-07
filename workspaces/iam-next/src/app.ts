@@ -18,7 +18,7 @@ export const mainNav: readonly NavItem[] = [
 	{ href: '/search', label: 'Search', glyph: '⌕' },
 	{ href: '/me', label: 'Me', glyph: '☺' },
 ];
-const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/gallery', label: 'Component gallery' }, { href: '/ui-lab', label: 'UI lab' }];
+const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/ui-lab', label: 'UI lab' }];
 
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
