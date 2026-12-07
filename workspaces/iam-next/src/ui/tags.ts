@@ -17,7 +17,9 @@ export class Tags extends UIElement {
 		:host { display: block; }
 		nav { display: flex; flex-wrap: wrap; gap: var(--iam-space-2); }
 		a { padding: 0 var(--iam-space-3); border: 1px solid var(--tag-color, var(--iam-outline)); border-radius: var(--iam-radius-full);
-			font-size: var(--iam-font-size-small); text-decoration: none; color: var(--tag-color, inherit);
+			font-size: var(--iam-font-size-small); text-decoration: none;
+			/* the label color alone can be too light or dark for the theme: mix it into the text color */
+			color: color-mix(in srgb, var(--tag-color, var(--iam-on-surface)) 40%, var(--iam-on-surface));
 			background: color-mix(in srgb, var(--tag-color, transparent) 13%, transparent); }
 		a:hover { text-decoration: underline; }
 	`;

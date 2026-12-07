@@ -55,7 +55,9 @@ export class DocEditView extends UIElement {
 			.edit-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
 			.edit-bar iam-input { flex: 1 1 14rem; }
 			.toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-			.toolbar button { min-width: 2.25rem; padding-inline: 0.5rem; }
+			.toolbar button { min-width: 2.25rem; padding-inline: 0.5rem; flex: none; }
+			/* handsets: one scrolling row, so the text keeps the room */
+			@media (max-width: 599.98px) { .toolbar { flex-wrap: nowrap; overflow-x: auto; } }
 			iam-split { flex: 1; min-height: 0; }
 			iam-editor { display: block; height: 100%; }
 			.preview { padding: 0 1rem; }
