@@ -21,6 +21,7 @@ import type { IamEditor } from '../ui/iam-editor.ts';
 import '../ui/iam-input.ts';
 import '../ui/iam-split.ts';
 import { isHandset } from '../ui/media.ts';
+import { syncScroll } from '../ui/scroll-sync.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
 
@@ -67,6 +68,7 @@ export class DocEditView extends UIElement {
 	#stops: Array<() => void> = [];
 	#preview?: BlockView;
 	#previewOn = false;
+	#lines: number[] = [];
 	#timer?: ReturnType<typeof setTimeout>;
 
 	protected override connect(): void {
@@ -102,6 +104,10 @@ export class DocEditView extends UIElement {
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
 		this.#stops.push(codeActions(host)); // one delegated listener for the code block buttons
+		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
+		if (editorView) {
+			this.#stops.push(syncScroll({ view: editorView, preview: host, blocks: () => ({ lines: this.#lines, elements: view.elements() }) }));
+		}
 		let first = true;
 		// text -> preview, after a pause; only the changed blocks are replaced. Also starts the store timer.
 		this.#stops.push(
@@ -112,7 +118,9 @@ export class DocEditView extends UIElement {
 				edit?.touch();
 				clearTimeout(this.#timer);
 				const render = () => {
-					const changed = view.update(renderBlocks(text).blocks);
+					const { blocks, lines } = renderBlocks(text);
+					this.#lines = lines;
+					const changed = view.update(blocks);
 					if (changed.inserted) mermaidDecorator(host, { meta: {} }, null); // new diagrams only; done ones are skipped
 				};
 				if (first) render(); // the first render is immediate, later ones wait for a pause in typing

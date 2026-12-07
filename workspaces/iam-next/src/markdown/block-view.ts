@@ -8,6 +8,8 @@ export interface BlockView {
 	update(blocks: readonly string[]): { removed: number; inserted: number };
 	/** Removes everything this view put in the container. */
 	clear(): void;
+	/** The first element of each block, in order (`undefined` for a block that renders only text). */
+	elements(): Array<Element | undefined>;
 }
 
 export function blockView(container: Element): BlockView {
@@ -47,6 +49,9 @@ export function blockView(container: Element): BlockView {
 			nodes.splice(head, oldEnd - head, ...created);
 			htmls = [...next];
 			return { removed: oldEnd - head, inserted: newEnd - head };
+		},
+		elements() {
+			return nodes.map((group) => group.find((n): n is Element => n.nodeType === 1));
 		},
 		clear() {
 			for (const group of nodes) for (const n of group) n.parentNode?.removeChild(n);

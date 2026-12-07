@@ -16,16 +16,19 @@ export interface HeadMeta {
  * Splits the `---` yaml block (head meta) from the body. As in the old `getHeadMeta`, the block normally follows the
  * first line (`# Title`), so the title line is kept in the body; a block at the very start is accepted too.
  */
-export function splitHeadMeta(source: string): { meta: HeadMeta; body: string } {
+export function splitHeadMeta(source: string): { meta: HeadMeta; body: string; skip?: { at: number; count: number } } {
 	const m = /^((?:[ \t]*\r?\n)*[^\n]*\r?\n)?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(source);
 	if (!m) return { meta: {}, body: source };
+	const lines = (s: string) => s.split('\n').length - 1;
+	// body line `at` and later are `count` lines further down in the source (the yaml block was removed)
+	const skip = { at: lines(m[1] ?? ''), count: lines(m[0]) - lines(m[1] ?? '') };
 	let meta: HeadMeta = {};
 	try {
 		meta = (load(m[2]!, { json: true }) as HeadMeta | null) ?? {};
 	} catch {
 		/* malformed head meta: render the body anyway */
 	}
-	return { meta, body: (m[1] ?? '') + source.slice(m[0].length) };
+	return { meta, body: (m[1] ?? '') + source.slice(m[0].length), skip };
 }
 
 export interface TocItem {
@@ -71,19 +74,25 @@ md.core.ruler.push('heading_ids', (state) => {
  * order. Rendering the whole doc first keeps footnotes, reference links and definition lists working; only the
  * output is split. Joining the blocks gives the same html as `renderMarkdown`.
  */
-export function renderBlocks(source: string): { blocks: string[]; meta: HeadMeta } {
-	const { meta, body } = splitHeadMeta(source);
+export function renderBlocks(source: string): { blocks: string[]; lines: number[]; meta: HeadMeta } {
+	const { meta, body, skip } = splitHeadMeta(source);
 	const env = {};
 	const tokens = md.parse(body, env);
 	const blocks: string[] = [];
+	// 0-based line of the source where each block starts (for scroll sync); kept apart from the html so that a
+	// line shift does not make every later block look changed
+	const lines: number[] = [];
+	const toSource = (n: number) => (skip && n >= skip.at ? n + skip.count : n);
 	let start = 0;
 	tokens.forEach((token, i) => {
 		if (token.level === 0 && token.nesting <= 0) {
+			const map = tokens.slice(start, i + 1).find((tk) => tk.map)?.map;
+			lines.push(map ? toSource(map[0]) : (lines[lines.length - 1] ?? 0));
 			blocks.push(md.renderer.render(tokens.slice(start, i + 1), md.options, env));
 			start = i + 1;
 		}
 	});
-	return { blocks, meta };
+	return { blocks, lines, meta };
 }
 
 export function renderMarkdown(source: string): { html: string; meta: HeadMeta } {
