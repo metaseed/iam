@@ -237,6 +237,7 @@ Original scope:
 - **Exit:** a visual and functional comparison against the Angular viewer on a corpus of real docs.
 
 ### Phase 5: Editor (3 weeks)
+- [x] Preview block diff, first piece (Dec 7; 7 new tests, `tsc` clean; jsdom only, not browser-checked): `renderBlocks(source)` in `markdown/render.ts` renders the whole body once, then returns the html of each top-level block (split at level-0 tokens), so footnotes and reference links still work; the blocks join to the same html as `renderMarkdown`. `markdown/block-view.ts` `blockView(container).update(blocks)` keeps the common blocks at the start and end (same html string) and replaces only the middle, so unchanged nodes (mermaid output, widgets, images) survive. Comparison is by html, not by source hash, so a block whose output changes because of a later definition is also replaced. Limit: a raw html block left unclosed across a blank line is parsed per block, not as one fragment. Not wired to an editor yet; still to do: debounce, `AbortSignal`, lazy widgets.
 - CodeMirror element with form binding (replaces `ControlValueAccessor`).
 - Editor toolbar, change-note input, file/image upload (shared component), keymap/hotkeys (G8), save service, split pane and view/editor swap gesture.
 - Dirty-state guard with `beforeLeave({ unload })`.

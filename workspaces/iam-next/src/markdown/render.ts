@@ -64,6 +64,26 @@ md.core.ruler.push('heading_ids', (state) => {
 	});
 });
 
+/**
+ * Renders the whole body once, then returns the html of each top-level block (paragraph, list, fence, ...) in
+ * order. Rendering the whole doc first keeps footnotes, reference links and definition lists working; only the
+ * output is split. Joining the blocks gives the same html as `renderMarkdown`.
+ */
+export function renderBlocks(source: string): { blocks: string[]; meta: HeadMeta } {
+	const { meta, body } = splitHeadMeta(source);
+	const env = {};
+	const tokens = md.parse(body, env);
+	const blocks: string[] = [];
+	let start = 0;
+	tokens.forEach((token, i) => {
+		if (token.level === 0 && token.nesting <= 0) {
+			blocks.push(md.renderer.render(tokens.slice(start, i + 1), md.options, env));
+			start = i + 1;
+		}
+	});
+	return { blocks, meta };
+}
+
 export function renderMarkdown(source: string): { html: string; meta: HeadMeta } {
 	const { meta, body } = splitHeadMeta(source);
 	return { html: md.render(body), meta };
