@@ -47,9 +47,10 @@ export const markdownStyles = css`
 	/* code blocks */
 	.markdown-code { position: relative; margin-block: 1rem; border: 1px solid var(--iam-divider); border-radius: var(--iam-radius-m); overflow: hidden; }
 	.markdown-code__lang { padding: .15rem .6rem; font-size: .75rem; color: var(--iam-on-surface-muted); background: var(--iam-surface-2); }
-	.markdown-code .code-buttons { position: absolute; top: 0; right: 0; display: flex; opacity: 0; transition: opacity .15s; }
+	.markdown-code .code-buttons { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: .15rem; padding: .2rem .3rem; opacity: 0; transition: opacity .15s; }
 	.markdown-code:hover .code-buttons, .markdown-code:focus-within .code-buttons { opacity: 1; }
-	.markdown-code .code-button { font: inherit; font-size: .7rem; border: 0; background: none; color: var(--iam-on-surface-muted); padding: .15rem .45rem; cursor: pointer; }
+	.markdown-code .code-button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--iam-on-surface-muted); padding: .3rem; min-width: 0; min-height: 0; cursor: pointer; border-radius: 4px; }
+	.markdown-code .code-button svg { width: 20px; height: 20px; }
 	.markdown-code .code-button:hover { color: var(--iam-on-surface); }
 	.markdown-code pre { position: relative; margin: 0; padding: .6rem .8rem; overflow-x: auto; line-height: 1.5; background: var(--iam-surface-2); }
 	.markdown-code pre code { padding: 0; background: none; white-space: pre; font-family: var(--iam-font-code); }

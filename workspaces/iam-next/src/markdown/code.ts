@@ -27,6 +27,7 @@ import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-vim';
 import 'prismjs/components/prism-yaml';
 import type { MarkdownIt } from 'markdown-it';
+import { svgIcon } from '../ui/icons';
 
 const LINES = /\s*\{([\d\s,-]+)\}\s*$/;
 
@@ -44,9 +45,9 @@ export function parseLineRanges(spec: string): [number, number][] {
 }
 
 const BUTTONS = [
-	['wrap', 'Line wrap', '↵'],
-	['copy', 'Copy code', '⧉'],
-	['fullscreen', 'Full screen', '⛶'],
+	['wrap', 'Line wrap', svgIcon('wrap')],
+	['copy', 'Copy code', svgIcon('copy-filled')],
+	['fullscreen', 'Full screen', svgIcon('fullscreen')],
 ] as const;
 
 export function renderCodeBlock(source: string, info: string, escape: (s: string) => string): string {
@@ -66,7 +67,7 @@ export function renderCodeBlock(source: string, info: string, escape: (s: string
 				.join('')
 		: '';
 	const runnable = name === 'js' || name === 'javascript';
-	const all = runnable ? ([['run', 'Run code', '▶'], ...BUTTONS] as const) : BUTTONS;
+	const all = runnable ? ([['run', 'Run code', svgIcon('play')], ...BUTTONS] as const) : BUTTONS;
 	const buttons = all.map(([action, title, text]) => `<button type="button" class="code-button" data-code-action="${action}" title="${title}" aria-label="${title}">${text}</button>`).join('');
 	return `<div class="markdown-code"><div class="markdown-code__lang">${escape(name)}</div><div class="code-buttons">${buttons}</div><pre class="language-${lang}${lines ? ' has-line-highlight' : ''}">${highlights}<code class="inner-code">${body}</code></pre>${runnable ? '<div class="code-console" aria-live="polite"></div>' : ''}</div>\n`;
 }
