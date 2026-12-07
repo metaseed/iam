@@ -1,10 +1,9 @@
-// The doc tree in the home page drawer (replaces `ms-doc-tree`): the sub pages of a root doc as a `wa-tree`, each node
-// a link to its doc. Children are read when a node is first expanded (`wa-tree-item` lazy mode).
-import '../ui/components.ts';
-import '@awesome.me/webawesome/dist/components/tree/tree.js';
-import '@awesome.me/webawesome/dist/components/tree-item/tree-item.js';
+// The doc tree in the home page side panel (replaces `ms-doc-tree`): the sub pages of a root doc as a tree of nested
+// native `<details>` (styles in `ui/base.css`, keys in `ui/tree.ts`), each node a link to its doc. Children are read
+// when a node is first opened. No Web Awesome.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { getCaches } from '../caches.ts';
+import { treeKeys } from '../ui/tree.ts';
 import { createDocTree, type DocTree } from './doc-tree.ts';
 
 /** The doc whose sub pages form the tree (as the old app). */
@@ -14,15 +13,20 @@ export const TREE_ROOT_ID = 1;
 export class DocTreeView extends UIElement {
 	static override styles = css`
 		:host { display: block; }
-		a { color: inherit; text-decoration: none; }
-		a:hover { text-decoration: underline; }
-		.root { display: block; margin-bottom: var(--wa-space-s); font-weight: var(--wa-font-weight-bold); }
+		.root { display: block; margin-bottom: var(--iam-space-3); font-weight: 500; }
+		.root a { color: inherit; }
+		.tree .loading { padding: 0 var(--iam-space-2); color: var(--iam-on-surface-muted); }
+		.tree a { color: inherit; text-decoration: none; }
+		.tree a:hover { text-decoration: underline; }
 	`;
 
 	readonly #tree = state<DocTree | undefined>(undefined);
 	#started = false;
+	#offKeys?: () => void;
 
 	protected override connect(): void {
+		this.classList.add('iam-ui');
+		this.#offKeys = treeKeys(this);
 		if (this.#started) return;
 		this.#started = true;
 		void getCaches().then(({ store, storeCache }) => {
@@ -30,6 +34,10 @@ export class DocTreeView extends UIElement {
 			this.#tree.set(tree);
 			void tree.load();
 		}, (e) => console.error('doc tree: caches', e));
+	}
+
+	protected override disconnect(): void {
+		this.#offKeys?.();
 	}
 
 	#link(id: number, title: string, format = 'md') {
@@ -40,25 +48,29 @@ export class DocTreeView extends UIElement {
 		const meta = tree.meta(id);
 		const ids = tree.childIds(id);
 		const loaded = tree.childrenLoaded(id);
-		return t`<wa-tree-item .lazy=${ids.length > 0 && !loaded} @wa-lazy-load=${(e: Event) => e.target === e.currentTarget && void tree.expand(id)}>
-			${this.#link(id, meta?.title ?? `#${id}`, meta?.format)}
-			${loaded ? ids.map((c) => this.#node(tree, c)) : null}
-		</wa-tree-item>`;
+		const link = this.#link(id, meta?.title ?? `#${id}`, meta?.format);
+		if (!ids.length) return t`<li role="none"><span role="treeitem" class="leaf">${link}</span></li>`;
+		return t`<li role="none">
+			<details @toggle=${(e: Event) => (e.target as HTMLDetailsElement).open && !loaded && void tree.expand(id)}>
+				<summary role="treeitem">${link}</summary>
+				<ul role="group">${loaded ? ids.map((c) => this.#node(tree, c)) : t`<li class="loading" role="none">Loading...</li>`}</ul>
+			</details>
+		</li>`;
 	}
 
 	protected override template() {
 		return () => {
 			const tree = this.#tree.get();
-			if (!tree) return t`<wa-spinner></wa-spinner>`;
+			if (!tree) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
 			const root = tree.meta(tree.rootId);
 			if (!root) {
 				return tree.loading.get()
-					? t`<wa-spinner></wa-spinner>`
+					? t`<span class="spinner" role="status" aria-label="Loading"></span>`
 					: t`<p>No tree: doc ${String(tree.rootId)} could not be read.</p>`;
 			}
 			return t`
 				<span class="root">${this.#link(tree.rootId, root.title, root.format)}</span>
-				<wa-tree selection="leaf">${tree.childIds(tree.rootId).map((c) => this.#node(tree, c))}</wa-tree>`;
+				<ul class="tree" role="tree" aria-label="Sub pages">${tree.childIds(tree.rootId).map((c) => this.#node(tree, c))}</ul>`;
 		};
 	}
 }

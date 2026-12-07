@@ -58,7 +58,8 @@ export function treeKeys(root: HTMLElement): () => void {
 				return;
 		}
 		e.preventDefault();
-		target?.focus();
+		// a summary takes focus itself; a leaf row hands it to its link
+		(target?.tagName === 'SUMMARY' ? target : (target?.querySelector('a') ?? target))?.focus();
 	};
 	root.addEventListener('keydown', onKey);
 	return () => root.removeEventListener('keydown', onKey);
