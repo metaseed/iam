@@ -2,7 +2,7 @@
 import './ui/components.ts';
 import './ui/bottom-nav.ts';
 import './ui/reading-progress.ts';
-import { t, tag, state, UIElement } from '@std-ui/core';
+import { css, t, tag, state, UIElement } from '@std-ui/core';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
@@ -26,6 +26,19 @@ const THEME_ICON: Record<ThemeChoice, string> = { system: 'user', light: 'sun', 
 
 @tag('iam-app')
 export class App extends UIElement {
+	static override styles = css`
+		main { display: block; padding-bottom: 4.5rem; }
+		.top-bar {
+			position: sticky; top: 0; z-index: 8;
+			display: flex; align-items: center; gap: var(--wa-space-s);
+			padding: var(--wa-space-2xs) var(--wa-space-s);
+			background: var(--wa-color-surface-default); border-bottom: 1px solid var(--wa-color-surface-border);
+		}
+		.top-bar .title { flex: 1; font-weight: var(--wa-font-weight-bold); color: inherit; text-decoration: none; }
+		.drawer-nav { display: flex; flex-direction: column; gap: var(--wa-space-s); }
+		.drawer-nav a { color: inherit; text-decoration: none; padding: var(--wa-space-xs) 0; }
+	`;
+
 	readonly #drawerOpen = state(false);
 
 	protected override connect(): void {

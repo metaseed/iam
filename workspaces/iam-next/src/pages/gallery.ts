@@ -2,7 +2,8 @@
 import '../ui/components.ts';
 import '../ui/float-button.ts';
 import '../ui/iam-input.ts';
-import { tag, t, UIElement, state } from '@std-ui/core';
+import { css, tag, t, UIElement, state } from '@std-ui/core';
+import { pageStyles } from '../ui/page-styles.ts';
 import { check, store, formBind, formUi, minLength, required } from '@std-ui/ext';
 import { snackbar } from '../ui/snackbar.ts';
 import { alert, confirm, bottomSheet, busy } from '../ui/dialogs.ts';
@@ -14,6 +15,14 @@ import { scrollToTop } from '../lib/scroll.ts';
 
 @tag('iam-gallery')
 export class Gallery extends UIElement {
+	static override styles = [
+		pageStyles,
+		css`
+			section { margin-block: var(--wa-space-l); display: flex; flex-wrap: wrap; align-items: center; gap: var(--wa-space-s); }
+			section > h2 { flex-basis: 100%; margin: 0; }
+		`,
+	];
+
 	readonly #answer = state('(none yet)');
 	readonly #handset = isHandset();
 	readonly #copied = state('');

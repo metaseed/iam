@@ -1,7 +1,9 @@
 // Doc view at `/doc?id=<n>&f=md`: reads through the caches (store -> IndexedDB -> GitHub), so a doc seen before shows
 // at once and is refreshed when GitHub has a newer version.
 import '../ui/components.ts';
-import { computed, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
+import { computed, css, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
+import { markdownStyles } from '../markdown/styles.ts';
+import { pageStyles } from '../ui/page-styles.ts';
 import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { createDecorators, decorate } from '../markdown/decorate.ts';
@@ -11,6 +13,8 @@ import { resource, type Resource } from '../lib/resource.ts';
 
 @tag('iam-doc-view')
 export class DocView extends UIElement {
+	static override styles = [pageStyles, markdownStyles, css`.doc-notice { margin-bottom: 1rem; }`];
+
 	@searchParam('id') readonly docId?: string;
 	@searchParam('f') readonly format?: string;
 
