@@ -6,13 +6,35 @@ import { tag, t, UIElement, state } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
 import { confirm, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
+import '../ui/iam-tabs.ts';
+import '../ui/iam-split.ts';
+import { treeKeys } from '../ui/tree.ts';
 import { setTheme } from '../ui/theme.ts';
+
+const TABS = [
+	{ id: 'one', label: 'One' },
+	{ id: 'two', label: 'Two' },
+	{ id: 'three', label: 'Three' },
+];
 
 @tag('iam-ui-lab')
 export class UiLab extends UIElement {
 	static override styles = [pageStyles];
 
 	readonly #answer = state('(none yet)');
+	readonly #tab = state('one');
+	#offTree?: () => void;
+
+	protected override connect(): void {
+		queueMicrotask(() => {
+			const tree = this.querySelector<HTMLElement>('ul.tree');
+			if (tree) this.#offTree = treeKeys(tree);
+		});
+	}
+
+	protected override disconnect(): void {
+		this.#offTree?.();
+	}
 
 	async #ask(): Promise<void> {
 		this.#answer.set(String(await confirm('Delete this document?', { title: 'Confirm', ok: 'Delete', variant: 'danger' })));
@@ -65,6 +87,28 @@ export class UiLab extends UIElement {
 					<button type="button" @click=${() => this.#sheet('bottom')}>Bottom sheet</button>
 					<button type="button" @click=${() => this.#sheet('start')}>Drawer</button>
 				</p>
+				<iam-tabs id="lab-tabs" .tabs=${TABS} @iam-tab-change=${(e: CustomEvent<string>) => this.#tab.set(e.detail)}></iam-tabs>
+				<p role="tabpanel" aria-labelledby=${`lab-tabs-tab-${this.#tab.get()}`}>Panel: ${this.#tab.get()}</p>
+				<iam-split position="35" style="height: 8rem">
+					<div class="card">First pane</div>
+					<div class="card">Second pane (drag the divider, or focus it and use the arrow keys)</div>
+				</iam-split>
+				<ul class="tree" role="tree" aria-label="Tree">
+					<li role="none">
+						<details open>
+							<summary role="treeitem">Workspace</summary>
+							<ul role="group">
+								<li role="none"><a role="treeitem" href="/doc?id=2" aria-current="page">Current doc</a></li>
+								<li role="none">
+									<details>
+										<summary role="treeitem">AI</summary>
+										<ul role="group"><li role="none"><a role="treeitem" href="/doc?id=3">Nested doc</a></li></ul>
+									</details>
+								</li>
+							</ul>
+						</details>
+					</li>
+				</ul>
 			</div>
 		`;
 	}

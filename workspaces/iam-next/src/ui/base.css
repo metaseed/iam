@@ -4,7 +4,9 @@
 	.iam-ui {
 		font-family: var(--iam-font);
 		font-size: var(--iam-font-size);
+		line-height: var(--iam-line-height);
 		color: var(--iam-on-surface);
+		background: var(--iam-surface);
 	}
 
 	.iam-ui :focus-visible {
@@ -24,8 +26,9 @@
 		font: inherit;
 		color: var(--iam-primary);
 		background: transparent;
-		border: 1px solid var(--iam-outline);
-		border-radius: var(--iam-radius-full);
+		border: 1px solid var(--iam-divider);
+		border-radius: var(--iam-radius-s);
+		letter-spacing: 0.0892857143em; /* MDC button */
 		cursor: pointer;
 		text-decoration: none;
 		transition: background-color var(--iam-duration);
@@ -38,6 +41,8 @@
 	.iam-ui button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-error) 90%, var(--iam-on-error)); box-shadow: var(--iam-shadow-2); }
 	.iam-ui button.danger { color: var(--iam-on-error); background: var(--iam-error); border-color: transparent; }
 	.iam-ui button.text { border-color: transparent; }
+	.iam-ui button.accent { color: var(--iam-on-accent); background: var(--iam-accent); border-color: transparent; }
+	.iam-ui button.accent:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-accent) 90%, var(--iam-on-accent)); box-shadow: var(--iam-shadow-2); }
 
 	/* text input */
 	.iam-ui label { display: grid; gap: var(--iam-space-1); font-size: 0.875rem; color: var(--iam-on-surface-muted); }
@@ -48,7 +53,7 @@
 		padding: 0 var(--iam-space-3);
 		font: inherit;
 		color: var(--iam-on-surface);
-		background: var(--iam-surface);
+		background: transparent;
 		border: 1px solid var(--iam-outline);
 		border-radius: var(--iam-radius-s);
 	}
@@ -65,14 +70,14 @@
 		align-items: center;
 		min-height: 1.75rem;
 		padding: 0 var(--iam-space-3);
-		font-size: 0.875rem;
+		font-size: var(--iam-font-size-small);
 		color: var(--iam-on-surface);
-		background: var(--iam-surface-2);
-		border: 1px solid var(--iam-outline);
-		border-radius: var(--iam-radius-s);
+		background: var(--iam-divider);
+		border: 0;
+		border-radius: var(--iam-radius-full);
 		text-decoration: none;
 	}
-	.iam-ui button.chip { min-height: 1.75rem; border-radius: var(--iam-radius-s); }
+	.iam-ui button.chip { min-height: 1.75rem; border-radius: var(--iam-radius-full); }
 	.iam-ui .chip[aria-pressed='true'],
 	.iam-ui button.chip[aria-pressed='true']:hover:not(:disabled) { color: var(--iam-on-primary); background: var(--iam-primary); }
 	.iam-ui button.chip[aria-pressed='true']:hover:not(:disabled) { background: color-mix(in srgb, var(--iam-primary) 78%, var(--iam-on-primary)); }
@@ -82,8 +87,8 @@
 	.iam-ui .card {
 		padding: var(--iam-space-4);
 		background: var(--iam-surface-2);
-		border: 1px solid var(--iam-outline);
 		border-radius: var(--iam-radius-m);
+		box-shadow: var(--iam-shadow-2);
 	}
 
 	/* dialog: native <dialog>, opened with showModal() (focus trap, Escape and the backdrop come from the browser) */
@@ -93,17 +98,66 @@
 		padding: var(--iam-space-6);
 		font-family: var(--iam-font);
 		color: var(--iam-on-surface);
-		background: var(--iam-surface);
+		background: var(--iam-surface-2);
 		border: 0;
 		border-radius: var(--iam-radius-m);
-		box-shadow: var(--iam-shadow-2);
+		box-shadow: var(--iam-shadow-24);
 	}
 	dialog.iam-dialog::backdrop { background: var(--iam-scrim); }
 	dialog.iam-dialog > h2 { margin: 0 0 var(--iam-space-3); font-size: 1.25rem; }
 	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
+	/* tabs (<iam-tabs>) */
+	.iam-ui iam-tabs { display: flex; gap: var(--iam-space-1); border-bottom: 1px solid var(--iam-divider); overflow-x: auto; }
+	.iam-ui iam-tabs > [role='tab'] {
+		min-height: var(--iam-touch);
+		border: 0;
+		border-bottom: 2px solid transparent;
+		border-radius: 0;
+		color: var(--iam-on-surface-muted);
+	}
+	.iam-ui iam-tabs > [role='tab'][aria-selected='true'] { color: var(--iam-primary); border-bottom-color: var(--iam-primary); }
+
+	/* split pane (<iam-split>): two children and the divider; `vertical` stacks them */
+	iam-split { display: grid; grid-template-columns: var(--iam-split-pos, 50%) auto minmax(0, 1fr); min-height: 0; }
+	iam-split[vertical] { grid-template-columns: none; grid-template-rows: var(--iam-split-pos, 50%) auto minmax(0, 1fr); }
+	iam-split > :not(.iam-split-divider) { min-width: 0; min-height: 0; overflow: auto; }
+	.iam-split-divider {
+		width: 0.5rem;
+		cursor: col-resize;
+		touch-action: none;
+		background: var(--iam-divider);
+		background-clip: content-box;
+		padding-inline: 0.1875rem;
+	}
+	iam-split[vertical] > .iam-split-divider { width: auto; height: 0.5rem; padding: 0.1875rem 0; cursor: row-resize; }
+	.iam-split-divider:hover, .iam-split-divider:focus-visible { background-color: var(--iam-primary); }
+
+	/* tree: nested <details>; see tree.ts for the keys */
+	.iam-ui ul.tree, .iam-ui ul.tree ul { margin: 0; padding: 0; list-style: none; }
+	.iam-ui ul.tree ul { padding-inline-start: var(--iam-space-4); }
+	.iam-ui ul.tree summary,
+	.iam-ui ul.tree a[role='treeitem'] {
+		display: flex;
+		align-items: center;
+		gap: var(--iam-space-2);
+		min-height: 2rem;
+		padding: 0 var(--iam-space-2);
+		color: inherit;
+		text-decoration: none;
+		border-radius: var(--iam-radius-s);
+		cursor: pointer;
+	}
+	.iam-ui ul.tree summary:hover, .iam-ui ul.tree a[role='treeitem']:hover { background: var(--iam-surface-2); }
+	.iam-ui ul.tree summary { list-style: none; }
+	.iam-ui ul.tree summary::-webkit-details-marker { display: none; }
+	.iam-ui ul.tree summary::before { content: '\25B8'; width: 1em; transition: transform var(--iam-duration); }
+	.iam-ui ul.tree details[open] > summary::before { transform: rotate(90deg); }
+	.iam-ui ul.tree a[role='treeitem'] { padding-inline-start: calc(var(--iam-space-2) + 1em + var(--iam-space-2)); }
+	.iam-ui ul.tree [aria-current='page'] { color: var(--iam-primary); font-weight: 600; }
+
 	/* panels: bottom sheet and side drawer. The dialog itself is the full-size hit area for the backdrop click. */
 	dialog.iam-panel { position: fixed; margin: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: none; max-width: none; }
-	dialog.iam-panel > div { padding: var(--iam-space-4); background: var(--iam-surface); box-shadow: var(--iam-shadow-2); overflow: auto; }
+	dialog.iam-panel > div { padding: var(--iam-space-4); background: var(--iam-surface-2); box-shadow: var(--iam-shadow-24); overflow: auto; }
 	dialog.iam-panel.bottom { inset: auto 0 0 0; width: 100%; max-height: 80vh; }
 	dialog.iam-panel.bottom > div { border-radius: var(--iam-radius-m) var(--iam-radius-m) 0 0; }
 	dialog.iam-panel.start { inset: 0 auto 0 0; width: min(85vw, 20rem); height: 100%; max-height: none; }
@@ -131,14 +185,14 @@
 		align-items: center;
 		gap: var(--iam-space-3);
 		padding: var(--iam-space-2) var(--iam-space-4);
-		color: var(--iam-surface);
-		background: var(--iam-on-surface);
+		color: var(--iam-snackbar-on);
+		background: var(--iam-snackbar-bg);
 		border-radius: var(--iam-radius-s);
-		box-shadow: var(--iam-shadow-2);
+		box-shadow: var(--iam-shadow-24); /* a light bar needs the lift to stand off the page */
 	}
 	.iam-snackbar.danger { color: var(--iam-on-error); background: var(--iam-error); }
-	.iam-snackbar.success { color: var(--iam-on-primary); background: var(--iam-primary); }
-	.iam-snackbar button.text { min-height: 2rem; color: inherit; font-weight: 600; }
+	.iam-snackbar.success { border-inline-start: 4px solid var(--iam-accent); }
+	.iam-snackbar button.text { min-height: 2rem; color: var(--iam-snackbar-action); font-weight: 500; }
 
 	dialog.iam-dialog > footer { display: flex; justify-content: flex-end; gap: var(--iam-space-2); }
 }

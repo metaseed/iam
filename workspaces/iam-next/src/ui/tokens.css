@@ -1,36 +1,60 @@
-/* Design tokens for the in-house UI layer. Plain CSS custom properties; light and dark come from `light-dark()`, and
-   `color-scheme` is set from `data-theme` on <html> (see `theme.ts`). Visual reference: Material 3 roles (primary,
-   surface, outline, error), nothing imported from it. */
+/* Design tokens for the in-house UI layer.
+
+   COLOUR: a new theme for iam-next ("indigo ink and teal"), not the old Material grey and purple. Calm, low-chroma
+   surfaces with a slight blue cast so long reading does not glare; indigo is the one primary action colour, teal is the
+   accent (secondary actions, snackbar action, selection marks), red is only for errors.
+   Every text/background pair is checked against WCAG AA (text 4.5:1, borders and focus ring 3:1) by
+   `node scripts/contrast.mjs`: change a colour there and here together.
+
+   SHAPE, TYPE, ELEVATION: kept from the original IAM app (workspaces/iam/src/styles): 4px radius, round chips, the old
+   font stacks, body 18px / 28px, Material elevations 2 and 24.
+
+   Plain CSS custom properties; light and dark come from `light-dark()`, `color-scheme` follows `data-theme` on <html>
+   (see `theme.ts`). Rem values assume the browser default of 16px (1rem = 16px), so 18px is 1.125rem. */
 @layer iam-tokens {
 	:root {
 		color-scheme: light dark;
 
-		/* color roles */
-		--iam-primary: light-dark(#3f51b5, #9fa8da);
-		--iam-on-primary: light-dark(#fff, #1a1f4d);
-		--iam-surface: light-dark(#fff, #14161a);
-		--iam-surface-2: light-dark(#f4f5f8, #1d2025);
-		--iam-on-surface: light-dark(#1b1c1f, #e3e4e8);
-		--iam-on-surface-muted: light-dark(#5c5f66, #a6a9b0);
-		--iam-outline: light-dark(#c4c6cd, #43464d);
+		/* color roles: light-dark(light, dark) */
+		--iam-primary: light-dark(#3949ab, #aab4f5); /* indigo 600 / indigo 200: buttons, links, selected tab */
+		--iam-on-primary: light-dark(#ffffff, #10196b);
+		--iam-accent: light-dark(#00695c, #4db6ac); /* teal 800 / teal 300 */
+		--iam-on-accent: light-dark(#ffffff, #00201c);
+		--iam-surface: light-dark(#f7f8fc, #12141d); /* page */
+		--iam-surface-2: light-dark(#ffffff, #1c1f2b); /* cards, dialogs, sheets */
+		--iam-on-surface: light-dark(#1a1c25, #e7e9f3);
+		--iam-on-surface-muted: light-dark(#575c70, #a4a9bf); /* summaries, hints, labels */
+		--iam-outline: light-dark(#767b90, #7a8097); /* input borders, 3:1 on surface-2 */
+		--iam-divider: light-dark(#e1e3ec, #2c3042); /* separators, chip fill; decoration only */
 		--iam-error: light-dark(#b3261e, #f2b8b5);
-		--iam-on-error: light-dark(#fff, #601410);
-		--iam-focus: light-dark(#1a73e8, #8ab4f8);
-		--iam-scrim: rgb(0 0 0 / 0.45);
+		--iam-on-error: light-dark(#ffffff, #601410);
+		--iam-focus: light-dark(#3949ab, #aab4f5); /* focus ring, same hue as primary */
+		--iam-scrim: rgb(10 12 25 / 0.5); /* behind dialogs */
+		--iam-snackbar-bg: light-dark(#e3e6f7, #2c3042); /* follows the theme: pale indigo / raised dark indigo */
+		--iam-snackbar-on: light-dark(#1a1c25, #e7e9f3);
+		--iam-snackbar-action: light-dark(#00695c, #80cbc4); /* teal */
 
-		/* space, shape, type, motion */
+		/* space and shape: 4px radius for buttons, cards, dialogs and inputs, chips are fully round */
 		--iam-space-1: 0.25rem;
 		--iam-space-2: 0.5rem;
 		--iam-space-3: 0.75rem;
 		--iam-space-4: 1rem;
 		--iam-space-6: 1.5rem;
-		--iam-radius-s: 0.375rem;
-		--iam-radius-m: 0.75rem;
-		--iam-radius-full: 999px;
-		--iam-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-		--iam-font-size: 1rem;
-		--iam-touch: 2.75rem; /* minimum touch target */
-		--iam-shadow-2: 0 1px 3px rgb(0 0 0 / 0.2), 0 4px 12px rgb(0 0 0 / 0.15);
+		--iam-radius-s: 4px;
+		--iam-radius-m: 4px;
+		--iam-radius-full: 16px;
+
+		/* type: same stacks as the old app; body 18px / 28px */
+		--iam-font: Roboto, 'Helvetica Neue Light', 'Helvetica Neue', Helvetica, Arial, 'Lucida Grande', sans-serif;
+		--iam-font-code: 'Droid Sans Mono', monospace;
+		--iam-font-size: 1.125rem;
+		--iam-line-height: 1.5556;
+		--iam-font-size-small: 0.875rem;
+		--iam-touch: 2.75rem; /* minimum touch target (the old buttons were 36px tall; 44px is the touch minimum) */
+
+		/* Material elevation 2 (cards, hover on raised buttons) and 24 (dialogs, sheets) */
+		--iam-shadow-2: 0 3px 1px -2px rgb(0 0 0 / 0.2), 0 2px 2px 0 rgb(0 0 0 / 0.14), 0 1px 5px 0 rgb(0 0 0 / 0.12);
+		--iam-shadow-24: 0 11px 15px -7px rgb(0 0 0 / 0.2), 0 24px 38px 3px rgb(0 0 0 / 0.14), 0 9px 46px 8px rgb(0 0 0 / 0.12);
 		--iam-duration: 150ms;
 	}
 

@@ -6,7 +6,7 @@ import { css, t, tag, state, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
 import { getCaches } from '../caches.ts';
 import { confirm } from '../ui/dialogs.ts';
-import { snackbar } from '../ui/snackbar.ts';
+import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocList, type DocList } from './doc-list.ts';
 import type { DocMeta } from '../cache/model.ts';
 

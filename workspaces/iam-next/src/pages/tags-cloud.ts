@@ -4,7 +4,7 @@ import '../ui/components.ts';
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { getCaches } from '../caches.ts';
 import { confirm } from '../ui/dialogs.ts';
-import { snackbar } from '../ui/snackbar.ts';
+import { snackbar } from '../ui/native-snackbar.ts';
 import { labelColor } from '../ui/tags.ts';
 import { createTagCloud, isColor, type TagCloud } from './tag-cloud.ts';
 
