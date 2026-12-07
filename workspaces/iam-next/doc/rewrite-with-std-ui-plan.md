@@ -207,10 +207,11 @@ Remaining:
 - [x] `code-example` / `iam-code`: **decision: not ported.** It is an angular.io leftover (`path`/`region` snippets, `linenums`, Prettify) that is only reachable by writing the tag in a doc. A GitHub code search of `metasong/iam-data` finds no doc using `code-example` or `iam-code` (checked Dec 6), and fenced blocks already cover highlighting, copy, wrap and full screen. Line numbers come with the Phase 5 code block work. Revisit if a doc turns up that uses it.
 - [x] Doc view states (`pages/doc-view.ts`, `lib/online.ts`; `tsc` clean; offline notice checked in the browser by firing `offline`/`online` events, the others are **not** browser-checked and have no unit test): one notice above the doc, most important first: deleted, "Saving to GitHub...", "saved on this device, not yet on GitHub" (`isDbDirty`/`isStoreDirty`), offline, "could not check for a newer version" (refresh failed but a saved copy is shown). Scroll position restore is left to the Navigation API (not verified on this page).
 - [x] **Sanitizing decision: trust the doc HTML** (same as the old app). The author controls the docs, and script run, the real token-theft path, is now isolated. Revisit if the app is ever pointed at repos the user does not control (`*( )*` lisp can also call any browser global, at the same trust level).
-- [ ] Comparison against the Angular viewer on a corpus of real docs.
+- [x] Corpus smoke test (`src/live-corpus.test.ts`, read-only, no token, skipped unless `IAM_LIVE_CORPUS=1`; `IAM_LIVE_CORPUS_MAX` sets the highest id probed): fetches `documents/<id>.md` through raw and runs `renderMarkdown` on each. Dec 7: all 116 docs in `iam-data` (ids up to 600 probed) render with no exception, no `math-error`/`lisp-error`/`mermaid-error` marker, no leftover `*( )*` and none above 500 ms. It covers the markdown-it step only (decorators, mermaid and run buttons need a browser).
+- [ ] Visual comparison against the Angular viewer on a sample of real docs (manual; the automated check above cannot judge parity).
 
 Original scope:
-- Move the markdown-it pipeline into a `UIElement` viewer; port the ~20 plugins (`incremental-dom` rendering is replaced by setting HTML through `unsafeHtml` or a morphing step).
+- Move the markdown-it pipeline into a `UIElement` viewer; port the ~20 plugins (`incremental-dom` is dropped, no morphing library either: the viewer sets HTML once through `unsafeHtml`; the Phase 5 editor preview renders the whole doc once, splits the output by markdown-it block `map`, and replaces only the blocks whose source hash changed, so widgets, mermaid output and scroll survive. Render the whole doc and then split, not block by block, so footnotes, reference links and definition lists keep working.)
 - Port the viewer widgets: toc, tags, version/history, subpage (with titles), code-example/code, reading-position indicator.
 - Mermaid, KaTeX, Prism and code-fence script run, with the same isolation.
 - Decide HTML sanitizing (docs are rendered with raw HTML today).
@@ -265,7 +266,7 @@ Estimated total remaining: about 14-17 weeks for one developer. Adopting Web Awe
 
 ## 8. Next steps
 
-1. Finish Phase 4: browser-check the version, sub page and toc widgets, add the commit history list to `<iam-version>` (`listCommits` exists), then the comparison against the Angular viewer on real docs. Everything else in the plugin list is done or decided.
+1. Finish Phase 4: browser-check the toc widget and doc view states, then the manual visual comparison against the Angular viewer (the automated corpus render is done). Everything else in the plugin list is done or decided. After that, start Phase 5 (editor) or Phase 6 (home).
 2. Finish the remaining Phase 1 items above (form input wrapper, remaining core services, a11y pass) when a page needs them.
 3. Run `npm run size` in std-ui to get the official size numbers after the `render()` change.
 4. Working agreement: do not commit or push without being asked; live tests never modify or delete existing docs (writes go to `iam-test`).
