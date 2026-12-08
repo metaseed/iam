@@ -12,6 +12,7 @@ import { isSignedIn } from '../github/auth.ts';
 import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
 import { guardUnsaved } from '../lib/leave.ts';
 import { trackScroll } from '../lib/scroll-hide.ts';
+import { onSwipe } from '../lib/swipe.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { codeActions } from '../markdown/code.ts';
@@ -73,6 +74,9 @@ export class DocEditView extends UIElement {
 			.toolbar button:hover { background: var(--iam-surface-2); }
 			.toolbar button svg { width: 1.125rem; height: 1.125rem; }
 			iam-split { flex: 1; min-height: 0; }
+			/* handsets show one pane at a time (the preview stays in the DOM so it keeps rendering) */
+			iam-split[hide-preview][vertical], iam-split[hide-editor][vertical] { grid-template-rows: minmax(0, 1fr); }
+			iam-split[hide-preview] > .preview, iam-split[hide-editor] > .pane, iam-split[hide-preview] > .iam-split-divider, iam-split[hide-editor] > .iam-split-divider { display: none; }
 			.pane { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 			iam-editor { display: block; flex: 1; min-height: 0; }
 			.preview { padding: 0 1rem; }
@@ -127,6 +131,7 @@ export class DocEditView extends UIElement {
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
 		this.#stops.push(codeActions(host)); // one delegated listener for the code block buttons
+		this.#stops.push(this.#swipePanes(host.closest('iam-split') ?? host));
 		this.#stops.push(scriptDecorator(host, { meta: {} }, null) as () => void); // run buttons: delegated, wired once
 		this.#stops.push(() => this.#undecorate?.());
 		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
@@ -213,6 +218,27 @@ export class DocEditView extends UIElement {
 	}
 
 	#noteOpen = state(false);
+	/**
+	 * Handsets: swipe left (editor to preview) or right (preview to editor). Not on things that scroll sideways (toolbar, code,
+	 * tables, formulas) and not while text is selected in the editor, so those gestures keep their own meaning.
+	 */
+	#swipePanes(el: HTMLElement): () => void {
+		const sideways = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.toolbar, pre, table, .katex-display, iam-split-divider, .iam-split-divider');
+		return onSwipe(
+			el,
+			() => {
+				if (!isHandset().peek()) return;
+				const view = this.querySelector<IamEditor>('iam-editor')?.view;
+				if (this.#pane.peek() === 'edit' && !view?.state.selection.main.empty) return;
+				// either direction flips the pane, so repeated left swipes alternate editor and preview
+				this.#pane.set(this.#pane.peek() === 'edit' ? 'preview' : 'edit');
+			},
+			sideways,
+		);
+	}
+
+	/** Handsets: which pane is shown. */
+	#pane = state<'edit' | 'preview'>('edit');
 
 	/** Undo or redo in the editor, keeping the focus there. */
 	#history(cmd: (v: EditorView) => boolean): void {
@@ -273,7 +299,7 @@ export class DocEditView extends UIElement {
 					<iam-input aria-label="Change note" .value=${formBind(edit.changeNote)} placeholder="Change note (optional), Enter saves"></iam-input>
 				</form>` : null}
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
-				<iam-split position="50" ?vertical=${isHandset().get()}>
+				<iam-split position="50" ?vertical=${isHandset().get()} ?hide-preview=${isHandset().get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset().get() && this.#pane.get() === 'preview'}>
 					<div class="pane">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
 							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
