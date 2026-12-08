@@ -1,11 +1,20 @@
 // Replaces `i-toc`: a table of contents for the headings of the rendered doc. The heading that is being read is
 // highlighted (found with an IntersectionObserver on the heading elements, looked up by id in `root`).
 import { attribute, css, effect, state, t, tag, UIElement } from '@std-ui/core';
-import { scrollToElement, scrollToTop } from '../lib/scroll.ts';
+import { maxScrollTopOf, scrollToElement, scrollToTop, scrollTopOf, type ScrollContainer } from '../lib/scroll.ts';
 import type { TocItem } from '../markdown/render.ts';
 
 /** Entries shown while the embedded list is collapsed (as the old primaryMax). */
 export const PRIMARY_MAX = 4;
+
+/** The element that scrolls `el`: the nearest ancestor with its own vertical scrollbar (the editor's preview pane), else the window. */
+export function scrollParent(el: Element): ScrollContainer {
+	for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+		const o = getComputedStyle(p).overflowY;
+		if (o === 'auto' || o === 'scroll') return p;
+	}
+	return window;
+}
 
 /** The heading being read: the last one at or above the top of the viewport, else the first. */
 export function activeHeading(tops: ReadonlyMap<string, number>, ids: readonly string[], offset = 80): string | undefined {
@@ -49,8 +58,10 @@ export class Toc extends UIElement {
 	#go(e: Event, id: string): void {
 		e.preventDefault();
 		const el = this.root.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
-		const bar = document.querySelector('.top-bar')?.getBoundingClientRect().height ?? 0;
-		scrollToElement(el, window, bar + 8);
+		const container = this.#container;
+		// the window scrolls under the sticky top bar; a pane scrolls inside the page, below it
+		const bar = container === window ? (document.querySelector('.top-bar')?.getBoundingClientRect().height ?? 0) : 0;
+		scrollToElement(el, container, bar + 8);
 		this.#panelOpen.set(false);
 	}
 
@@ -60,28 +71,35 @@ export class Toc extends UIElement {
 		);
 	}
 	#stop?: () => void;
+	/** What scrolls the doc: the window, or the preview pane when the doc is shown in the editor. */
+	#container: ScrollContainer = window;
 
 	protected override connect(): void {
+		const container = (this.#container = scrollParent(this));
 		const tops = new Map<string, number>();
+		/** Top of the scrolling area on screen: headings are measured from it, so a pane works like the window. */
+		const base = (): number => (container instanceof HTMLElement ? container.getBoundingClientRect().top : 0);
 		const update = (): void => {
 			const ids = this.items.peek().map((i) => i.id);
 			// the last sections can never reach the top of the viewport: at the page end the last heading wins
-			const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+			const y = scrollTopOf(container);
+			const atEnd = y > 0 && y >= maxScrollTopOf(container) - 2;
 			this.#active.set(atEnd ? ids.at(-1) : activeHeading(tops, ids));
 		};
-		let lastY = window.scrollY;
+		let lastY = scrollTopOf(container);
 		const measure = (): void => {
-			// the floating buttons show while the reader scrolls up (as the old `isScrollUp`)
-			const y = window.scrollY;
+			// the floating buttons show while the reader scrolls up and hide when they scroll down (as the old `isScrollUp`)
+			const y = scrollTopOf(container);
 			if (y !== lastY) this.#scrollingUp.set(y < lastY && y > 0);
 			lastY = y;
+			const top = base();
 			for (const item of this.items.peek()) {
 				const el = this.root.querySelector(`#${CSS.escape(item.id)}`);
-				if (el) tops.set(item.id, el.getBoundingClientRect().top);
+				if (el) tops.set(item.id, el.getBoundingClientRect().top - top);
 			}
 			update();
 		};
-		window.addEventListener('scroll', measure, { passive: true });
+		container.addEventListener('scroll', measure, { passive: true });
 		window.addEventListener('resize', measure);
 		// the owner sets the items after this element connects, and the headings are in the document by then
 		const stopEffect = effect(() => {
@@ -95,7 +113,7 @@ export class Toc extends UIElement {
 		this.#stop = () => {
 			stopEffect();
 			document.removeEventListener('click', outside);
-			window.removeEventListener('scroll', measure);
+			container.removeEventListener('scroll', measure);
 			window.removeEventListener('resize', measure);
 		};
 	}
@@ -123,7 +141,7 @@ export class Toc extends UIElement {
 				</section>
 				${up || panelOpen
 					? t`<div class="float">
-						<button type="button" title="To top" aria-label="Back to top" @click=${() => scrollToTop()}>▲</button>
+						<button type="button" title="To top" aria-label="Back to top" @click=${() => scrollToTop(this.#container)}>▲</button>
 						<button type="button" aria-expanded=${String(panelOpen)} @click=${() => this.#panelOpen.set(!panelOpen)}>TOC</button>
 					</div>`
 					: null}

@@ -7,6 +7,7 @@ import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
+import { svgIcon } from '../ui/icons.ts';
 import { createDecorators, decorate } from '../markdown/decorate.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { isOnline } from '../lib/online.ts';
@@ -14,7 +15,18 @@ import { resource, type Resource } from '../lib/resource.ts';
 
 @tag('iam-doc-view')
 export class DocView extends UIElement {
-	static override styles = [pageStyles, markdownStyles, css`.doc-notice { margin-bottom: 1rem; }`];
+	static override styles = [
+		pageStyles,
+		markdownStyles,
+		css`
+			.doc-notice { margin-bottom: 1rem; }
+			/* page actions sit in the app's top bar (fixed over its right side, left of the search, me and theme icons), as in the editor */
+			.head { position: fixed; top: 0; right: calc(3 * var(--iam-touch) + 4 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			.head a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); color: inherit; border-radius: 50%; }
+			.head a.icon:hover { background: var(--iam-divider); }
+			.head a.icon svg { width: 1.25rem; height: 1.25rem; }
+		`,
+	];
 
 	@searchParam('id') readonly docId?: string;
 	@searchParam('f') readonly format?: string;
@@ -95,7 +107,7 @@ export class DocView extends UIElement {
 			}
 			return t`
 				${notice}
-				<p><a href=${`/edit?id=${this.docId}&f=${this.format ?? 'md'}`}>Edit</a></p>
+				${isSignedIn() ? t`<div class="head"><a class="icon" href=${`/edit?id=${this.docId}&f=${this.format ?? 'md'}`} aria-label="Edit" title="Edit">${unsafeHtml(svgIcon('edit'))}</a></div>` : null}
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}

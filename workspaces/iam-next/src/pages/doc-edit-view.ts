@@ -11,6 +11,7 @@ import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
 import { guardUnsaved } from '../lib/leave.ts';
+import { trackScroll } from '../lib/scroll-hide.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { codeActions } from '../markdown/code.ts';
@@ -55,9 +56,10 @@ export class DocEditView extends UIElement {
 	static override styles = [
 		markdownStyles,
 		css`
-			:host { display: flex; flex-direction: column; height: calc(100dvh - 3.5rem); padding: 0.5rem; gap: 0.5rem; }
+			/* when the top bar hides (--iam-bar-offset < 0) the page moves up under it and grows by the same amount */
+			:host { display: flex; flex-direction: column; margin-top: var(--iam-bar-offset, 0px); box-sizing: border-box; height: calc(100dvh - var(--iam-bar-height, 3.5rem) - var(--iam-bar-offset, 0px)); transition: var(--iam-bar-layout-transition, none); padding: 0.5rem; gap: 0.5rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of the theme button); only formatting stays in the panel */
-			.head { position: fixed; top: 0; right: calc(var(--iam-touch) + var(--iam-space-3, 0.75rem)); z-index: 9; display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			.head { position: fixed; top: 0; right: calc(3 * var(--iam-touch) + 4 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
 			.head a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); color: inherit; border-radius: 50%; }
 			.head a.icon svg { width: 1.25rem; height: 1.25rem; }
 			.note-bar iam-input { display: block; }
@@ -125,6 +127,8 @@ export class DocEditView extends UIElement {
 		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
 		if (editorView) {
 			this.#stops.push(syncScroll({ view: editorView, preview: host, blocks: () => ({ lines: this.#lines, elements: view.elements() }) }));
+			// Scrolling either pane hides and shows the app's top bar (the page itself does not scroll).
+			this.#stops.push(trackScroll(editorView.scrollDOM), trackScroll(host));
 		}
 		let first = true;
 		// text -> preview, after a pause; only the changed blocks are replaced. Also starts the store timer.

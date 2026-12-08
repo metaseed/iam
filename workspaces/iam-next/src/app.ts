@@ -3,6 +3,7 @@
 import './ui/reading-progress.ts';
 import { css, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
+import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
 import { svgIcon } from './ui/icons.ts';
@@ -51,11 +52,14 @@ export class App extends UIElement {
 
 	protected override disconnect(): void {
 		this.#stop?.();
+		this.#stopHide?.();
 	}
+	#stopHide?: () => void;
 
 	protected override firstUpdated(): void {
 		// The router element reads its routes when it connects, before a template binding could set them, so the router is built here and handed over.
 		(this.querySelector('std-router') as StdRouter).router = createRouter({ routes, base: BASE });
+		this.#stopHide = scrollHide(this.querySelector('.top-bar') as HTMLElement);
 	}
 
 	/** The menu is a side panel built on each open; a click on a link closes it. */
