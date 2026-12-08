@@ -229,7 +229,7 @@ export class DocEditView extends UIElement {
 				view?.focus();
 			} catch (e) {
 				console.error('image upload failed', e);
-				snackbar(`Could not upload ${file.name}. Are you signed in?`, { variant: 'danger' });
+				snackbar(`Could not upload ${file.name}: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Uploading needs a signed-in user.'}`, { variant: 'danger' });
 			}
 		}
 	}

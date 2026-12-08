@@ -49,7 +49,7 @@ export class TagsCloud extends UIElement {
 			void snackbar(`${label}.`);
 		} catch (e) {
 			console.error(label, e);
-			void snackbar(`Could not ${label.toLowerCase()}. Are you signed in?`, { variant: 'danger' });
+			void snackbar(`Could not ${label.toLowerCase()}: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Writing needs a signed-in user.'}`, { variant: 'danger' });
 		}
 	}
 

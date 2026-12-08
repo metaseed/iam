@@ -141,7 +141,7 @@ export class HomePage extends UIElement {
 					} catch (e) {
 						console.error('delete doc', doc.id, e);
 						this.#setPending(doc.id, false);
-						snackbar('Could not delete the doc. Are you signed in?', { variant: 'danger' });
+						snackbar(`Could not delete the doc: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Deleting needs a signed-in user.'}`, { variant: 'danger' });
 					}
 				},
 			},
