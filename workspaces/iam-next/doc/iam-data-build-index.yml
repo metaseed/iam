@@ -29,7 +29,6 @@ jobs:
       - uses: actions/checkout@v4 # the script
         with:
           repository: metaseed/iam
-          ref: std-ui # the branch iam-next lives on; change it to the default branch once it is merged
           path: .tools
           sparse-checkout: workspaces/iam-next
       - uses: actions/setup-node@v4

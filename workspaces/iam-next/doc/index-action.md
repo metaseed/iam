@@ -7,7 +7,7 @@ need no API quota (see [github-limits.md](./github-limits.md)). The files are re
 
 | What | Where |
 | --- | --- |
-| Script | `workspaces/iam-next/scripts/build-index.ts` in `metaseed/iam` (branch `std-ui` for now) |
+| Script | `workspaces/iam-next/scripts/build-index.ts` in `metaseed/iam` (branch `master`) |
 | Workflow source | `workspaces/iam-next/doc/iam-data-build-index.yml` (the copy to deploy) |
 | Deployed workflow | `metasong/iam-data/.github/workflows/build-index.yml` (branch `master`) |
 | Output | `index.json`, `index-0.json` .. at the root of `iam-data` |
@@ -17,8 +17,7 @@ built-in `github.token` (no secret to create), and commits only the index files 
 
 ## Deploy (first time)
 
-1. Push the script to `metaseed/iam`. The workflow's `ref:` must name a branch that has it (`std-ui` today; the default
-   branch once iam-next is merged, then change `ref:`).
+1. Push the script to `metaseed/iam`. The workflow checks out the default branch (`master`) of `metaseed/iam`; add `ref:` to the script checkout to pin a branch or tag.
 2. Copy the workflow to `iam-data`:
 
        gh api -X PUT repos/metasong/iam-data/contents/.github/workflows/build-index.yml \
@@ -44,7 +43,7 @@ with `github.token` do not trigger further runs.
 
 ## Updating
 
-- Script changes: push to the branch named in `ref:`; the next run uses it. No redeploy.
+- Script changes: push to `master`; the next run uses it. No redeploy.
 - Workflow changes: edit `doc/iam-data-build-index.yml`, then repeat step 2 (the PUT needs the existing file's `sha`
   as `-f sha=...`, get it from `gh api repos/metasong/iam-data/contents/.github/workflows/build-index.yml -q .sha`).
 - Shard size: add it as the third script argument (default 100). The app reads it from the manifest, so no app change.
@@ -61,7 +60,7 @@ with `github.token` do not trigger further runs.
 
 | Symptom | Cause / fix |
 | --- | --- |
-| Checkout of `metaseed/iam` fails | `ref:` names a branch that does not exist or is private |
+| Checkout of `metaseed/iam` fails | the repo is private, or a pinned `ref:` does not exist |
 | `refusing to shrink the index` | Many issues were closed or deleted; check, then run once with `--force` |
 | Push rejected | A concurrent commit; the workflow rebases and retries once, rerun if it still fails |
 | Signed-out list still calls the API | `index.json` missing or not version 1; open the raw URL above |
