@@ -6,6 +6,7 @@ import { diffRepoOverride, loadBaseConfig, loadConfig, overrideForLogin, readRep
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
 import { verifyToken } from '../github/verify.ts';
+import { finishLogin, isReturnTrip, startLogin, type OAuthConfig } from '../oauth/login.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 
 @tag('iam-me')
@@ -18,14 +19,51 @@ export class MePage extends UIElement {
 	readonly #repo = state('');
 	readonly #base = state<GithubRepoConfig | undefined>(undefined);
 
-	protected override connect(): void {
-		void loadBaseConfig().then(({ storage }) => this.#base.set(storage.github)).catch(() => {});
-		void loadConfig().then(({ storage }) => this.#repo.set(`${storage.github.userName}/${storage.github.dataRepoName}`)).catch(() => {});
+	readonly #oauth = state<OAuthConfig | undefined>(undefined);
+
+	/** Where GitHub sends the user back to: this page, under the app's base path. */
+	#redirectUri(): string {
+		return new URL(`${import.meta.env.BASE_URL}me`, location.origin).href;
 	}
 
-	async #signIn(): Promise<void> {
-		const token = this.#token.peek().trim();
-		if (!token || this.#busy.peek()) return;
+	protected override connect(): void {
+		void loadBaseConfig().then(({ storage }) => this.#base.set(storage.github)).catch(() => {});
+		void loadConfig()
+			.then(({ storage, oauth }) => {
+				this.#repo.set(`${storage.github.userName}/${storage.github.dataRepoName}`);
+				this.#oauth.set(oauth);
+				// Back from GitHub with ?code=...: finish the login (the address is cleaned first, so a reload does not repeat it).
+				const url = new URL(location.href);
+				if (oauth && isReturnTrip(url)) {
+					history.replaceState(history.state, '', url.pathname);
+					void this.#finishOAuth(url, oauth);
+				}
+			})
+			.catch(() => {});
+	}
+
+	async #startOAuth(oauth: OAuthConfig): Promise<void> {
+		this.#error.set('');
+		try {
+			await startLogin(oauth, this.#redirectUri());
+		} catch (e) {
+			this.#error.set(e instanceof Error ? e.message : String(e));
+		}
+	}
+
+	async #finishOAuth(url: URL, oauth: OAuthConfig): Promise<void> {
+		this.#busy.set(true);
+		try {
+			await this.#signIn(await finishLogin(url, oauth));
+		} catch (e) {
+			this.#error.set(e instanceof Error ? e.message : String(e));
+			this.#busy.set(false);
+		}
+	}
+
+	async #signIn(given?: string): Promise<void> {
+		const token = (given ?? this.#token.peek()).trim();
+		if (!token || (!given && this.#busy.peek())) return;
 		this.#busy.set(true);
 		this.#error.set('');
 		try {
@@ -78,6 +116,8 @@ export class MePage extends UIElement {
 			}
 			return t`<h1>Me</h1>
 				<p>Not signed in: docs can be read but not changed. Sign in with a GitHub personal access token that can write to ${this.#repo.get() ? t`<code>${this.#repo.get()}</code>` : 'the data repository'}. It is kept in this browser only.</p>
+				${this.#oauth.get() ? t`<p><button class="primary" type="button" ?disabled=${this.#busy.get()} @click=${() => void this.#startOAuth(this.#oauth.peek()!)}>${this.#busy.get() ? 'Signing in...' : 'Sign in with GitHub'}</button></p>
+				<p>Or use a token:</p>` : null}
 				<p><a href=${tokenUrl()} target="_blank" rel="noopener">Create a token on GitHub</a>:
 					the page opens with the permissions filled in (Contents and Issues: read and write). Under "Repository access" choose
 					"Only select repositories" and pick ${this.#repo.get() ? t`<code>${this.#repo.get()}</code> (or your own data repository)` : 'the data repository'}, press Generate, then paste the token here.</p>

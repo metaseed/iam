@@ -10,6 +10,8 @@ export interface GithubRepoConfig {
 export interface AppConfig {
 	hotkeys: Record<string, string[]>;
 	storage: { github: GithubRepoConfig };
+	/** "Sign in with GitHub" (needs the proxy in /worker); without it the Me page offers only the token form. */
+	oauth?: { clientId: string; proxyUrl: string; scope?: string };
 }
 
 export const REPO_OVERRIDE_KEY = 'iam.github.repo';

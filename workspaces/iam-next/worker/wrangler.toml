@@ -1,0 +1,11 @@
+name = "iam-github-login"
+main = "index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Origins allowed to call the proxy (comma separated, exact match, no trailing slash). Edit before deploying.
+ALLOWED_ORIGINS = "http://localhost:5180"
+
+# Secrets, set with `npx wrangler secret put <NAME>`, never written here:
+#   CLIENT_ID      the OAuth App / GitHub App client id
+#   CLIENT_SECRET  its client secret

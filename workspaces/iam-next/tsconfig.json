@@ -20,5 +20,5 @@
 			"@std-ui/router": ["../../../std-ui/src/router/src/index.ts"]
 		}
 	},
-	"include": ["src/**/*.ts", "scripts/**/*.ts", "vite.config.ts"]
+	"include": ["src/**/*.ts", "scripts/**/*.ts", "worker/**/*.ts", "vite.config.ts"]
 }
