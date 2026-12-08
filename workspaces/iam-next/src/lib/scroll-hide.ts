@@ -149,7 +149,7 @@ export function scrollHide(bar: HTMLElement): () => void {
 		if ((e.target as Element).closest?.(INTERACTIVE) || getSelection()?.toString()) return;
 		if (offset !== 0) return show();
 		// Hide only where that leaves no gap (window scrolled past the bar) or where a page grows into the space.
-		const gapFree = [...sources].some((s) => s.gapFree && s.target.contains?.(e.target as Node));
+		const gapFree = [...sources].some((s) => s.gapFree && (s.target as Node).contains?.(e.target as Node));
 		offset = snap(-height, scrollY, height, gapFree ? Infinity : scrollY);
 		apply(true);
 	};
