@@ -13,13 +13,56 @@ export interface RepositoryConfig {
 	branch?: string;
 }
 
-/** Looks the repository up, and creates it on 404 for a signed in user. */
-export async function openRepository({ userName, dataRepoName, branch }: RepositoryConfig, http: Http = createGithubHttp()): Promise<Repository> {
-	// Signed out: nothing can be created, and the lookup would cost one of the 60 anonymous API calls per hour.
-	// A missing repository shows up as a 404 on the first read instead.
-	if (!credentials.peek()) return new Repository(userName, dataRepoName, http, undefined, branch);
+/** The fallback when GitHub cannot be asked (offline, quota used up) and nothing is remembered. */
+export const FALLBACK_BRANCH = 'master';
+export const defaultBranchKey = (userName: string, dataRepoName: string): string => `iam.github.defaultBranch.${userName}/${dataRepoName}`;
+
+/**
+ * The branch to use: the configured one, else the repository's default branch (new repos use `main`, old ones `master`).
+ * The answer is remembered in localStorage per repository, so signed out it costs one API call per browser, ever.
+ * When it cannot be found out, `master` is used for now and the next start asks again.
+ */
+export async function resolveBranch(
+	{ userName, dataRepoName, branch }: RepositoryConfig,
+	http: Http,
+	storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+	known?: string,
+): Promise<string> {
+	if (branch) return branch;
+	const key = defaultBranchKey(userName, dataRepoName);
+	const remember = (b: string) => {
+		try {
+			storage.setItem(key, b);
+		} catch {
+			/* storage full or blocked: ask again next time */
+		}
+		return b;
+	};
+	if (known) return remember(known);
 	try {
-		await http.get(`/repos/${userName}/${dataRepoName}`);
+		const stored = storage.getItem(key);
+		if (stored) return stored;
+	} catch {
+		/* ignore */
+	}
+	try {
+		const repo = await http.get<{ default_branch?: string }>(`/repos/${userName}/${dataRepoName}`);
+		if (repo?.default_branch) return remember(repo.default_branch);
+	} catch (e) {
+		log.warn(`could not look up the default branch of ${userName}/${dataRepoName}; using ${FALLBACK_BRANCH}`, e);
+	}
+	return FALLBACK_BRANCH;
+}
+
+/** Looks the repository up, and creates it on 404 for a signed in user. */
+export async function openRepository(config: RepositoryConfig, http: Http = createGithubHttp()): Promise<Repository> {
+	const { userName, dataRepoName } = config;
+	// Signed out: nothing can be created, and a lookup would cost one of the 60 anonymous API calls per hour, so only
+	// the (remembered) default branch is looked up. A missing repository shows up as a 404 on the first read instead.
+	if (!credentials.peek()) return new Repository(userName, dataRepoName, http, undefined, await resolveBranch(config, http));
+	let known: string | undefined;
+	try {
+		known = (await http.get<{ default_branch?: string }>(`/repos/${userName}/${dataRepoName}`))?.default_branch;
 	} catch (e) {
 		if (!(e instanceof HttpError) || e.status !== 404) throw e;
 		if (!credentials.peek()) throw new NotSignedInError();
@@ -34,8 +77,9 @@ export async function openRepository({ userName, dataRepoName, branch }: Reposit
 			has_projects: true,
 			has_wiki: true,
 		}, { retry: false });
+		// just created: its default branch is looked up below
 	}
-	return new Repository(userName, dataRepoName, http, undefined, branch);
+	return new Repository(userName, dataRepoName, http, undefined, await resolveBranch(config, http, undefined, known));
 }
 
 /**

@@ -197,12 +197,35 @@ describe('openRepository', () => {
 		await openRepository({ userName: 'u', dataRepoName: 'r' }, http(notFound, post));
 		expect(post).toHaveBeenCalledWith('/user/repos', expect.objectContaining({ name: 'r' }), { retry: false });
 	});
-	it('signed out: no lookup at all (it would cost an anonymous API call), reads find out about a missing repo', async () => {
+	it('signed out: no repository lookup, only the default branch is asked once and then remembered', async () => {
 		signOut();
-		const h = http(notFound);
+		localStorage.clear();
+		const h = http(async () => ({ default_branch: 'main' }));
 		const repo = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
 		expect(repo.fullName).toBe('u/r');
+		expect(repo.branch).toBe('main');
+		const again = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
+		expect(again.branch).toBe('main');
+		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).toHaveBeenCalledTimes(1);
+	});
+	it('a configured branch needs no lookup signed out; a failed lookup falls back to master and is not remembered', async () => {
+		signOut();
+		localStorage.clear();
+		const h = http(notFound);
+		const set = await openRepository({ userName: 'u', dataRepoName: 'r', branch: 'dev' }, h);
+		expect(set.branch).toBe('dev');
 		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).not.toHaveBeenCalled();
+		const unknown = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
+		expect(unknown.branch).toBe('master');
+		expect(localStorage.getItem('iam.github.defaultBranch.u/r')).toBeNull();
+	});
+	it('signed in: the branch comes from the same lookup that opens the repository', async () => {
+		signIn({ name: 'n', email: 'e', token: 't' });
+		localStorage.clear();
+		const h = http(async () => ({ default_branch: 'main' }));
+		const repo = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
+		expect(repo.branch).toBe('main');
+		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).toHaveBeenCalledTimes(1);
 	});
 	it('lazyRepository shares one lookup and retries after a failure', async () => {
 		signIn({ name: 'n', email: 'e', token: 't' });

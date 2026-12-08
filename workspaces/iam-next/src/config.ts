@@ -43,13 +43,39 @@ export function writeRepoOverride(override: Partial<GithubRepoConfig> | undefine
 	else storage.removeItem(REPO_OVERRIDE_KEY);
 }
 
-let pending: Promise<AppConfig> | undefined;
+/** Keeps only the fields that differ from `base`, so a value equal to config.json is not pinned as an override. */
+export function diffRepoOverride(base: GithubRepoConfig, entered: Partial<GithubRepoConfig>): Partial<GithubRepoConfig> | undefined {
+	const result: Partial<GithubRepoConfig> = {};
+	for (const k of ['userName', 'dataRepoName', 'branch'] as const) {
+		const v = entered[k]?.trim();
+		if (v && v !== (base[k] ?? '')) result[k] = v;
+	}
+	return Object.keys(result).length ? result : undefined;
+}
+
+/**
+ * After signing in as `login`: when no user was chosen by hand and the login is not the configured owner, the
+ * user's own repository is meant (they cannot write to somebody else's), so the override gets their login.
+ * Returns the override to store; an existing user choice is never replaced.
+ */
+export function overrideForLogin(base: GithubRepoConfig, login: string, existing: Partial<GithubRepoConfig> | undefined): Partial<GithubRepoConfig> | undefined {
+	if (existing?.userName) return existing;
+	if (!login || login.toLowerCase() === base.userName.toLowerCase()) return existing;
+	return { ...existing, userName: login };
+}
+
+let pendingBase: Promise<AppConfig> | undefined;
+
+/** `config.json` as shipped, without the per-browser override. */
+export function loadBaseConfig(baseHref = import.meta.env.BASE_URL): Promise<AppConfig> {
+	pendingBase ??= fetch(`${baseHref}config.json`).then(async (r) => {
+		if (!r.ok) throw new Error(`config.json: HTTP ${r.status}`);
+		return (await r.json()) as AppConfig;
+	});
+	pendingBase.catch(() => (pendingBase = undefined)); // let a later call retry
+	return pendingBase;
+}
 
 export function loadConfig(baseHref = import.meta.env.BASE_URL): Promise<AppConfig> {
-	pending ??= fetch(`${baseHref}config.json`).then(async (r) => {
-		if (!r.ok) throw new Error(`config.json: HTTP ${r.status}`);
-		return withRepoOverride((await r.json()) as AppConfig, readRepoOverride());
-	});
-	pending.catch(() => (pending = undefined)); // let a later call retry
-	return pending;
+	return loadBaseConfig(baseHref).then((base) => withRepoOverride(base, readRepoOverride()));
 }

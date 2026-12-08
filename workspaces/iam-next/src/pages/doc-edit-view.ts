@@ -7,6 +7,8 @@ import { svgIcon } from '../ui/icons.ts';
 import { formBind } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
+import { describeError } from '../lib/errors.ts';
+import { isSignedIn } from '../github/auth.ts';
 import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
 import { guardUnsaved } from '../lib/leave.ts';
 import { resource, type Resource } from '../lib/resource.ts';
@@ -241,7 +243,7 @@ export class DocEditView extends UIElement {
 			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
 			if (!load) return;
 			const edit = this.#edit.get();
-			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${String(load.error.get())}</p>`;
+			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
 			if (!edit) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
 			const doc = edit.isNew ? '' : `/doc?id=${this.docId}&f=${this.format ?? 'md'}`;
 			return t`
@@ -256,7 +258,7 @@ export class DocEditView extends UIElement {
 				${this.#noteOpen.get() ? t`<form class="note-bar" @submit=${(e: Event) => { e.preventDefault(); void this.#save(edit); }}>
 					<iam-input aria-label="Change note" .value=${formBind(edit.changeNote)} placeholder="Change note (optional), Enter saves"></iam-input>
 				</form>` : null}
-				${edit.error.get() ? t`<p class="callout danger" role="alert">${String(edit.error.get())}</p>` : null}
+				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
 				<iam-split position="50" ?vertical=${isHandset().get()}>
 					<div class="pane">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">

@@ -3,6 +3,8 @@
 import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
+import { describeError } from '../lib/errors.ts';
+import { isSignedIn } from '../github/auth.ts';
 import { createSearch, type Search } from '../search/search-state.ts';
 import type { SearchItem, TextMatch } from '../search/search.ts';
 import { pageStyles } from '../ui/page-styles.ts';
@@ -110,7 +112,7 @@ export class SearchPage extends UIElement {
 						@input=${(e: Event) => this.#type(search, (e.target as HTMLInputElement).value)}
 						@keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') { clearTimeout(this.#timer); void search.text(this.#typed.peek()); } }} />`}
 				<p class="status" role="status">${search.searching.get() ? 'Searching…' : search.searched.get() ? (results.length ? `Found ${results.length} item${results.length === 1 ? '' : 's'}.` : 'Found nothing.') : ''}</p>
-				${search.error.get() ? t`<p class="callout warning" role="status">GitHub search failed (${String((search.error.get() as Error)?.message ?? search.error.get())}). Showing what is on this device.</p>` : null}
+				${search.error.get() ? t`<p class="callout warning" role="status">GitHub search failed: ${describeError(search.error.get(), { signedIn: isSignedIn() })} Showing what is on this device.</p>` : null}
 				<ul>${results.map((r) => this.#card(r))}</ul>`;
 		};
 	}

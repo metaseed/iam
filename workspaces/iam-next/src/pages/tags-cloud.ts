@@ -2,6 +2,8 @@
 // the selected tag, and the docs that carry it. Logic is in `tag-cloud.ts`.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { getCaches } from '../caches.ts';
+import { describeError } from '../lib/errors.ts';
+import { isSignedIn } from '../github/auth.ts';
 import { confirm } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { labelColor } from '../ui/tags.ts';
@@ -95,7 +97,7 @@ export class TagsCloud extends UIElement {
 						${selected !== undefined ? t`<button type="button" class="danger" @click=${() => this.#remove(cloud)}>Delete</button>` : null}
 					</div>
 				</form>
-				${cloud.error.get() ? t`<p class="callout warning" role="status">${String((cloud.error.get() as Error)?.message ?? cloud.error.get())}</p>` : null}
+				${cloud.error.get() ? t`<p class="callout warning" role="status">${describeError(cloud.error.get(), { signedIn: isSignedIn() })}</p>` : null}
 				${selected !== undefined
 					? t`<ul class="docs" aria-label=${`Docs with the tag ${selected}`}>
 						${cloud.docsLoading.get() ? t`<li><span class="spinner" role="status" aria-label="Loading"></span></li>` : null}

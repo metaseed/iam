@@ -5,6 +5,8 @@ import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
+import { describeError } from '../lib/errors.ts';
+import { isSignedIn } from '../github/auth.ts';
 import { createDecorators, decorate } from '../markdown/decorate.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { isOnline } from '../lib/online.ts';
@@ -73,7 +75,7 @@ export class DocView extends UIElement {
 			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
 			if (!load) return;
 			const value = this.#rendered?.get();
-			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${String(load.error.get())}</p>`;
+			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
 			if (!value) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
 			const store = this.#store.get();
 			const id = Number(this.docId);
@@ -89,7 +91,7 @@ export class DocView extends UIElement {
 			} else if (!isOnline().get()) {
 				notice = t`<p class="callout doc-notice" role="status">Offline: showing the copy saved on this device.</p>`;
 			} else if (load.error.get()) {
-				notice = t`<p class="callout warning doc-notice" role="status">Could not check for a newer version. Showing the saved copy.</p>`;
+				notice = t`<p class="callout warning doc-notice" role="status">Could not check for a newer version: ${describeError(load.error.get(), { signedIn: isSignedIn() })} Showing the saved copy.</p>`;
 			}
 			return t`
 				${notice}

@@ -9,6 +9,8 @@
 import { css, t, tag, state, unsafeHtml, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
 import { getCaches } from '../caches.ts';
+import { describeError } from '../lib/errors.ts';
+import { isSignedIn } from '../github/auth.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
@@ -49,6 +51,7 @@ export class HomePage extends UIElement {
 		void import('./doc-tree-view.ts').then(() => {
 			const tree = document.createElement('iam-doc-tree');
 			const sheet = panel(tree, 'Doc tree', 'start');
+			this.#track(sheet);
 			tree.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
 		});
 	}
@@ -57,8 +60,17 @@ export class HomePage extends UIElement {
 		void import('./tags-cloud.ts').then(() => {
 			const cloud = document.createElement('iam-tags-cloud');
 			const sheet = modal(cloud, 'Tags');
+			this.#track(sheet);
 			cloud.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
 		});
+	}
+
+	/** Open tree/tags sheets: home is keep-alive, so they must be closed by hand when the page is left. */
+	readonly #sheets = new Set<{ close(): void }>();
+
+	#track(sheet: { closed: Promise<void>; close(): void }): void {
+		this.#sheets.add(sheet);
+		void sheet.closed.then(() => this.#sheets.delete(sheet));
 	}
 
 	#started = false;
@@ -92,6 +104,7 @@ export class HomePage extends UIElement {
 
 	protected override disconnect(): void {
 		this.#observer?.disconnect();
+		for (const sheet of [...this.#sheets]) sheet.close();
 	}
 
 	#setPending(id: number, on: boolean): void {
@@ -157,7 +170,7 @@ export class HomePage extends UIElement {
 						<button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${list.loading.get() ? 'Refreshing...' : 'Refresh'}</button>
 					</span>
 				</div>
-				${failed ? t`<p class="callout warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${String((failed as Error)?.message ?? failed)}</p>` : null}
+				${failed ? t`<p class="callout warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}
 				<div class="doc-cards">${docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}
 				<div class="list-end">
