@@ -59,7 +59,5 @@ It only rewrites files whose content changed, so a run with no changes makes no 
 
     GITHUB_TOKEN=... node scripts/build-index.ts metasong/iam-data ./out
 
-Not added to `iam-data` yet. The ready workflow is `doc/iam-data-build-index.yml` (copy it to `iam-data/.github/workflows/`).
-It needs the script on the default branch of `metaseed/iam`, so push iam-next first. Triggers: issue and label events,
-`workflow_dispatch` and a nightly run as a drift guard.
+Deployed to `iam-data`; see [index-action.md](./index-action.md) for the setup, the triggers and the safety checks.
 
