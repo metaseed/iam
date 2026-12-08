@@ -22,6 +22,8 @@ import { scriptDecorator } from '../markdown/script-run.ts';
 import { markdownStyles } from '../markdown/styles.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
 import type { EditorView } from '@codemirror/view';
+import { loadConfig } from '../config.ts';
+import { bindEditorHotkeys } from '../ui/editor-hotkeys.ts';
 import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap } from '../ui/editor-commands.ts';
 import '../ui/iam-editor.ts';
 import type { IamEditor } from '../ui/iam-editor.ts';
@@ -132,6 +134,7 @@ export class DocEditView extends UIElement {
 			this.#stops.push(syncScroll({ view: editorView, preview: host, blocks: () => ({ lines: this.#lines, elements: view.elements() }) }));
 			// Scrolling either pane hides and shows the app's top bar (the page itself does not scroll).
 			this.#stops.push(trackScroll(editorView.scrollDOM), trackScroll(host));
+			void this.#bindHotkeys();
 		}
 		let first = true;
 		// text -> preview, after a pause; only the changed blocks are replaced. Also starts the store timer.
@@ -154,6 +157,13 @@ export class DocEditView extends UIElement {
 				first = false;
 			}) as () => void,
 		);
+	}
+
+	/** The `hotkeys` of `config.json` that name an editor command (Heading, ...), active while the editor has the focus. */
+	async #bindHotkeys(): Promise<void> {
+		const { hotkeys } = await loadConfig().catch(() => ({ hotkeys: {} as Record<string, string[]> }));
+		if (!this.#previewOn) return; // left the page meanwhile
+		this.#stops.push(bindEditorHotkeys(hotkeys, () => this.querySelector<IamEditor>('iam-editor')?.view));
 	}
 
 	/**

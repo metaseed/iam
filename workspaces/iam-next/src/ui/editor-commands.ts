@@ -128,3 +128,28 @@ export const markdownKeymap = [
 	{ key: 'Mod-k', run: insertLink },
 	{ key: 'Mod-Shift-c', run: insertCodeBlock },
 ];
+
+/** Heading level of the first selected line: `#` count, 0 for plain text. */
+function headingLevel(view: EditorView): number {
+	const m = /^(#{1,6})\s/.exec(view.state.doc.lineAt(view.state.selection.main.from).text);
+	return m ? m[1]!.length : 0;
+}
+
+/** Plain -> H1 -> H2 -> H3 -> plain: one key for the `Heading` hotkey. */
+export function cycleHeading(view: EditorView): boolean {
+	return setHeading(view, (headingLevel(view) + 1) % 4);
+}
+
+/** Commands a `hotkeys` entry in `config.json` can name. */
+export const editorCommandTable: Readonly<Record<string, (view: EditorView) => boolean>> = {
+	Bold: (v) => toggleWrap(v, '**'),
+	Italic: (v) => toggleWrap(v, '*'),
+	Strike: (v) => toggleWrap(v, '~~'),
+	Heading: cycleHeading,
+	Code: (v) => toggleWrap(v, '`'),
+	CodeBlock: insertCodeBlock,
+	Link: insertLink,
+	Quote: (v) => toggleLinePrefix(v, '> '),
+	List: (v) => toggleLinePrefix(v, '- '),
+	NumberedList: (v) => toggleLinePrefix(v, '1. '),
+};
