@@ -166,7 +166,7 @@ export class HomePage extends UIElement {
 	protected override template() {
 		return () => {
 			const list = this.#list.get();
-			if (!list) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			if (!list) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const hidden = this.#pending.get();
 			const docs = list.docs.get().filter((d) => !hidden.has(d.id));
 			const failed = list.error.get();

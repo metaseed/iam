@@ -101,7 +101,7 @@ export class SearchPage extends UIElement {
 	protected override template() {
 		return () => {
 			const search = this.#search.get();
-			if (!search) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			if (!search) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const results = search.results.get();
 			const filter = this.tagFilter;
 			return t`

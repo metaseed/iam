@@ -61,7 +61,7 @@ export class DocTreeView extends UIElement {
 	protected override template() {
 		return () => {
 			const tree = this.#tree.get();
-			if (!tree) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			if (!tree) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const root = tree.meta(tree.rootId);
 			if (!root) {
 				return tree.loading.get()

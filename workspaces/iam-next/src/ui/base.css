@@ -78,6 +78,8 @@
 		border-radius: 50%;
 		animation: iam-spin 0.8s linear infinite;
 	}
+	/* page-level loading: centered horizontally, with room above */
+	.iam-ui .spinner.center { display: block; margin: 20vh auto 0; }
 	@keyframes iam-spin { to { transform: rotate(360deg); } }
 	@media (prefers-reduced-motion: reduce) { .iam-ui .spinner { animation-duration: 3s; } }
 	.iam-ui .callout {

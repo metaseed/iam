@@ -63,7 +63,10 @@ export class DocEditView extends UIElement {
 			.head a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); color: inherit; border-radius: 50%; }
 			.head a.icon svg { width: 1.25rem; height: 1.25rem; }
 			.note-bar iam-input { display: block; }
-			.toolbar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0; }
+			/* undo/redo stay pinned at the left; only the formatting tools scroll */
+			.toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
+			.toolbar .tools { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
+			.toolbar .divider { flex: none; width: 1px; height: 1.25rem; margin-inline: 0.25rem; background: var(--iam-border, currentColor); opacity: 0.3; }
 			.toolbar button { min-width: 2rem; padding-inline: 0.5rem; flex: none; border-color: transparent; background: transparent; box-shadow: none; }
 			.toolbar button:hover { background: var(--iam-surface-2); }
 			.toolbar button svg { width: 1.125rem; height: 1.125rem; }
@@ -248,13 +251,10 @@ export class DocEditView extends UIElement {
 			if (!load) return;
 			const edit = this.#edit.get();
 			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
-			if (!edit) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			if (!edit) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const doc = edit.isNew ? '' : `/doc?id=${this.docId}&f=${this.format ?? 'md'}`;
 			return t`
 				<div class="head">
-					<a class="icon" href=${doc || '/home'} aria-label="Back" title="Back">${unsafeHtml(svgIcon('arrow-left'))}</a>
-					<button type="button" class="icon" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
-					<button type="button" class="icon" aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(redo)}>${unsafeHtml(svgIcon('redo'))}</button>
 					<button type="button" class="icon" aria-label="Change note" title="Change note" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.set(!this.#noteOpen.get())}>${unsafeHtml(svgIcon('note'))}</button>
 					<button type="button" class="icon" aria-label=${edit.saving.get() ? 'Saving...' : 'Save'} title="Save" ?disabled=${edit.saving.get()} @click=${() => void this.#save(edit)}>${unsafeHtml(svgIcon('save'))}</button>
 					${doc ? t`<a class="icon" href=${doc} aria-label="View" title="View">${unsafeHtml(svgIcon('eye'))}</a>` : null}
@@ -266,9 +266,14 @@ export class DocEditView extends UIElement {
 				<iam-split position="50" ?vertical=${isHandset().get()}>
 					<div class="pane">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
+							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
+							<button type="button" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(redo)}>${unsafeHtml(svgIcon('redo'))}</button>
+							<span class="divider" aria-hidden="true"></span>
+							<div class="tools">
 							<button type="button" title="Insert image" aria-label="Insert image" @click=${(e: Event) => ((e.currentTarget as HTMLElement).nextElementSibling as HTMLInputElement).click()}>${unsafeHtml(svgIcon('image'))}</button>
 							<input type="file" accept="image/*" multiple hidden @change=${(e: Event) => { const input = e.target as HTMLInputElement; const files = imageFiles(input.files); input.value = ''; if (files.length) void this.#uploadImages(edit, files); }} />
 							${tools.map(([name, title, run]) => t`<button type="button" title=${title} aria-label=${title} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => { const v = this.querySelector<IamEditor>('iam-editor')?.view; if (v) run(v); }}>${svgIcon(name) ? unsafeHtml(svgIcon(name)) : name}</button>`)}
+							</div>
 						</div>
 						<iam-editor .value=${formBind(edit.text)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
 					</div>

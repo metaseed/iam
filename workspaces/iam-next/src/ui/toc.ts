@@ -152,9 +152,9 @@ export class Toc extends UIElement {
 		};
 		onMedia();
 		media?.addEventListener('change', onMedia);
-		// a click outside closes the popup on narrow screens only
+		// a click anywhere outside the panel closes it (the TOC button is part of this element, so it still toggles)
 		const outside = (e: Event): void => {
-			if (!this.#wide.peek() && !e.composedPath().includes(this)) this.#show.set(false);
+			if (!e.composedPath().includes(this)) this.#show.set(false);
 		};
 		document.addEventListener('click', outside);
 		this.#stop = () => {

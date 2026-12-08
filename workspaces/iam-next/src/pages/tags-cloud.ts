@@ -63,7 +63,7 @@ export class TagsCloud extends UIElement {
 	protected override template() {
 		return () => {
 			const cloud = this.#cloud.get();
-			if (!cloud) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			if (!cloud) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const selected = cloud.selected.get();
 			const color = cloud.color.get();
 			const valid = isColor(color);

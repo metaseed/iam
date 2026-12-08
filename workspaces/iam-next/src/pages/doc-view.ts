@@ -105,7 +105,7 @@ export class DocView extends UIElement {
 			if (!load) return;
 			const value = this.#rendered?.get();
 			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
-			if (!value) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
+			if (!value) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			return t`
 				${switchCase(this.#notice, {
 					deleted: () => t`<p class="callout danger doc-notice">This doc was deleted.</p>`,
