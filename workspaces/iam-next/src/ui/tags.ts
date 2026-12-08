@@ -1,7 +1,7 @@
 // Replaces `i-tag` (view part): the tags of a doc as colored chips, each a link to the search for that tag. Colors and
 // descriptions come from the repository's labels (the store's tags); a tag the store does not know is shown plain.
 // Editing the tags (add, remove, reorder) belongs to the editor, Phase 5.
-import { attribute, css, map, state, t, tag, UIElement } from '@std-ui/core';
+import { css, map, state, t, tag, UIElement } from '@std-ui/core';
 import {store} from '@std-ui/ext';
 import type { Tag } from '../store/doc-store.ts';
 
@@ -24,8 +24,8 @@ export class Tags extends UIElement {
 		a:hover { text-decoration: underline; }
 	`;
 
-	/** The tags to show; set with a `.names=` binding (or a JSON `names` attribute). */
-	@attribute() readonly names = store<string[]>([], { depth: 0, structure: true });
+	/** The tags to show; set with a `.names=` binding. */
+	readonly names = store<string[]>([], { depth: 0, structure: true });
 
 	/** Finds the label of a tag; read inside the template, so a tag list that loads later updates the chips. */
 	lookup: (name: string) => Tag | undefined = () => undefined;

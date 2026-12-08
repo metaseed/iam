@@ -4,7 +4,7 @@
 // - Narrow screens: a short "Contents" list embedded after the title (collapsed to `PRIMARY_MAX` entries when long), and
 //   the same panel as a popup from the TOC button.
 // The heading being read is found by measuring the heading elements (looked up by id in `root`) on scroll.
-import { attribute, css, effect, state, t, tag, UIElement } from '@std-ui/core';
+import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { maxScrollTopOf, scrollToElement, scrollToTop, scrollTopOf, type ScrollContainer } from '../lib/scroll.ts';
 import type { TocItem } from '../markdown/render.ts';
 
@@ -81,7 +81,7 @@ export class Toc extends UIElement {
 	`;
 
 	/** All the headings, h1 included (the embedded list leaves the h1 out); set with a `.items=` binding. */
-	@attribute() readonly items = state<TocItem[]>([]);
+	readonly items = state<TocItem[]>([]);
 	/** Where the headings live; default the document. */
 	root: ParentNode = document;
 	readonly #active = state<string | undefined>(undefined);
