@@ -212,12 +212,15 @@ export class DocEditView extends UIElement {
 		this.#preview?.clear();
 		this.#preview = undefined;
 		this.#previewOn = false;
+		this.#canHistory.set({ undo: false, redo: false });
 		void this.#edit.peek()?.dispose();
 		this.#edit.set(undefined);
 		this.#load?.dispose();
 	}
 
 	#noteOpen = state(false);
+	/** Whether undo and redo have something to do (from the editor's history-change). */
+	#canHistory = state({ undo: false, redo: false });
 	/**
 	 * Handsets: swipe left (editor to preview) or right (preview to editor). Not on things that scroll sideways (toolbar, code,
 	 * tables, formulas) and not while text is selected in the editor, so those gestures keep their own meaning.
@@ -302,8 +305,8 @@ export class DocEditView extends UIElement {
 				<iam-split position="50" ?vertical=${isHandset().get()} ?hide-preview=${isHandset().get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset().get() && this.#pane.get() === 'preview'}>
 					<div class="pane">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
-							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
-							<button type="button" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(redo)}>${unsafeHtml(svgIcon('redo'))}</button>
+							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" ?disabled=${!this.#canHistory.get().undo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
+							<button type="button" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" ?disabled=${!this.#canHistory.get().redo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(redo)}>${unsafeHtml(svgIcon('redo'))}</button>
 							<span class="divider" aria-hidden="true"></span>
 							<div class="tools">
 							<button type="button" title="Insert image" aria-label="Insert image" @click=${(e: Event) => ((e.currentTarget as HTMLElement).nextElementSibling as HTMLInputElement).click()}>${unsafeHtml(svgIcon('image'))}</button>
@@ -311,7 +314,7 @@ export class DocEditView extends UIElement {
 							${tools.map(([name, title, run]) => t`<button type="button" title=${title} aria-label=${title} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => { const v = this.querySelector<IamEditor>('iam-editor')?.view; if (v) run(v); }}>${svgIcon(name) ? unsafeHtml(svgIcon(name)) : name}</button>`)}
 							</div>
 						</div>
-						<iam-editor .value=${formBind(edit.text)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
+						<iam-editor .value=${formBind(edit.text)} @history-change=${(e: CustomEvent<{ undo: boolean; redo: boolean }>) => this.#canHistory.set(e.detail)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
 					</div>
 					<article class="preview"></article>
 				</iam-split>`;

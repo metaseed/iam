@@ -8,9 +8,9 @@
 // the iam tokens, so both themes work without a CodeMirror theme switch. The editor is created on connect and destroyed
 // on disconnect (keep-alive pages reconnect it with the current value).
 import { attribute, effect, state, tag, UIElement } from '@std-ui/core';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, redoDepth, undoDepth } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
-import { Annotation, Compartment, EditorState } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view';
 
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -53,6 +53,7 @@ export class IamEditor extends UIElement {
 	readonly value = state('');
 
 	#view?: EditorView;
+	#history = { undo: false, redo: false };
 	#stop?: () => void;
 	readonly #editable = new Compartment();
 	readonly #hint = new Compartment();
@@ -87,6 +88,7 @@ export class IamEditor extends UIElement {
 					this.#editable.of(EditorState.readOnly.of(this.isReadonly.peek())),
 					this.#hint.of(placeholderExt(this.placeholder.peek())),
 					EditorView.updateListener.of((u) => {
+						this.#reportHistory(u.state);
 						if (!u.docChanged || u.transactions.every((tr) => tr.annotation(external))) return;
 						this.value.set(u.state.doc.toString());
 						this.dispatchEvent(new Event('value-change', { bubbles: true }));
@@ -104,10 +106,19 @@ export class IamEditor extends UIElement {
 			const current = view.state.doc.toString();
 			view.dispatch({
 				changes: current === text ? undefined : { from: 0, to: current.length, insert: text },
-				annotations: external.of(true),
+				annotations: [external.of(true), Transaction.addToHistory.of(false)], // model loads are not undoable
 				effects: [this.#editable.reconfigure(EditorState.readOnly.of(readonly)), this.#hint.reconfigure(placeholderExt(hint))],
 			});
 		}) as () => void;
+	}
+
+	/** Fires history-change (detail: { undo, redo }) when undo or redo becomes possible or impossible. */
+	#reportHistory(s: EditorState): void {
+		const undo = undoDepth(s) > 0;
+		const redo = redoDepth(s) > 0;
+		if (undo === this.#history.undo && redo === this.#history.redo) return;
+		this.#history = { undo, redo };
+		this.dispatchEvent(new CustomEvent('history-change', { detail: this.#history }));
 	}
 
 	/** Hands image files to the listeners (`detail` is the `File[]`) and stops the default insert. */
@@ -123,5 +134,6 @@ export class IamEditor extends UIElement {
 		this.#stop?.();
 		this.#view?.destroy();
 		this.#view = undefined;
+		this.#history = { undo: false, redo: false };
 	}
 }
