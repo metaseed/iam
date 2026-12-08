@@ -136,7 +136,7 @@
 	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
 	dialog.iam-busy { display: flex; align-items: center; gap: var(--iam-space-3); }
 	dialog.iam-busy:not([open]) { display: none; }
-	dialog.iam-modal { width: min(90vw, 40rem); max-width: none; max-height: 85vh; padding: 0; overflow: auto; }
+	dialog.iam-modal { width: min(96vw, 72rem); max-width: none; min-height: min(85vh, 56rem); max-height: 95vh; padding: 0; overflow: auto; }
 	dialog.iam-modal > header { display: flex; align-items: center; justify-content: space-between; padding: var(--iam-space-2) var(--iam-space-2) 0 var(--iam-space-6); }
 	dialog.iam-modal > header > h2 { margin: 0; font-size: 1.25rem; }
 	dialog.iam-modal > div { padding: var(--iam-space-4) var(--iam-space-6) var(--iam-space-6); }

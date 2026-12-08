@@ -16,8 +16,8 @@ export class TagsCloud extends UIElement {
 	static override styles = css`
 		:host { display: block; }
 		.cloud { display: flex; flex-wrap: wrap; gap: var(--iam-space-2); list-style: none; margin: 0 0 var(--iam-space-4); padding: 0; }
-		.cloud .chip { cursor: pointer; border: 1px solid var(--tag-color, var(--iam-outline)); color: var(--tag-color, inherit); background: color-mix(in srgb, var(--tag-color, transparent) 13%, transparent); }
-		.cloud .chip[aria-pressed='true'] { outline: 2px solid var(--tag-color, currentColor); outline-offset: 1px; }
+		.cloud .chip { cursor: pointer; border: 1px solid color-mix(in srgb, var(--tag-color, var(--iam-outline)) 60%, var(--iam-on-surface)); color: color-mix(in srgb, var(--tag-color, var(--iam-on-surface)) 40%, var(--iam-on-surface)); background: color-mix(in srgb, var(--tag-color, transparent) 13%, transparent); }
+		.cloud .chip[aria-pressed='true'] { outline: 2px solid color-mix(in srgb, var(--tag-color, currentColor) 60%, var(--iam-on-surface)); outline-offset: 1px; }
 		form { display: grid; gap: var(--iam-space-3); }
 		.color-row { display: flex; align-items: center; gap: var(--iam-space-2); }
 		.color-row input { flex: 1; min-width: 0; }
