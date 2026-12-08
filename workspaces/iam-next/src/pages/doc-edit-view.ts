@@ -65,6 +65,12 @@ export class DocEditView extends UIElement {
 			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
 			.head a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); color: inherit; border-radius: 50%; }
 			.head a.icon svg { width: 1.25rem; height: 1.25rem; }
+			.head button.save { position: relative; }
+			.head button.save[data-dot='memory']::after, .head button.save[data-dot='device']::after { content: ''; position: absolute; top: 0.45rem; right: 0.45rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--iam-surface); }
+			.head button.save[data-dot='memory']::after { background: var(--iam-error); }
+			.head button.save[data-dot='device']::after { background: var(--iam-primary); }
+			.head button.save[data-dot='syncing']::after { content: ''; position: absolute; top: 0.3rem; right: 0.3rem; width: 0.8rem; height: 0.8rem; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--iam-divider); border-top-color: var(--iam-primary); animation: iam-save-spin 1.8s linear infinite; }
+			@keyframes iam-save-spin { to { transform: rotate(360deg); } }
 			.note-bar iam-input { display: block; }
 			/* undo/redo stay pinned at the left; only the formatting tools scroll */
 			.toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
@@ -283,6 +289,17 @@ export class DocEditView extends UIElement {
 		if (edit.isNew) (this.closest('std-router') as StdRouter | null)?.router.navigate(`/edit?id=${id}&f=md`, { replace: true });
 	}
 
+	/** Save button with a status dot: red = only in memory, blue = on this device but not on GitHub, spinner = sending to GitHub. */
+	#saveButton(edit: DocEdit) {
+		const store = this.#caches?.store;
+		const syncing = edit.saving.get() || !!store?.isSyncing.get();
+		const memory = edit.pending.get() || !!store?.isStoreDirty.get() || (edit.isNew && edit.unsaved.get());
+		const device = !!store?.isDbDirty.get();
+		const dot = syncing ? 'syncing' : memory ? 'memory' : device ? 'device' : 'saved';
+		const info = { syncing: 'Saving to GitHub...', memory: 'Changes not saved yet (auto-saves to this device in a few seconds)', device: 'Saved on this device, not yet on GitHub (auto-sync every few minutes, or press Save)', saved: 'Save' }[dot];
+		return t`<button type="button" class="icon save" data-dot=${dot} aria-label=${info} title=${info} ?disabled=${edit.saving.get()} @click=${() => void this.#save(edit)}>${unsafeHtml(svgIcon('save'))}</button>`;
+	}
+
 	protected override template() {
 		return () => {
 			const load = this.#load;
@@ -295,7 +312,7 @@ export class DocEditView extends UIElement {
 			return t`
 				<div class="head">
 					<button type="button" class="icon" aria-label="Change note" title="Change note" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.set(!this.#noteOpen.get())}>${unsafeHtml(svgIcon('note'))}</button>
-					<button type="button" class="icon" aria-label=${edit.saving.get() ? 'Saving...' : 'Save'} title="Save" ?disabled=${edit.saving.get()} @click=${() => void this.#save(edit)}>${unsafeHtml(svgIcon('save'))}</button>
+					${this.#saveButton(edit)}
 					${doc ? t`<a class="icon" href=${doc} aria-label="View" title="View">${unsafeHtml(svgIcon('eye'))}</a>` : null}
 				</div>
 				${this.#noteOpen.get() ? t`<form class="note-bar" @submit=${(e: Event) => { e.preventDefault(); void this.#save(edit); }}>

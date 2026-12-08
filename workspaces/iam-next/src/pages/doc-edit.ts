@@ -75,6 +75,8 @@ export function createDocEdit({ store, storeCache, id, stashDelay = 1000 }: DocE
 		isNew,
 		/** Differs from what is on GitHub (new docs: from the starting text). */
 		unsaved: computed(() => text.get() !== saved.get()),
+		/** Typed but not yet in the store (the pause before `stash` has not run out). */
+		pending: computed(() => text.get() !== stashed.get()),
 		/**
 		 * What a leave prompt should guard: a draft that was typed in (nothing is kept for it). An existing doc is
 		 * stashed when the page goes away, so it only asks when that failed before (`error` is set).
