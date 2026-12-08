@@ -51,3 +51,15 @@ Raw has no limit to count, the index files turn the common reads into raw reads,
 - **Commit history** has no quota-free source. A generated history file would be needed.
 - A message in the UI when a limit is hit (the app logs it and falls back silently). Possible: show "GitHub request limit reached, try again at HH:MM" from `x-ratelimit-reset`.
 - Raw behaviour under load is untested; jsDelivr (`cdn.jsdelivr.net/gh/<user>/<repo>@<branch>/<file>`) or GitHub Pages could serve the same files as a fallback if raw ever throttles (they cache for a while, so they suit old shards better than the newest one).
+
+## Building the index (Action)
+
+`scripts/build-index.ts` writes `index.json` and `index-<n>.json` from the issues (closed issues kept, marked deleted).
+It only rewrites files whose content changed, so a run with no changes makes no commit.
+
+    GITHUB_TOKEN=... node scripts/build-index.ts metasong/iam-data ./out
+
+Not added to `iam-data` yet. The ready workflow is `doc/iam-data-build-index.yml` (copy it to `iam-data/.github/workflows/`).
+It needs the script on the default branch of `metaseed/iam`, so push iam-next first. Triggers: issue and label events,
+`workflow_dispatch` and a nightly run as a drift guard.
+

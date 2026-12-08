@@ -1,0 +1,51 @@
+# Copy to metasong/iam-data/.github/workflows/build-index.yml
+# Rebuilds index.json + index-<n>.json from the issues so signed-out readers need no API quota.
+# Needs workspaces/iam-next/scripts/build-index.ts (and the src files it imports) on the default branch of metaseed/iam.
+name: build-index
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted, labeled, unlabeled]
+  label:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *' # nightly drift guard
+
+# one run at a time; a newer event just waits for the running one, then rebuilds from the then-current issues
+concurrency:
+  group: build-index
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # the data
+      - uses: actions/checkout@v4 # the script
+        with:
+          repository: metaseed/iam
+          ref: std-ui # the branch iam-next lives on; change it to the default branch once it is merged
+          path: .tools
+          sparse-checkout: workspaces/iam-next
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the index files
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .tools/workspaces/iam-next/scripts/build-index.ts "$GITHUB_REPOSITORY" .
+      - name: Commit what changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.json 'index-*.json'
+          git diff --cached --quiet && exit 0
+          git commit -m 'chore: rebuild index'
+          # the app may have committed a document meanwhile
+          git pull --rebase --autostash
+          git push
