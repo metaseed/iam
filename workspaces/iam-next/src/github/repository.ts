@@ -4,7 +4,7 @@ import { base64ToText, textToBase64 } from '../lib/base64.ts';
 import { createHttp, HttpError, type Http, type Interceptor, type RequestOptions } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
 import { authorization, credentials } from './auth.ts';
-import { IssuesApi } from './issues.ts';
+import { IssuesApi, type Issue } from './issues.ts';
 import { LabelsApi } from './labels.ts';
 import { Media } from './media.ts';
 import type { Commit, Content, FileResult, ListCommitsOptions, SearchResult } from './model.ts';
@@ -171,6 +171,18 @@ export class Repository {
 			...o,
 			headers: { Accept: Media.textMatch },
 			params: { q: `${query} state:open repo:${this.fullName}` },
+		});
+	}
+
+	/**
+	 * Open issues that carry a label, through the search API. It has its own quota (10 requests per minute without a
+	 * token, 30 with one), so it does not use the 60 calls per hour of the plain list. At most 1000 results exist.
+	 */
+	searchIssuesByLabel(label: string, page = 1, o: Opts = {}): Promise<SearchResult<Issue>> {
+		const quoted = `"${label.replace(/["\\]/g, '\\$&')}"`;
+		return this.http.get('/search/issues', {
+			...o,
+			params: { q: `repo:${this.fullName} state:open is:issue label:${quoted}`, per_page: 100, page, sort: 'updated' },
 		});
 	}
 

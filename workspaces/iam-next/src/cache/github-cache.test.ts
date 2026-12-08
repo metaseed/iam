@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signIn, signOut } from '../github/auth.ts';
 import { HttpError } from '../lib/http.ts';
-import type { Issue } from '../github/issues.ts';
+import type { Issue, Label } from '../github/issues.ts';
 import type { Repository } from '../github/repository.ts';
 import { deserializeMeta, getFirstPicture, getSummary, getTitle, issueToDocMeta, metaFromContent, parseDocumentName, sanitizeTitle } from './doc-meta.ts';
 import { GithubCache, pagesFor } from './github-cache.ts';
+import { buildIndex, shardFileName } from './index-file.ts';
+import type { DocMeta } from './model.ts';
 
 const err = (status: number) => new HttpError(status, 'x', 'u', undefined, new Headers());
 
@@ -144,7 +146,203 @@ describe('GithubCache', () => {
 			});
 			issueApi.get.mockRejectedValue(err(403));
 			expect(await cache.readContent(7, 'md')).toMatchObject({ content: '# bare', format: '' });
-			expect(repo.getContentsRaw.mock.calls.map((c) => c[0])).toEqual(['documents/7.md', 'documents/7.md', 'documents/7']); // read, meta fallback read, bare name
+			expect(repo.getContentsRaw.mock.calls.map((c) => c[0])).toEqual(['documents/7.md', 'index.json', 'documents/7.md', 'documents/7']); // read, index (404), meta fallback read, bare name
+		});
+
+		describe('sharded index', () => {
+			const doc = (id: number, extra: Partial<DocMeta> = {}): DocMeta => ({ id, title: `T${id}`, summary: '', imageData: '', format: 'md', isDeleted: false, createDate: new Date('2020-01-01'), updateDate: new Date('2021-01-01'), ...extra });
+			/** Makes the fake raw endpoint serve an index built from `docs` (shards of 100), everything else 404. */
+			const serve = (repo: { getContentsRaw: ReturnType<typeof vi.fn> }, docs: DocMeta[], labels: Label[] = [{ name: 'x', color: '00ff00' }]) => {
+				const { manifest, shards } = buildIndex(docs, labels);
+				const files = new Map<string, string>([['index.json', JSON.stringify(manifest)], ...[...shards].map(([n, s]) => [shardFileName(n), JSON.stringify(s)] as [string, string])]);
+				repo.getContentsRaw.mockImplementation(async (path: string) => {
+					const text = files.get(path);
+					if (text === undefined) throw err(404);
+					return raw(text);
+				});
+				return files;
+			};
+			const paths = (repo: { getContentsRaw: ReturnType<typeof vi.fn> }) => repo.getContentsRaw.mock.calls.map((c) => c[0] as string);
+
+			it('lists the newest shard signed out with no API call, and feeds labels and the id range', async () => {
+				const { repo, issueApi } = make(true);
+				const onLabels = vi.fn();
+				const onIdRange = vi.fn();
+				const cache = new GithubCache(repo as unknown as Repository, { contentUrl: () => 'u', useRaw: () => true, onLabels, onIdRange });
+				serve(repo, [doc(3), doc(5), doc(4)]);
+				expect((await cache.readBulkMeta(undefined, true)).map((m) => m.id)).toEqual([5, 4, 3]);
+				expect(issueApi.list).not.toHaveBeenCalled();
+				expect(onLabels).toHaveBeenCalledWith([{ name: 'x', color: '00ff00' }]);
+				expect(onIdRange).toHaveBeenCalledWith({ high: 5, low: 0 }); // the shard covers ids 1-100, so the list is at its end
+				expect(paths(repo)).toEqual(['index.json', 'index-0.json']);
+			});
+
+			it('a fresh page is topped up from older shards until it has a page of docs; older pages follow the range', async () => {
+				const { repo } = make(true);
+				const onIdRange = vi.fn();
+				const cache = new GithubCache(repo as unknown as Repository, { contentUrl: () => 'u', useRaw: () => true, onIdRange });
+				const many = Array.from({ length: 60 }, (_, i) => doc(i + 1)); // shard 0 (60 docs)
+				serve(repo, [...many, doc(120), doc(130)]); // shard 1 has only two docs
+				const first = await cache.readBulkMeta(undefined, true);
+				expect(first.length).toBe(62); // shard 1 (2 docs) plus shard 0, to reach a page of 50
+				expect(onIdRange).toHaveBeenLastCalledWith({ high: 130, low: 0 });
+				onIdRange.mockClear();
+				serve(repo, [...many.slice(0, 2), ...Array.from({ length: 60 }, (_, i) => doc(i + 101))]); // shard 1 is full: one shard is a page
+				const cache2 = new GithubCache(repo as unknown as Repository, { contentUrl: () => 'u', useRaw: () => true, onIdRange });
+				expect((await cache2.readBulkMeta(undefined, true)).length).toBe(60);
+				expect(onIdRange).toHaveBeenLastCalledWith({ high: 160, low: 100 });
+				expect((await cache2.readBulkMeta(101, true)).map((m) => m.id)).toEqual([2, 1]); // below 101 is shard 0
+				expect(onIdRange).toHaveBeenLastCalledWith({ high: 2, low: 0 });
+				expect(await cache2.readBulkMeta(1, true)).toEqual([]); // nothing below the first doc
+			});
+
+			it('readMeta reads only the shard of the doc', async () => {
+				const { repo, issueApi, cache } = make(true);
+				serve(repo, [doc(7), doc(150, { title: 'far' })]);
+				expect(await cache.readMeta(150)).toMatchObject({ id: 150, title: 'far', updateDate: new Date('2021-01-01') });
+				expect(issueApi.get).not.toHaveBeenCalled();
+				expect(paths(repo)).toEqual(['index.json', 'index-1.json']);
+			});
+
+			it('keeps files for the refresh time', async () => {
+				const { repo, cache } = make(true);
+				serve(repo, [doc(1)]);
+				await cache.readBulkMeta(undefined, true);
+				await cache.readMeta(1);
+				expect(paths(repo)).toEqual(['index.json', 'index-0.json']);
+			});
+
+			it('falls back to the API signed out when the repo has no index', async () => {
+				const { repo, issueApi, cache } = make(true);
+				repo.getContentsRaw.mockRejectedValue(err(404));
+				issueApi.list.mockResolvedValue([issue(9)]);
+				expect((await cache.readBulkMeta(undefined, true)).map((m) => m.id)).toEqual([9]);
+			});
+
+			it('falls back to the API when a shard is missing', async () => {
+				const { repo, issueApi, cache } = make(true);
+				const files = serve(repo, [doc(1), doc(150)]);
+				files.delete('index-1.json');
+				issueApi.list.mockResolvedValue([issue(9)]);
+				expect((await cache.readBulkMeta(undefined, true)).map((m) => m.id)).toEqual([9]);
+			});
+
+			it('signed in, the API is used first; the index only when the quota is gone', async () => {
+				const { repo, issueApi, cache } = make(false);
+				serve(repo, [doc(1), doc(2)]);
+				issueApi.list.mockResolvedValueOnce([issue(8)]);
+				expect((await cache.readBulkMeta(undefined, true)).map((m) => m.id)).toEqual([8]);
+				issueApi.list.mockRejectedValueOnce(err(403));
+				expect((await cache.readBulkMeta(undefined, true)).map((m) => m.id)).toEqual([2, 1]);
+			});
+
+			it('lists labels from the manifest alone, and the docs of a tag from all shards, with no API call', async () => {
+				const { repo, issueApi } = make(true);
+				const labelList = vi.fn();
+				(repo as unknown as { label: unknown }).label = { list: labelList };
+				serve(repo, [doc(1, { tag: ['b'] }), doc(2, { tag: ['a'] }), doc(3, { tag: ['a'], isDeleted: true }), doc(150, { tag: ['a'] })], [{ name: 'a', color: '111111' }, { name: 'b' }]);
+				const onLabels = vi.fn();
+				const cache = new GithubCache(repo as unknown as Repository, { contentUrl: () => 'u', useRaw: () => true, onLabels });
+				expect((await cache.listLabels()).map((l) => l.name)).toEqual(['a', 'b']);
+				expect(paths(repo)).toEqual(['index.json']); // no shard needed for labels
+				expect((await cache.docsWithTag('a')).map((m) => m.id)).toEqual([150, 2]); // 3 is deleted, 1 has another tag
+				expect(paths(repo).sort()).toEqual(['index-0.json', 'index-1.json', 'index.json']);
+				expect(labelList).not.toHaveBeenCalled();
+				expect(issueApi.list).not.toHaveBeenCalled();
+			});
+
+			it('tag reads fall back to the index when the quota is gone, and the quota error stays without an index', async () => {
+				const { repo, issueApi } = make(false);
+				const cache = new GithubCache(repo as unknown as Repository, { contentUrl: () => 'u', useRaw: () => false });
+				(repo as unknown as { label: unknown }).label = { list: vi.fn().mockRejectedValue(err(403)) };
+				issueApi.list.mockRejectedValue(err(403));
+				serve(repo, [doc(1, { tag: ['a'] })], [{ name: 'a' }]);
+				expect((await cache.listLabels()).map((l) => l.name)).toEqual(['a']);
+				expect((await cache.docsWithTag('a')).map((m) => m.id)).toEqual([1]);
+				const bare = make(false);
+				bare.repo.getContentsRaw.mockRejectedValue(err(404));
+				bare.issueApi.list.mockRejectedValue(err(403));
+				await expect(bare.cache.docsWithTag('a')).rejects.toMatchObject({ status: 403 });
+			});
+
+			describe('tag lookup without an index', () => {
+				const withSearch = (repo: object, impl: ReturnType<typeof vi.fn>) => ((repo as { searchIssuesByLabel: unknown }).searchIssuesByLabel = impl);
+
+				it('signed out uses the label search (its own quota) and not the issue list', async () => {
+					const { repo, issueApi, cache } = make(true);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					const search = vi.fn().mockResolvedValue({ total_count: 2, incomplete_results: false, items: [issue(9), issue(4)] });
+					withSearch(repo, search);
+					expect((await cache.docsWithTag('markdown')).map((m) => m.id)).toEqual([9, 4]);
+					expect(search).toHaveBeenCalledWith('markdown', 1);
+					expect(issueApi.list).not.toHaveBeenCalled();
+				});
+
+				it('pages through the search results', async () => {
+					const { repo, cache } = make(true);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => issue(from - i));
+					const search = vi.fn().mockResolvedValueOnce({ total_count: 130, incomplete_results: false, items: page(130, 100) }).mockResolvedValueOnce({ total_count: 130, incomplete_results: false, items: page(30, 30) });
+					withSearch(repo, search);
+					expect((await cache.docsWithTag('big')).length).toBe(130);
+					expect(search.mock.calls.map((c) => c[1])).toEqual([1, 2]);
+				});
+
+				it('signed out falls back to the issue list when the search fails', async () => {
+					const { repo, issueApi, cache } = make(true);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					withSearch(repo, vi.fn().mockRejectedValue(err(403)));
+					issueApi.list.mockResolvedValue([issue(7)]);
+					expect((await cache.docsWithTag('x')).map((m) => m.id)).toEqual([7]);
+				});
+
+				it('remembers an answer for a short time, not a failure', async () => {
+					const { repo, cache } = make(true);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					const search = vi.fn().mockResolvedValue({ total_count: 1, incomplete_results: false, items: [issue(1)] });
+					withSearch(repo, search);
+					await cache.docsWithTag('a');
+					await cache.docsWithTag('a');
+					expect(search).toHaveBeenCalledTimes(1);
+					await cache.docsWithTag('b');
+					expect(search).toHaveBeenCalledTimes(2);
+				});
+
+				it('skips the search until its reset after a 403', async () => {
+					const { repo, issueApi, cache } = make(true);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					const search = vi.fn().mockRejectedValue(err(403));
+					withSearch(repo, search);
+					issueApi.list.mockResolvedValue([issue(7)]);
+					await cache.docsWithTag('a');
+					await cache.docsWithTag('b');
+					expect(search).toHaveBeenCalledTimes(1); // the second lookup went straight to the list
+					expect(issueApi.list).toHaveBeenCalledTimes(2);
+				});
+
+				it('signed in with the core quota gone, no index: the label search answers', async () => {
+					const { repo, issueApi, cache } = make(false);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					issueApi.list.mockRejectedValue(err(403));
+					withSearch(repo, vi.fn().mockResolvedValue({ total_count: 1, incomplete_results: false, items: [issue(5)] }));
+					expect((await cache.docsWithTag('x')).map((m) => m.id)).toEqual([5]);
+				});
+
+				it('when nothing works the quota error of the issue list is thrown', async () => {
+					const { repo, issueApi, cache } = make(false);
+					repo.getContentsRaw.mockRejectedValue(err(404));
+					issueApi.list.mockRejectedValue(err(403));
+					withSearch(repo, vi.fn().mockRejectedValue(err(403)));
+					await expect(cache.docsWithTag('x')).rejects.toMatchObject({ status: 403 });
+				});
+			});
+
+			it('ignores an unusable manifest', async () => {
+				const { repo, issueApi, cache } = make(true);
+				repo.getContentsRaw.mockResolvedValue(raw('<html>not json'));
+				issueApi.list.mockResolvedValue([issue(9)]);
+				expect((await cache.readBulkMeta(undefined, true)).map((m) => m.id)).toEqual([9]);
+			});
 		});
 
 		it('readMeta builds a meta from the file when the quota is used up', async () => {

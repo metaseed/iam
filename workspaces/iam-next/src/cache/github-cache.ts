@@ -10,6 +10,7 @@ import type { Repository } from '../github/repository.ts';
 import { uploadPath } from '../lib/upload.ts';
 import { splitHeadMeta } from '../markdown/render.ts';
 import { issueToDocMeta, metaFromContent, getTitle, parseDocumentName, sanitizeTitle } from './doc-meta.ts';
+import { IndexReader } from './index-reader.ts';
 import type { Doc, DocContent, DocMeta, NextCache } from './model.ts';
 
 export const DOCUMENTS_FOLDER_NAME = 'documents';
@@ -44,6 +45,17 @@ const commitMessage = (title: string, version?: string, change?: string): string
 
 const is404 = (e: unknown): boolean => e instanceof HttpError && e.status === 404;
 /** GitHub answers 403 (or 429) when the API quota is used up; anonymous callers get 60 calls per hour. */
+const TAG_CACHE_MS = 30_000;
+
+/** How long GitHub asks us to wait: `retry-after` (seconds), else `x-ratelimit-reset` (epoch seconds), else a minute. */
+function retryAfterMs(e: HttpError, now = Date.now()): number {
+	const after = Number(e.headers.get('retry-after'));
+	if (after > 0) return after * 1000;
+	const reset = Number(e.headers.get('x-ratelimit-reset'));
+	if (reset > 0) return Math.max(1000, reset * 1000 - now);
+	return 60_000;
+}
+
 const isRateLimited = (e: unknown): boolean => e instanceof HttpError && (e.status === 403 || e.status === 429);
 
 /** Which GitHub pages (1 based) hold the ids around `id`; mirrors the old page heuristics. */
@@ -121,6 +133,46 @@ export class GithubCache implements NextCache {
 	 * reads from the first page. The old version emitted page by page; callers only need the union.
 	 */
 	async readBulkMeta(key: number | undefined, isBelowKey: boolean): Promise<DocMeta[]> {
+		// Signed out: the index file lists every doc with no API call. Without one, the API is tried (anonymous quota).
+		const fromIndex = async (): Promise<DocMeta[] | undefined> => {
+			const page = await this.#index.page(key, isBelowKey);
+			if (!page) return undefined;
+			const labels = await this.#index.labels();
+			if (labels) this.options.onLabels?.(labels);
+			if (page.metas.length > 0) this.options.onIdRange?.(page.range);
+			return page.metas;
+		};
+		if (this.#usesRaw()) {
+			const metas = await fromIndex();
+			if (metas) return metas;
+		}
+		try {
+			return await this.#readBulkMetaApi(key, isBelowKey);
+		} catch (e) {
+			if (!isRateLimited(e)) throw e;
+			const metas = await fromIndex(); // signed in but out of quota
+			if (!metas) throw e;
+			log.warn('API quota used up, listing docs from the index file');
+			return metas;
+		}
+	}
+
+	#usesRaw(): boolean {
+		return (this.options.useRaw ?? (() => !credentials.peek()))();
+	}
+
+	/** The sharded index files through the raw endpoint, kept for the first-page refresh time. */
+	#indexReader?: IndexReader;
+	get #index(): IndexReader {
+		return (this.#indexReader ??= new IndexReader({
+			read: async (path) => (await (await this.#repo()).getContentsRaw(path)).content,
+			now: () => this.#now(),
+			ttl: FIRST_PAGE_REFRESH_MS,
+			pageSize: GITHUB_PAGE_SIZE,
+		}));
+	}
+
+	async #readBulkMetaApi(key: number | undefined, isBelowKey: boolean): Promise<DocMeta[]> {
 		const repo = await this.#repo();
 		const fresh = key === undefined || key === Number.MAX_VALUE;
 		if (fresh || (this.#highestId !== undefined && this.#now() - this.#highestIdAt > FIRST_PAGE_REFRESH_MS)) this.#highestId = undefined;
@@ -173,10 +225,18 @@ export class GithubCache implements NextCache {
 	 */
 	async readMeta(id: number): Promise<DocMeta> {
 		const repo = await this.#repo();
+		// The index file has the real dates and labels and costs no API call: first choice signed out, fallback when limited.
+		const fromIndex = () => this.#index.find(id);
+		if (this.#usesRaw()) {
+			const found = await fromIndex();
+			if (found) return found;
+		}
 		try {
 			return this.#toMeta(await repo.issue.get(id));
 		} catch (e) {
 			if (!isRateLimited(e)) throw e;
+			const found = await fromIndex();
+			if (found) return found;
 			log.warn(`API quota used up, building the meta of ${id} from its file`);
 			try {
 				const { content } = await repo.getContentsRaw(`${DOCUMENTS_FOLDER_NAME}/${id}.md`);
@@ -292,9 +352,23 @@ export class GithubCache implements NextCache {
 
 	/** All labels of the repository (the tags), also handed to `onLabels` so the tag store learns them. */
 	async listLabels(): Promise<Label[]> {
-		const labels = await (await this.#repo()).label.list();
-		this.options.onLabels?.(labels);
-		return labels;
+		if (this.#usesRaw()) {
+			const labels = await this.#index.labels(); // signed out: the manifest carries the labels, no API call
+			if (labels) {
+				this.options.onLabels?.(labels);
+				return labels;
+			}
+		}
+		try {
+			const labels = await (await this.#repo()).label.list();
+			this.options.onLabels?.(labels);
+			return labels;
+		} catch (e) {
+			const labels = isRateLimited(e) ? await this.#index.labels() : undefined;
+			if (!labels) throw e;
+			this.options.onLabels?.(labels);
+			return labels;
+		}
 	}
 
 	async createLabel(data: LabelData): Promise<Label> {
@@ -316,13 +390,72 @@ export class GithubCache implements NextCache {
 	}
 
 	/** The open docs that carry the tag (all pages), newest first. */
-	async docsWithTag(name: string): Promise<DocMeta[]> {
+	docsWithTag(name: string): Promise<DocMeta[]> {
+		// Hopping between tags (or the cloud and the search page asking the same) must not repeat the calls.
+		const hit = this.#tagCache.get(name);
+		if (hit && this.#now() - hit.at < TAG_CACHE_MS) return hit.result;
+		const result = this.#docsWithTag(name);
+		this.#tagCache.set(name, { at: this.#now(), result });
+		result.catch(() => this.#tagCache.delete(name)); // a failure is not worth remembering
+		return result;
+	}
+
+	#tagCache = new Map<string, { at: number; result: Promise<DocMeta[]> }>();
+	/** The search API refuses calls until this time (ms) after a 403/429; its reset header says when. */
+	#searchBlockedUntil = 0;
+
+	async #docsWithTag(name: string): Promise<DocMeta[]> {
+		// The index lists the tags of every doc (all shards are read, once per refresh time), so signed out (or out of
+		// quota) this needs no API call.
+		const fromIndex = async () => (await this.#index.all())?.filter((m) => !m.isDeleted && m.tag?.includes(name));
 		const repo = await this.#repo();
-		const metas: DocMeta[] = [];
-		for (let page = 1; ; page++) {
-			const issues = await repo.issue.list({ state: 'open', labels: name, per_page: 100, page, sort: 'updated' });
-			metas.push(...issues.map((i) => this.#toMeta(i)));
-			if (issues.length < 100) return metas;
+		// The search API has its own quota (10 requests per minute signed out), so it spares the 60 calls per hour of the
+		// plain list. Up to 1000 results; a failure (e.g. the minute is used up) is not final, the caller tries the next way.
+		const fromSearch = async (): Promise<DocMeta[]> => {
+			if (this.#now() < this.#searchBlockedUntil) throw new Error('search quota used up, waiting for its reset');
+			const metas: DocMeta[] = [];
+			try {
+				for (let page = 1; page <= 10; page++) {
+					const { items, total_count } = await repo.searchIssuesByLabel(name, page);
+					metas.push(...items.map((i) => this.#toMeta(i)));
+					if (items.length < 100 || metas.length >= total_count) break;
+				}
+			} catch (e) {
+				if (isRateLimited(e)) this.#searchBlockedUntil = this.#now() + retryAfterMs(e as HttpError, this.#now());
+				throw e;
+			}
+			return metas;
+		};
+		const fromList = async (): Promise<DocMeta[]> => {
+			const metas: DocMeta[] = [];
+			for (let page = 1; ; page++) {
+				const issues = await repo.issue.list({ state: 'open', labels: name, per_page: 100, page, sort: 'updated' });
+				metas.push(...issues.map((i) => this.#toMeta(i)));
+				if (issues.length < 100) return metas;
+			}
+		};
+
+		if (this.#usesRaw()) {
+			const found = await fromIndex();
+			if (found) return found;
+			try {
+				return await fromSearch(); // no index: spend the search quota, not the 60 per hour
+			} catch (e) {
+				log.warn('label search failed, trying the issue list', e);
+			}
+			return fromList();
+		}
+		try {
+			return await fromList();
+		} catch (e) {
+			if (!isRateLimited(e)) throw e;
+			const found = await fromIndex();
+			if (found) return found;
+			try {
+				return await fromSearch(); // the core quota is gone, the search one is separate
+			} catch {
+				throw e; // the original error is the useful one
+			}
 		}
 	}
 
