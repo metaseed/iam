@@ -33,17 +33,22 @@ describe('collectHeadings', () => {
 });
 
 describe('decorate: toc', () => {
-	it('is rendered right after the title for docs with enable: [toc], without touching the rest', () => {
+	it('is rendered right after the title, without touching the rest', () => {
 		const { el, ctx } = doc('# T', '## A\n\n## B');
 		const h2 = el.querySelector('h2');
 		decorate(el, ctx, createDecorators());
 		expect(widgets(el)).toEqual(['h1', 'iam-toc', 'h2', 'h2']);
 		expect(el.querySelector('h2')).toBe(h2); // nothing was re-rendered
-		expect(tocItems(el)).toEqual(['a', 'b']);
+		expect(tocItems(el)).toEqual(['t', 'a', 'b']); // the h1 is the panel's title
 	});
-	it('is not added without enable: [toc] (the old app has no toc by default)', () => {
+	it('is on by default, no `enable: [toc]` needed (as the old app)', () => {
 		const { el, ctx } = doc('# T', '## A\n\n## B', 'author: a');
 		decorate(el, ctx, createDecorators());
+		expect(el.querySelector('iam-toc')).not.toBeNull();
+	});
+	it('is turned off by a no-toc class on the h1', () => {
+		const el = article('<h1 class="no-toc">T</h1><h2>A</h2>');
+		decorate(el, { meta: {} } as DecorateContext, createDecorators());
 		expect(el.querySelector('iam-toc')).toBeNull();
 	});
 	it('skips docs without sub headings', () => {
@@ -51,10 +56,10 @@ describe('decorate: toc', () => {
 		decorate(el, ctx, createDecorators());
 		expect(el.querySelector('iam-toc')).toBeNull();
 	});
-	it('works without a title: widgets go to the top', () => {
+	it('needs an h1, as the old app: without a title there is no toc', () => {
 		const { el, ctx } = doc('', '## A\n\n## B');
 		decorate(el, ctx, createDecorators());
-		expect(widgets(el)[0]).toBe('iam-toc');
+		expect(el.querySelector('iam-toc')).toBeNull();
 	});
 	it('leaves the article exactly as it was after cleanup (no wrapper, no marker left)', () => {
 		const { el, ctx } = doc('# T', '## A\n\n## B', 'enable: [toc]\ntag: [x]');
@@ -70,7 +75,7 @@ describe('decorate: toc', () => {
 		decorate(first.el, first.ctx, decorators)();
 		const second = doc('# U', '## X\n\n## Y');
 		decorate(second.el, second.ctx, decorators);
-		expect(tocItems(second.el)).toEqual(['x', 'y']);
+		expect(tocItems(second.el)).toEqual(['u', 'x', 'y']);
 	});
 });
 

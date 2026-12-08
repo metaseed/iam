@@ -59,11 +59,15 @@ export function collectHeadings(article: ParentNode): TocItem[] {
 	});
 }
 
-/** The table of contents, only for docs that ask for it with `enable: [toc]` in the head meta (as in the old app). */
-export const tocDecorator: Decorator = (article, { meta }, before) => {
-	if (!meta.enable?.includes('toc')) return;
-	const items = collectHeadings(article).filter((i) => i.level > 1);
-	if (!items.length) return;
+/**
+ * The table of contents, for every doc that has an `<h1>` and sub headings (as in the old app's `prepareTitleAndToc`);
+ * a `no-toc` class on the h1 turns it off. The widget gets all the headings, the h1 included (the panel's title).
+ */
+export const tocDecorator: Decorator = (article, _doc, before) => {
+	const h1 = article.querySelector('h1');
+	if (!h1 || NO_TOC.test(h1.className)) return;
+	const items = collectHeadings(article);
+	if (!items.some((i) => i.level > 1)) return;
 	const toc = render(t`<iam-toc .items=${items} .root=${article}></iam-toc>`, article, { before });
 	return () => toc.dispose();
 };

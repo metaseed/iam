@@ -1,6 +1,6 @@
 // Doc view at `/doc?id=<n>&f=md`: reads through the caches (store -> IndexedDB -> GitHub), so a doc seen before shows
 // at once and is refreshed when GitHub has a newer version.
-import { computed, css, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
+import { computed, css, state, switchCase, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
 import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import { searchParam } from '@std-ui/router';
@@ -35,6 +35,23 @@ export class DocView extends UIElement {
 	#load?: Resource<true>;
 	#store = state<Awaited<ReturnType<typeof getCaches>>['store'] | undefined>(undefined);
 	#rendered?: ReturnType<typeof renderedDoc>;
+
+	/**
+	 * The one notice above the doc, the most important first (the doc itself is always shown, from the local copy).
+	 * A signal, so `switchCase` swaps the notice without re-running the whole template.
+	 */
+	readonly #notice = computed<'deleted' | 'syncing' | 'unsaved' | 'offline' | 'stale' | 'none'>(() => {
+		const store = this.#store.get();
+		const id = Number(this.docId);
+		const status = store?.statuses.getByKey(id);
+		if (store?.contents.getByKey(id)?.isDeleted) return 'deleted';
+		if (status?.isSyncing) return 'syncing';
+		if (status?.isDbDirty || status?.isStoreDirty) return 'unsaved';
+		if (!isOnline().get()) return 'offline';
+		if (this.#load?.error.get()) return 'stale';
+		return 'none';
+	});
+	readonly #staleReason = computed(() => describeError(this.#load?.error.get(), { signedIn: isSignedIn() }));
 
 	protected override connect(): void {
 		this.#load = resource(
@@ -89,24 +106,15 @@ export class DocView extends UIElement {
 			const value = this.#rendered?.get();
 			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
 			if (!value) return t`<span class="spinner" role="status" aria-label="Loading"></span>`;
-			const store = this.#store.get();
-			const id = Number(this.docId);
-			const status = store?.statuses.getByKey(id);
-			// One notice at most, the most important first. The doc itself is always shown (from the local copy).
-			let notice: ReturnType<typeof t> | undefined;
-			if (store?.contents.getByKey(id)?.isDeleted) {
-				notice = t`<p class="callout danger doc-notice">This doc was deleted.</p>`;
-			} else if (status?.isSyncing) {
-				notice = t`<p class="callout doc-notice" role="status">Saving to GitHub...</p>`;
-			} else if (status?.isDbDirty || status?.isStoreDirty) {
-				notice = t`<p class="callout warning doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</p>`;
-			} else if (!isOnline().get()) {
-				notice = t`<p class="callout doc-notice" role="status">Offline: showing the copy saved on this device.</p>`;
-			} else if (load.error.get()) {
-				notice = t`<p class="callout warning doc-notice" role="status">Could not check for a newer version: ${describeError(load.error.get(), { signedIn: isSignedIn() })} Showing the saved copy.</p>`;
-			}
 			return t`
-				${notice}
+				${switchCase(this.#notice, {
+					deleted: () => t`<p class="callout danger doc-notice">This doc was deleted.</p>`,
+					syncing: () => t`<p class="callout doc-notice" role="status">Saving to GitHub...</p>`,
+					unsaved: () => t`<p class="callout warning doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</p>`,
+					offline: () => t`<p class="callout doc-notice" role="status">Offline: showing the copy saved on this device.</p>`,
+					stale: () => t`<p class="callout warning doc-notice" role="status">Could not check for a newer version: ${this.#staleReason} Showing the saved copy.</p>`,
+					none: () => null,
+				})}
 				${isSignedIn() ? t`<div class="head"><a class="icon" href=${`/edit?id=${this.docId}&f=${this.format ?? 'md'}`} aria-label="Edit" title="Edit">${unsafeHtml(svgIcon('edit'))}</a></div>` : null}
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
