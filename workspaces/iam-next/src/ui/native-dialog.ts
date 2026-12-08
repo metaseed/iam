@@ -55,8 +55,8 @@ export interface Sheet {
 	close(): void;
 }
 
-/** A panel on a native <dialog>: `placement` `bottom` is the bottom sheet, `start` the side drawer. */
-export function panel(content: Node | string, label = '', placement: 'bottom' | 'start' = 'bottom'): Sheet {
+/** A panel on a native <dialog>: `placement` `bottom` is the bottom sheet, `start` the side drawer on the left, `end` on the right. */
+export function panel(content: Node | string, label = '', placement: 'bottom' | 'start' | 'end' = 'bottom'): Sheet {
 	const dialog = document.createElement('dialog');
 	dialog.className = `iam-dialog iam-ui iam-panel ${placement}`;
 	dialog.setAttribute('aria-label', label);

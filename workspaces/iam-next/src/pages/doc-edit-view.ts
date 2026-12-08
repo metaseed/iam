@@ -59,7 +59,7 @@ export class DocEditView extends UIElement {
 			/* when the top bar hides (--iam-bar-offset < 0) the page moves up under it and grows by the same amount */
 			:host { display: flex; flex-direction: column; margin-top: var(--iam-bar-offset, 0px); box-sizing: border-box; height: calc(100dvh - var(--iam-bar-height, 3.5rem) - var(--iam-bar-offset, 0px)); transition: var(--iam-bar-layout-transition, none); padding: 0.5rem; gap: 0.5rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of the theme button); only formatting stays in the panel */
-			.head { position: fixed; top: 0; right: calc(3 * var(--iam-touch) + 4 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
 			.head a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); color: inherit; border-radius: 50%; }
 			.head a.icon svg { width: 1.25rem; height: 1.25rem; }
 			.note-bar iam-input { display: block; }

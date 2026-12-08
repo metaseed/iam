@@ -143,8 +143,11 @@
 
 	/* side menu: a list of links */
 	nav.menu-nav { display: flex; flex-direction: column; }
-	nav.menu-nav a { display: block; padding: var(--iam-space-3) var(--iam-space-2); color: inherit; text-decoration: none; border-radius: var(--iam-radius-s); }
+	nav.menu-nav a { display: flex; align-items: center; gap: var(--iam-space-3); padding: var(--iam-space-3) var(--iam-space-2); color: inherit; text-decoration: none; border-radius: var(--iam-radius-s); }
 	nav.menu-nav a:hover { background: var(--iam-divider); }
+	nav.menu-nav .menu-icon { display: inline-flex; flex: none; }
+	nav.menu-nav .menu-icon svg { width: 1.25rem; height: 1.25rem; }
+	nav.menu-nav a[aria-current='page'] { color: var(--iam-primary); font-weight: 500; background: var(--iam-surface-2); }
 
 	/* tabs (<iam-tabs>) */
 	.iam-ui iam-tabs { display: flex; gap: var(--iam-space-1); border-bottom: 1px solid var(--iam-divider); overflow-x: auto; }
@@ -207,11 +210,14 @@
 	dialog.iam-panel.bottom { inset: auto 0 0 0; width: 100%; max-height: 80vh; }
 	dialog.iam-panel.bottom > div { border-radius: var(--iam-radius-m) var(--iam-radius-m) 0 0; }
 	dialog.iam-panel.start { inset: 0 auto 0 0; width: min(85vw, 20rem); height: 100%; max-height: none; }
-	dialog.iam-panel.start > div { height: 100%; box-sizing: border-box; }
+	dialog.iam-panel.end { inset: 0 0 0 auto; width: min(85vw, 20rem); height: 100%; max-height: none; }
+	dialog.iam-panel.start > div, dialog.iam-panel.end > div { height: 100%; box-sizing: border-box; }
 	dialog.iam-panel[open] { animation: iam-slide var(--iam-duration) ease-out; }
 	@keyframes iam-slide { from { transform: translateY(1.5rem); opacity: 0; } }
 	dialog.iam-panel.start[open] { animation-name: iam-slide-x; }
 	@keyframes iam-slide-x { from { transform: translateX(-1.5rem); opacity: 0; } }
+	dialog.iam-panel.end[open] { animation-name: iam-slide-x-end; }
+	@keyframes iam-slide-x-end { from { transform: translateX(1.5rem); opacity: 0; } }
 	@media (prefers-reduced-motion: reduce) { dialog.iam-panel[open] { animation: none; } }
 
 	/* snackbar stack: a manual popover pinned to the bottom centre */

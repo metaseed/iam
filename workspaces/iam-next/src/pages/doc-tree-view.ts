@@ -44,16 +44,18 @@ export class DocTreeView extends UIElement {
 		return t`<a href=${`/doc?id=${id}&f=${encodeURIComponent(format)}`}>${title}</a>`;
 	}
 
-	#node(tree: DocTree, id: number): ReturnType<typeof t> {
+	#node(tree: DocTree, id: number, path: ReadonlySet<number> = new Set()): ReturnType<typeof t> {
 		const meta = tree.meta(id);
-		const ids = tree.childIds(id);
+		// a doc listed under one of its own ancestors (or itself) would nest forever: leave that link out of the tree
+		const ids = tree.childIds(id).filter((c) => c !== id && !path.has(c));
+		const next = new Set(path).add(id);
 		const loaded = tree.childrenLoaded(id);
 		const link = this.#link(id, meta?.title ?? `#${id}`, meta?.format);
 		if (!ids.length) return t`<li role="none"><span role="treeitem" class="leaf">${link}</span></li>`;
 		return t`<li role="none">
 			<details @toggle=${(e: Event) => (e.target as HTMLDetailsElement).open && !loaded && void tree.expand(id)}>
 				<summary role="treeitem">${link}</summary>
-				<ul role="group">${loaded ? ids.map((c) => this.#node(tree, c)) : t`<li class="loading" role="none">Loading...</li>`}</ul>
+				<ul role="group">${loaded ? ids.map((c) => this.#node(tree, c, next)) : t`<li class="loading" role="none">Loading...</li>`}</ul>
 			</details>
 		</li>`;
 	}
@@ -70,7 +72,7 @@ export class DocTreeView extends UIElement {
 			}
 			return t`
 				<span class="root">${this.#link(tree.rootId, root.title, root.format)}</span>
-				<ul class="tree" role="tree" aria-label="Sub pages">${tree.childIds(tree.rootId).map((c) => this.#node(tree, c))}</ul>`;
+				<ul class="tree" role="tree" aria-label="Sub pages">${tree.childIds(tree.rootId).filter((c) => c !== tree.rootId).map((c) => this.#node(tree, c, new Set([tree.rootId])))}</ul>`;
 		};
 	}
 }

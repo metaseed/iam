@@ -11,7 +11,7 @@ import { panel } from './ui/native-dialog.ts';
 import type { NavItem } from './ui/bottom-nav.ts';
 import { setTheme, theme } from './ui/theme.ts';
 
-/** Main destinations: the side menu (Search and Me are also icons in the top bar). */
+/** Main destinations: the side menu (Search is also an icon in the top bar). */
 export const mainNav: readonly NavItem[] = [
 	{ href: '/home', label: 'Home', glyph: '⌂' },
 	{ href: '/explore', label: 'Explore', glyph: '◎' },
@@ -19,6 +19,8 @@ export const mainNav: readonly NavItem[] = [
 	{ href: '/me', label: 'Me', glyph: '☺' },
 ];
 const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/ui-lab', label: 'UI lab' }];
+
+const MENU_ICON: Record<string, string> = { '/home': 'home', '/explore': 'explore', '/search': 'search', '/me': 'user', '/message': 'message', '/ui-lab': 'flask' };
 
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -67,10 +69,17 @@ export class App extends UIElement {
 		const nav = document.createElement('nav');
 		nav.setAttribute('aria-label', 'Menu');
 		nav.className = 'menu-nav';
+		const path = location.pathname.slice(BASE.length);
 		for (const item of menuNav) {
 			const a = document.createElement('a');
 			a.href = item.href;
-			a.textContent = item.label;
+			if (path === item.href || path.startsWith(`${item.href}/`)) a.setAttribute('aria-current', 'page');
+			const icon = document.createElement('span');
+			icon.className = 'menu-icon';
+			icon.innerHTML = svgIcon(MENU_ICON[item.href] ?? '');
+			const label = document.createElement('span');
+			label.textContent = item.label;
+			a.append(icon, label);
 			nav.append(a);
 		}
 		const sheet = panel(nav, 'Menu', 'start');
@@ -88,7 +97,6 @@ export class App extends UIElement {
 				<button type="button" class="icon" id="menu" aria-label="Open menu" @click=${() => this.#openMenu()}>${unsafeHtml(svgIcon('menu'))}</button>
 				<a class="title" href="/home">IAM</a>
 				<a class="icon" href="/search" aria-label="Search">${unsafeHtml(svgIcon('search'))}</a>
-				<a class="icon" href="/me" aria-label="Me">${unsafeHtml(svgIcon('user'))}</a>
 				<button type="button" class="icon" id="theme" aria-label=${`Theme: ${choice}. Change theme`} @click=${() => setTheme(NEXT_THEME[choice])}>${unsafeHtml(svgIcon(THEME_ICON[choice]))}</button>
 			</header>
 

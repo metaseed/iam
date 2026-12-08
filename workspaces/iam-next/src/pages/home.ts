@@ -25,8 +25,9 @@ export class HomePage extends UIElement {
 		pageStyles,
 		css`
 			:host { max-width: 56rem; }
-			.home-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--iam-space-2); }
-			.home-actions { display: flex; flex-wrap: wrap; gap: var(--iam-space-2); }
+			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme) */
+			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 400px)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
 			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
 			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
@@ -60,7 +61,7 @@ export class HomePage extends UIElement {
 	#openTree(): void {
 		void import('./doc-tree-view.ts').then(() => {
 			const tree = document.createElement('iam-doc-tree');
-			const sheet = panel(tree, 'Doc tree', 'start');
+			const sheet = panel(tree, 'Doc tree', 'end');
 			this.#track(sheet);
 			tree.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
 		});
@@ -171,14 +172,12 @@ export class HomePage extends UIElement {
 			const docs = list.docs.get().filter((d) => !hidden.has(d.id));
 			const failed = list.error.get();
 			return t`
-				<div class="home-bar">
-					<h1>Home</h1>
-					<span class="home-actions">
-						<button type="button" @click=${() => this.#openTree()}>Tree</button>
-						<button type="button" @click=${() => this.#openTags()}>Tags</button>
-						<button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${list.loading.get() ? 'Refreshing...' : 'Refresh'}</button>
-					</span>
+				<div class="head">
+					<button type="button" class="icon" aria-label="Doc tree" title="Doc tree" @click=${() => this.#openTree()}>${unsafeHtml(svgIcon('tree'))}</button>
+					<button type="button" class="icon" aria-label="Tags" title="Tags" @click=${() => this.#openTags()}>${unsafeHtml(svgIcon('tag'))}</button>
+					<button type="button" class="icon" aria-label=${list.loading.get() ? 'Refreshing...' : 'Refresh'} title="Refresh" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${unsafeHtml(svgIcon('refresh'))}</button>
 				</div>
+				<h1>Home</h1>
 				${failed ? t`<p class="callout warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}
 				<div class="doc-cards">${docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}
