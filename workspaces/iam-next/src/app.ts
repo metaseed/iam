@@ -1,6 +1,5 @@
-// App shell: top bar (menu, title, theme), side menu, routed page, reading progress, bottom navigation.
+// App shell: top bar (menu, title, search, me, theme), side menu, routed page, reading progress.
 // UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>` for the menu), no Web Awesome here.
-import './ui/bottom-nav.ts';
 import './ui/reading-progress.ts';
 import { css, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
@@ -8,10 +7,10 @@ import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
 import { svgIcon } from './ui/icons.ts';
 import { panel } from './ui/native-dialog.ts';
-import type { BottomNav, NavItem } from './ui/bottom-nav.ts';
+import type { NavItem } from './ui/bottom-nav.ts';
 import { setTheme, theme } from './ui/theme.ts';
 
-/** Main destinations: bottom bar on every screen, and the menu. */
+/** Main destinations: the side menu (Search and Me are also icons in the top bar). */
 export const mainNav: readonly NavItem[] = [
 	{ href: '/home', label: 'Home', glyph: '⌂' },
 	{ href: '/explore', label: 'Explore', glyph: '◎' },
@@ -30,13 +29,16 @@ const THEME_ICON = { light: 'sun', dark: 'moon' } as const;
 export class App extends UIElement {
 	static override styles = css`
 		:host { display: block; min-height: 100vh; }
-		main { display: block; padding-bottom: 4.5rem; }
+		main { display: block; }
 		.top-bar {
 			position: sticky; top: 0; z-index: 8;
 			display: flex; align-items: center; gap: var(--iam-space-2);
 			padding: var(--iam-space-1) var(--iam-space-2);
 			background: var(--iam-surface-2); border-bottom: 1px solid var(--iam-divider);
 		}
+		.top-bar a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); border-radius: 50%; color: inherit; }
+		.top-bar a.icon:hover { background: var(--iam-divider); }
+		.top-bar a.icon svg { width: 1.25rem; height: 1.25rem; }
 		.top-bar .title { flex: 1; font-weight: 500; color: inherit; text-decoration: none; }
 	`;
 
@@ -54,7 +56,6 @@ export class App extends UIElement {
 	protected override firstUpdated(): void {
 		// The router element reads its routes when it connects, before a template binding could set them, so the router is built here and handed over.
 		(this.querySelector('std-router') as StdRouter).router = createRouter({ routes, base: BASE });
-		(this.querySelector('iam-bottom-nav') as BottomNav).items.set([...mainNav]);
 	}
 
 	/** The menu is a side panel built on each open; a click on a link closes it. */
@@ -82,13 +83,14 @@ export class App extends UIElement {
 			<header class="top-bar">
 				<button type="button" class="icon" id="menu" aria-label="Open menu" @click=${() => this.#openMenu()}>${unsafeHtml(svgIcon('menu'))}</button>
 				<a class="title" href="/home">IAM</a>
+				<a class="icon" href="/search" aria-label="Search">${unsafeHtml(svgIcon('search'))}</a>
+				<a class="icon" href="/me" aria-label="Me">${unsafeHtml(svgIcon('user'))}</a>
 				<button type="button" class="icon" id="theme" aria-label=${`Theme: ${choice}. Change theme`} @click=${() => setTheme(NEXT_THEME[choice])}>${unsafeHtml(svgIcon(THEME_ICON[choice]))}</button>
 			</header>
 
 			<std-router>
 				<main><std-outlet></std-outlet></main>
 				<iam-reading-progress></iam-reading-progress>
-				<iam-bottom-nav></iam-bottom-nav>
 			</std-router>`;
 	}
 }

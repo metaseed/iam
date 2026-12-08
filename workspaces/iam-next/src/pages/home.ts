@@ -39,6 +39,16 @@ export class HomePage extends UIElement {
 			.doc-delete { align-self: flex-end; opacity: 0; color: var(--iam-on-surface-muted); }
 			.doc-card:hover .doc-delete, .doc-card:focus-within .doc-delete { opacity: 1; }
 			@media (hover: none) { .doc-delete { opacity: 1; } }
+			/* New doc: a floating action button, in the DOM only when signed in (the only way to edit) */
+			.fab {
+				position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 10;
+				display: inline-flex; align-items: center; justify-content: center;
+				width: 3.5rem; height: 3.5rem; border-radius: 50%; text-decoration: none;
+				color: var(--iam-on-accent); background: var(--iam-accent); box-shadow: var(--iam-shadow-24);
+			}
+			.fab:hover { background: color-mix(in srgb, var(--iam-accent) 90%, var(--iam-on-accent)); }
+			.fab:focus-visible { outline: 2px solid var(--iam-focus); outline-offset: 2px; }
+			.fab svg { width: 1.75rem; height: 1.75rem; }
 			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--iam-space-4); }
 		`,
 	];
@@ -165,7 +175,6 @@ export class HomePage extends UIElement {
 					<h1>Home</h1>
 					<span class="home-actions">
 						<button type="button" @click=${() => this.#openTree()}>Tree</button>
-						<a class="button" href="/edit?id=new">New</a>
 						<button type="button" @click=${() => this.#openTags()}>Tags</button>
 						<button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${list.loading.get() ? 'Refreshing...' : 'Refresh'}</button>
 					</span>
@@ -179,7 +188,8 @@ export class HomePage extends UIElement {
 						: list.exhausted.get() || !docs.length
 							? null
 							: t`<button type="button" class="text" @click=${() => void list.more()}>Load more</button>`}
-				</div>`;
+				</div>
+				${isSignedIn() ? t`<a class="fab" href="/edit?id=new" aria-label="New doc" title="New doc">${unsafeHtml(svgIcon('plus'))}</a>` : null}`;
 		};
 	}
 }

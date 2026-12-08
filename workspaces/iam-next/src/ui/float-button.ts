@@ -14,7 +14,7 @@ export class FloatButton extends UIElement {
 		:host {
 			position: fixed;
 			right: var(--iam-float-right, 1.25rem);
-			bottom: var(--iam-float-bottom, 5.5rem); /* above the bottom navigation */
+			bottom: var(--iam-float-bottom, 1.25rem);
 			display: flex;
 			flex-direction: column;
 			align-items: flex-end;
