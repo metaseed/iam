@@ -75,7 +75,7 @@ export class IamEditor extends UIElement {
 				extensions: [
 					history(),
 					keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-					markdown(),
+					markdown({ addKeymap: false }), // Enter and Backspace for lists are in `markdownKeymap`
 					syntaxHighlighting(markdownHighlight),
 					EditorView.lineWrapping,
 					// Pasted or dropped image files are not inserted as text: the page gets them as `iam-image-files`.

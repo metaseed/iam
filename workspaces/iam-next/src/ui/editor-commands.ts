@@ -1,5 +1,6 @@
 // Markdown editing commands for `<iam-editor>` (the toolbar and the keymap). Each takes the view and returns `true`
 // when it ran (the CodeMirror command shape), so they also work in a `keymap`.
+import { deleteMarkupBackward, insertNewlineContinueMarkupCommand } from '@codemirror/lang-markdown';
 import { EditorSelection, type ChangeSpec } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
@@ -122,7 +123,12 @@ export function insertCodeBlock(view: EditorView): boolean {
 }
 
 /** The keymap entries of the editor (`Mod` is ctrl, or cmd on a Mac). */
+/** `markdown()` runs with `addKeymap: false` (its own Enter has high precedence and would win), so Enter and Backspace for lists are here. Enter continues a list or quote; on an empty item it leaves the list at once (as the old CodeMirror 5 editor did). */
+const continueMarkup = insertNewlineContinueMarkupCommand({ nonTightLists: false });
+
 export const markdownKeymap = [
+	{ key: 'Enter', run: continueMarkup },
+	{ key: 'Backspace', run: deleteMarkupBackward },
 	{ key: 'Mod-b', run: (v: EditorView) => toggleWrap(v, '**') },
 	{ key: 'Mod-i', run: (v: EditorView) => toggleWrap(v, '*') },
 	{ key: 'Mod-k', run: insertLink },
