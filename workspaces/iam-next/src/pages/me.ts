@@ -17,7 +17,9 @@ export class MePage extends UIElement {
 		section.card > h2 { margin: 0; font-size: 1.25rem; }
 		section.card p { margin: 0; }
 		.hint { color: var(--iam-on-surface-muted); font-size: 0.875rem; }
-		.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--iam-space-3); }
+		.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--iam-space-3); }
+		.fields > label { min-width: 0; }
+		.fields :is(input, select) { width: 100%; box-sizing: border-box; }
 		.repo { display: grid; gap: var(--iam-space-3); }
 		.repo-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--iam-space-2); }
 		.actions { display: flex; gap: var(--iam-space-2); }
@@ -105,7 +107,9 @@ export class MePage extends UIElement {
 	#fields(values: Partial<GithubRepoConfig>, placeholders: Partial<GithubRepoConfig>, required: boolean) {
 		const field = (label: string, key: keyof GithubRepoConfig) =>
 			t`<label>${label}<input name=${key} autocomplete="off" ?required=${required && key !== 'branch'} .value=${values[key] ?? ''} placeholder=${placeholders[key] ?? (key === 'branch' ? 'default branch' : '')} /></label>`;
-		return t`<div class="fields">${field('User', 'userName')}${field('Repository', 'dataRepoName')}${field('Branch', 'branch')}</div>`;
+		// Only GitHub exists as a kind of data source; the select makes `dataSource` visible and is where others would go.
+		const type = t`<label>Type<select name="dataSource"><option value="github" selected>GitHub</option></select></label>`;
+		return t`<div class="fields">${type}${field('User', 'userName')}${field('Repository', 'dataRepoName')}${field('Branch', 'branch')}</div>`;
 	}
 
 	/** The default repository: `config.json` unless saved here. A value equal to `config.json` is not stored. */
@@ -130,7 +134,7 @@ export class MePage extends UIElement {
 	/** More repositories: their docs are listed together with the default one. */
 	#moreRepos() {
 		const extra = readSources();
-		return t`${this.#fileSources.get().map((s) => t`<div class="source"><code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code><span class="hint">from config.json</span></div>`)}${extra.map((s) => t`<div class="source"><code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>
+		return t`${this.#fileSources.get().map((s) => t`<div class="source"><span><span class="chip">GitHub</span> <code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code></span><span class="hint">from config.json</span></div>`)}${extra.map((s) => t`<div class="source"><span><span class="chip">GitHub</span> <code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code></span>
 				<button type="button" class="text danger" aria-label=${`Remove ${s.userName}/${s.dataRepoName}`} @click=${() => { writeSources(removeSource(extra, sourceKey(s))); location.reload(); }}>Remove</button></div>`)}
 			<details class="add"><summary>Add a repository</summary>
 				<form @submit=${(e: Event) => {
