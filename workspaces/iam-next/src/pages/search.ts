@@ -2,11 +2,13 @@
 // `?tag=<name>` lists the docs with a tag (the link of a tag chip in a doc).
 import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { searchParam } from '@std-ui/router';
-import { getCaches } from '../caches.ts';
+import { getAllCaches } from '../caches.ts';
+import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import { createSearch, type Search } from '../search/search-state.ts';
-import type { SearchItem, TextMatch } from '../search/search.ts';
+import { createMergedSearch, type MergedHit, type MergedSearch } from '../search/merged-search.ts';
+import { createSearch } from '../search/search-state.ts';
+import type { TextMatch } from '../search/search.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 
 /** The old search waited this long after the last key. */
@@ -46,24 +48,28 @@ export class SearchPage extends UIElement {
 	@searchParam('q') readonly q?: string;
 	@searchParam('tag') readonly tagFilter?: string;
 
-	readonly #search = state<Search | undefined>(undefined);
+	readonly #search = state<MergedSearch | undefined>(undefined);
 	readonly #typed = state('');
 	#timer?: ReturnType<typeof setTimeout>;
 	#stop?: () => void;
 
 	protected override connect(): void {
-		void getCaches().then(({ store, storeCache, githubCache }) => {
-			// opened directly, the store has no docs yet: read the first page so local search has titles and summaries
-			const search = createSearch({ store, github: githubCache });
-			if (!store.metas.get({ depth: 1 }).length) {
-				void (async () => {
-					try {
-						for await (const _ of storeCache.readBulkMeta(undefined)) search.refreshLocal(); // the search may already be running
-					} catch (e) {
-						console.warn('search: doc list', e);
-					}
-				})();
-			}
+		void getAllCaches().then((all) => {
+			const parts = all.map(({ key, store, storeCache, githubCache }) => {
+				const search = createSearch({ store, github: githubCache });
+				// opened directly, the store has no docs yet: read the first page so local search has titles and summaries
+				if (!store.metas.get({ depth: 1 }).length) {
+					void (async () => {
+						try {
+							for await (const _ of storeCache.readBulkMeta(undefined)) search.refreshLocal(); // the search may already be running
+						} catch (e) {
+							console.warn(`search: doc list of ${key}`, e);
+						}
+					})();
+				}
+				return { key, search };
+			});
+			const search = createMergedSearch(parts);
 			this.#search.set(search);
 			// run the search the address asks for, again when the address changes
 			this.#stop?.();
@@ -84,16 +90,17 @@ export class SearchPage extends UIElement {
 		this.#stop?.();
 	}
 
-	#type(search: Search, value: string): void {
+	#type(search: MergedSearch, value: string): void {
 		this.#typed.set(value);
 		clearTimeout(this.#timer);
 		this.#timer = setTimeout(() => void search.text(value), DEBOUNCE_MS);
 	}
 
-	#card(item: SearchItem) {
+	#card(search: MergedSearch, { src, item }: MergedHit) {
+		const many = search.sources.length > 1;
 		return t`<li><article>
-			<a class="title" href=${`/doc?id=${item.id}&f=md`}>${item.title}</a>
-			<span class="info">Id ${String(item.id)} · score ${String(item.score)} · ${item.sources.map((s) => SOURCE_LABEL[s]).join(', ')}</span>
+			<a class="title" href=${docHref('doc', item.id, 'md', src === search.sources[0] ? undefined : src)}>${item.title}</a>
+			<span class="info">${many ? `${src} · ` : ''}Id ${String(item.id)} · score ${String(item.score)} · ${item.sources.map((s) => SOURCE_LABEL[s]).join(', ')}</span>
 			${item.textMatches.map((m) => t`<p class="fragment">${pieces(m)}</p>`)}
 		</article></li>`;
 	}
@@ -113,7 +120,7 @@ export class SearchPage extends UIElement {
 						@keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') { clearTimeout(this.#timer); void search.text(this.#typed.peek()); } }} />`}
 				<p class="status" role="status">${search.searching.get() ? 'Searching…' : search.searched.get() ? (results.length ? `Found ${results.length} item${results.length === 1 ? '' : 's'}.` : 'Found nothing.') : ''}</p>
 				${search.error.get() ? t`<p class="callout warning" role="status">GitHub search failed: ${describeError(search.error.get(), { signedIn: isSignedIn() })} Showing what is on this device.</p>` : null}
-				<ul>${results.map((r) => this.#card(r))}</ul>`;
+				<ul>${results.map((r) => this.#card(search, r))}</ul>`;
 		};
 	}
 }

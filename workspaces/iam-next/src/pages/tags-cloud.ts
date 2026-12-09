@@ -1,7 +1,8 @@
 // The tags cloud, shown in a dialog from the home page: every tag as a colored chip, a form to add, change or delete
 // the selected tag, and the docs that carry it. Logic is in `tag-cloud.ts`.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
-import { getCaches } from '../caches.ts';
+import { getAllCaches } from '../caches.ts';
+import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { confirm } from '../ui/native-dialog.ts';
@@ -16,6 +17,8 @@ export class TagsCloud extends UIElement {
 	static override styles = css`
 		:host { display: block; }
 		.cloud { display: flex; flex-wrap: wrap; gap: var(--iam-space-2); list-style: none; margin: 0 0 var(--iam-space-4); padding: 0; }
+		.source { margin: var(--iam-space-3) 0 var(--iam-space-2); font-size: var(--iam-font-size-small); font-weight: 500; color: var(--iam-on-surface-muted); }
+		.source:first-child { margin-top: 0; }
 		.cloud .chip { cursor: pointer; border: 1px solid color-mix(in srgb, var(--tag-color, var(--iam-outline)) 60%, var(--iam-on-surface)); color: color-mix(in srgb, var(--tag-color, var(--iam-on-surface)) 40%, var(--iam-on-surface)); background: color-mix(in srgb, var(--tag-color, transparent) 13%, transparent); }
 		.cloud .chip[aria-pressed='true'] { outline: 2px solid color-mix(in srgb, var(--tag-color, currentColor) 60%, var(--iam-on-surface)); outline-offset: 1px; }
 		form { display: grid; gap: var(--iam-space-3); }
@@ -27,18 +30,25 @@ export class TagsCloud extends UIElement {
 		.docs li { padding: var(--iam-space-1) 0; }
 		.docs a { color: inherit; }
 	`;
-	readonly #cloud = state<TagCloud | undefined>(undefined);
+	/** One cloud per source (a tag is a label of one repository), stacked; the default source is first. */
+	readonly #clouds = state<readonly { key: string; cloud: TagCloud }[] | undefined>(undefined);
+	/** The source whose tag the form edits (the one of the last chip pressed). */
+	readonly #active = state('');
 	#started = false;
 
 	protected override connect(): void {
 		this.classList.add('iam-ui');
 		if (this.#started) return;
 		this.#started = true;
-		void getCaches().then(({ store, githubCache }) => {
-			const cloud = createTagCloud({ store, github: githubCache });
-			cloud.select(undefined);
-			this.#cloud.set(cloud);
-			void cloud.load();
+		void getAllCaches().then((all) => {
+			const clouds = all.map(({ key, store, githubCache }) => {
+				const cloud = createTagCloud({ store, github: githubCache });
+				cloud.select(undefined);
+				return { key, cloud };
+			});
+			this.#active.set(clouds[0]?.key ?? '');
+			this.#clouds.set(clouds);
+			for (const { cloud } of clouds) void cloud.load();
 		}, (e) => console.error('tags cloud: caches', e));
 	}
 
@@ -62,21 +72,34 @@ export class TagsCloud extends UIElement {
 
 	protected override template() {
 		return () => {
-			const cloud = this.#cloud.get();
-			if (!cloud) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			const clouds = this.#clouds.get();
+			if (!clouds) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			const many = clouds.length > 1;
+			const activeKey = this.#active.get();
+			const active = clouds.find((c) => c.key === activeKey) ?? clouds[0];
+			if (!active) return t`<p>No data source.</p>`;
+			const { cloud } = active;
+			const src = active.key === clouds[0]?.key ? undefined : active.key;
 			const selected = cloud.selected.get();
 			const color = cloud.color.get();
 			const valid = isColor(color);
 			const preview = valid ? `#${color}` : undefined;
+			const pick = (key: string, c: TagCloud, name: string | undefined) => { this.#active.set(key); c.select(name); };
 			return t`
-				<ul class="cloud" aria-label="Tags">
-					${cloud.tags.get().map((tg) => {
-						const c = labelColor(tg.color);
-						return t`<li><button type="button" class="chip" aria-pressed=${String(tg.name === selected)} title=${tg.description ?? ''} style=${c ? `--tag-color: ${c}` : ''} @click=${() => cloud.select(tg.name)}>${tg.name}</button></li>`;
-					})}
-					<li><button type="button" class="chip" aria-pressed=${String(selected === undefined)} @click=${() => cloud.select(undefined)}>+ New tag</button></li>
-				</ul>
+				${clouds.map(({ key, cloud: c }) => {
+					const on = key === active.key;
+					const sel = c.selected.get();
+					return t`${many ? t`<h3 class="source">${key}</h3>` : null}
+					<ul class="cloud" aria-label=${many ? `Tags of ${key}` : 'Tags'}>
+						${c.tags.get().map((tg) => {
+							const col = labelColor(tg.color);
+							return t`<li><button type="button" class="chip" aria-pressed=${String(on && tg.name === sel)} title=${tg.description ?? ''} style=${col ? `--tag-color: ${col}` : ''} @click=${() => pick(key, c, tg.name)}>${tg.name}</button></li>`;
+						})}
+						<li><button type="button" class="chip" aria-pressed=${String(on && sel === undefined)} @click=${() => pick(key, c, undefined)}>+ New tag</button></li>
+					</ul>`;
+				})}
 				<form @submit=${(e: Event) => e.preventDefault()}>
+					${many ? t`<span class="hint">Source: ${active.key}</span>` : null}
 					<label>Name
 						<input required .value=${cloud.name.get()} @input=${(e: Event) => cloud.name.set(value(e))} />
 					</label>
@@ -101,7 +124,7 @@ export class TagsCloud extends UIElement {
 				${selected !== undefined
 					? t`<ul class="docs" aria-label=${`Docs with the tag ${selected}`}>
 						${cloud.docsLoading.get() ? t`<li><span class="spinner" role="status" aria-label="Loading"></span></li>` : null}
-						${cloud.docs.get().map((d) => t`<li><a href=${`/doc?id=${d.id}&f=${encodeURIComponent(d.format || 'md')}`}>${d.title}</a></li>`)}
+						${cloud.docs.get().map((d) => t`<li><a href=${docHref('doc', d.id, d.format || 'md', src)}>${d.title}</a></li>`)}
 					</ul>`
 					: null}`;
 		};
