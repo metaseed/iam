@@ -18,6 +18,8 @@ export interface CachesOptions {
 	http?: Http;
 	repository?: Repository | (() => Promise<Repository>);
 	idb?: Idb;
+	/** Name of the IndexedDB database; default `cacheSchema.name`. A different repository needs a different one. */
+	dbName?: string;
 	store?: DocStore;
 	autoSaver?: DbAutoSaverOptions;
 }
@@ -27,7 +29,7 @@ export const defaultContentUrl = (id: number, title: string, format: string): st
 
 export function createCaches(options: CachesOptions) {
 	const store = options.store ?? new DocStore();
-	const idb = options.idb ?? new Idb(cacheSchema);
+	const idb = options.idb ?? new Idb(options.dbName ? { ...cacheSchema, name: options.dbName } : cacheSchema);
 	const github = new GithubCache(options.repository ?? lazyRepository(options.github, options.http), {
 		contentUrl: options.contentUrl ?? defaultContentUrl,
 		onLabels: (labels) => store.tags.upsertMany(labels.map((l) => ({ name: l.name, color: l.color, description: l.description, default: l.default }))),

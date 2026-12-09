@@ -398,6 +398,16 @@ The Me page "Use config.json" button is removed (Dec 8): saving with empty field
 5. Phase 6 leftovers: `virtualize` for the list, pull-to-refresh. (The signed-out `index.json` list is built and deployed; only its browser check is left, see above.) Also open: tag editing on a doc (tags change only through the `tag:` line), and tag add/change/delete writes are tested with mocks only (run them against `iam-test`).
 6. Phase 7: PWA, accessibility pass, bundle budget, parallel run with the Angular app.
 
+**Several data repositories, one combined list (decided Dec 9; step 1 done, steps 2-6 open).**
+- Decisions: a doc is named by `src` (`user/repo`, lower case, `sourceKey`) plus its numeric `id` (`user/repo#5`) outside the caches; the "+" button creates in the default (first) source and a long press shows the list of sources; signed out, every source is read from its public `index.json` and merged in the app; one token for all sources (per-source tokens later).
+- Design: **one set of caches per source** (own store, own IndexedDB `iam_db_cache` or `iam_db_cache:<user/repo>`, numeric ids unchanged), plus a thin merge layer for list, search and tags. This avoids making every id qualified inside `cache/` and `store/` (about 20 files).
+- Step 1 DONE (code and 8 tests, 397 pass, `typecheck` clean; no UI yet): `config.ts` `sourceKey`, `readSources`/`writeSources` (localStorage `iam.github.sources`), `resolveSources` (config.json repo with the Me override first, then the stored ones, no duplicates), `loadSources`; `caches.ts` `getCaches(src?)` (default source without an argument, so every page still works), `getAllCaches()`, `getSources()`, one IndexedDB per repository (the config.json repo keeps the old name). Also fixed: the old single fixed IndexedDB made the home list show `iam-data` docs after switching the repo to `iam-test`.
+- Step 2: Me page: edit the list of sources (add, remove, reorder; first = default).
+- Step 3: routes carry `src` (`/doc?src=..&id=5`, `/edit?src=..`); a link without `src` means the default source; `contentUrl` in the issue body gets `src`; `getDocRaw` and `github/client.ts` take the source instead of `loadConfig()`.
+- Step 4: home: merge the stores of all sources (sort by update date, a small source label on the card when there are 2+ sources, load more per source); search and tags cloud over all sources; keyed lists use `src#id`.
+- Step 5: "+" button: click creates in the default source, long press opens the source list.
+- Step 6: signed out, read each `index.json`; the drift script takes a source; browser checks.
+
 **Housekeeping notes:**
 - `markdown-it` is now 15.x (own types, `import type { MarkdownIt } from 'markdown-it'`); after adding any dependency, reload the page once (Vite re-optimizes and reloads).
 - Browser checks on real docs write to IndexedDB through the editor's local save; after such a check remove the dirty marker (`dirty_docs`) and make sure the stored text equals the original.

@@ -66,6 +66,54 @@ export function overrideForLogin(base: GithubRepoConfig, login: string, existing
 	return { ...existing, userName: login };
 }
 
+// ---- Several data repositories ("sources"). The first one is the default (new docs go there). -------------------
+
+export const SOURCES_KEY = 'iam.github.sources';
+
+/** Stable identity of a source, case-insensitive: `user/repo`. Used in links (`src=`), cache names and list keys. */
+export const sourceKey = (s: Pick<GithubRepoConfig, 'userName' | 'dataRepoName'>): string => `${s.userName}/${s.dataRepoName}`.toLowerCase();
+
+/** The stored list of extra sources, valid entries only (user and repo must be non-empty). Empty when none is stored. */
+export function readSources(storage: Pick<Storage, 'getItem'> = localStorage): GithubRepoConfig[] {
+	try {
+		const raw = storage.getItem(SOURCES_KEY);
+		const list = raw ? (JSON.parse(raw) as unknown) : [];
+		if (!Array.isArray(list)) return [];
+		const out: GithubRepoConfig[] = [];
+		for (const o of list as Array<Record<string, unknown>>) {
+			const s = (k: string) => (typeof o?.[k] === 'string' ? (o[k] as string).trim() : '');
+			if (!s('userName') || !s('dataRepoName')) continue;
+			const branch = s('branch');
+			out.push(branch ? { userName: s('userName'), dataRepoName: s('dataRepoName'), branch } : { userName: s('userName'), dataRepoName: s('dataRepoName') });
+		}
+		return out;
+	} catch {
+		return [];
+	}
+}
+
+/** Stores the list; an empty list removes it. */
+export function writeSources(list: GithubRepoConfig[], storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): void {
+	if (list.length) storage.setItem(SOURCES_KEY, JSON.stringify(list));
+	else storage.removeItem(SOURCES_KEY);
+}
+
+/**
+ * All sources in use, default first, without duplicates (by key). The first is the repository of `config.json` with the
+ * Me page override applied (what the app used before there were several); the stored extra sources follow.
+ */
+export function resolveSources(config: AppConfig, extra: GithubRepoConfig[] = []): GithubRepoConfig[] {
+	const seen = new Set<string>();
+	return [config.storage.github, ...extra].filter((s) => {
+		const k = sourceKey(s);
+		return seen.has(k) ? false : (seen.add(k), true);
+	});
+}
+
+export async function loadSources(baseHref = import.meta.env.BASE_URL): Promise<GithubRepoConfig[]> {
+	return resolveSources(await loadConfig(baseHref), readSources());
+}
+
 let pendingBase: Promise<AppConfig> | undefined;
 
 /** `config.json` as shipped, without the per-browser override. */
