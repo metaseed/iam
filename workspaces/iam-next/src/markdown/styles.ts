@@ -42,6 +42,7 @@ export const markdownStyles = css`
 	div.warning { border-inline-start: 4px solid var(--iam-warning); background: var(--iam-surface-2); padding: .5rem 1rem; margin-block: 1rem; border-radius: var(--iam-radius-s); }
 
 	.math-block { overflow-x: auto; text-align: center; }
+	.math-block > .iam-math { display: block; }
 	.math-error { color: var(--iam-error); font-family: monospace; }
 
 	/* code blocks */

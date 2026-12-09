@@ -19,6 +19,7 @@ import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { codeActions } from '../markdown/code.ts';
 import { decorate, subPageDecorator, tagsDecorator, tocDecorator, versionDecorator } from '../markdown/decorate.ts';
+import { mathDecorator } from '../markdown/math.ts';
 import { mermaidDecorator } from '../markdown/mermaid.ts';
 import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
 import { scriptDecorator } from '../markdown/script-run.ts';
@@ -163,7 +164,11 @@ export class DocEditView extends UIElement {
 					const { blocks, lines, meta } = renderBlocks(text);
 					this.#lines = lines;
 					const changed = view.update(blocks);
-					if (changed.inserted) mermaidDecorator(host, { meta: {} }, null); // new diagrams only; done ones are skipped
+					if (changed.inserted) {
+						// new diagrams and formulas only; done ones are skipped
+						mermaidDecorator(host, { meta: {} }, null);
+						mathDecorator(host, { meta: {} }, null);
+					}
 					this.#refreshWidgets(host, meta);
 				};
 				if (first) render(); // the first render is immediate, later ones wait for a pause in typing
