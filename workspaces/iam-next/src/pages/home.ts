@@ -31,7 +31,8 @@ export class HomePage extends UIElement {
 			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 400px)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
 			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
-			.doc-card.multi { padding-top: calc(var(--iam-space-3) + 1.25rem); }
+			.doc-card.multi { padding-top: calc(var(--iam-space-3) + 0.5rem); }
+			.doc-card.multi .doc-id { top: var(--iam-space-1); line-height: 1.2; }
 			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
 			.doc-link:hover .doc-title { text-decoration: underline; }
 			/* top right: the id; with several sources one pill "repo · id", shown on hover or focus (always on touch) */
