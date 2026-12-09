@@ -1,7 +1,8 @@
 // Me page: sign in with a GitHub personal access token (kept in localStorage), or sign out. Signed out the app is
 // read-only through the public raw endpoint. The caches were created for the old credentials, so the page reloads
 // after a change instead of patching them.
-import { css, state, t, tag, UIElement } from '@std-ui/core';
+import { css, state, t, tag, UIElement, unsafeHtml } from '@std-ui/core';
+import { svgIcon } from '../ui/icons.ts';
 import { addSource, diffRepoOverride, loadBaseConfig, loadConfig, loadSources, overrideForLogin, readDefaultSource, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDefaultSource, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
@@ -30,8 +31,8 @@ export class MePage extends UIElement {
 		.sources label.pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--iam-space-2); color: inherit; font-size: 1rem; cursor: pointer; }
 		.sources label.pick input { width: 1.25rem; height: 1.25rem; margin: 0; padding: 0; accent-color: var(--iam-primary); }
 		.row-end { display: flex; align-items: center; gap: var(--iam-space-2); }
-		.source button.text { background: transparent; border-color: transparent; min-height: 2rem; }
-		.source button.text.danger { color: var(--iam-error); }
+		.source button.icon { background: transparent; }
+		.source button.icon.danger { color: var(--iam-error); }
 		.source { display: flex; align-items: center; justify-content: space-between; gap: var(--iam-space-3); padding-block: var(--iam-space-2); border-top: 1px solid var(--iam-divider); }
 		details > summary { cursor: pointer; color: var(--iam-primary); min-height: var(--iam-touch); display: flex; align-items: center; }
 		details form { display: grid; gap: var(--iam-space-3); }
@@ -147,10 +148,10 @@ export class MePage extends UIElement {
 				<label class="pick"><input type="radio" name="default" .checked=${i === 0} @change=${() => { writeDefaultSource(key); location.reload(); }} />
 					<span class="chip">GitHub</span> <code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>${i === 0 ? t` <span class="chip">default</span>` : null}</label>
 				<span class="row-end">
-					${!inFile || key === this.#configDefault.get() ? t`<button type="button" class="text" aria-label=${`Edit ${s.userName}/${s.dataRepoName}`} @click=${() => this.#edit(key)}>Edit</button>` : null}
 					${inFile ? t`<span class="hint">${override && i === sources.findIndex((x) => fromFile.has(sourceKey(x))) ? 'config.json, edited here' : 'config.json'}</span>` : null}
-					${inFile && override ? t`<button type="button" class="text" @click=${() => { writeRepoOverride(undefined); location.reload(); }}>Reset</button>` : null}
-					${inFile ? null : t`<button type="button" class="text danger" aria-label=${`Remove ${s.userName}/${s.dataRepoName}`} @click=${() => { writeSources(removeSource(extra, key)); if (readDefaultSource() === key) writeDefaultSource(undefined); location.reload(); }}>Remove</button>`}
+					${!inFile || key === this.#configDefault.get() ? t`<button type="button" class="icon" title="Edit" aria-label=${`Edit ${s.userName}/${s.dataRepoName}`} @click=${() => this.#edit(key)}>${unsafeHtml(svgIcon('edit'))}</button>` : null}
+					${inFile && override ? t`<button type="button" class="icon" title="Reset to config.json" aria-label="Reset to config.json" @click=${() => { writeRepoOverride(undefined); location.reload(); }}>${unsafeHtml(svgIcon('undo'))}</button>` : null}
+					${inFile ? null : t`<button type="button" class="icon danger" title="Remove" aria-label=${`Remove ${s.userName}/${s.dataRepoName}`} @click=${() => { writeSources(removeSource(extra, key)); if (readDefaultSource() === key) writeDefaultSource(undefined); location.reload(); }}>${unsafeHtml(svgIcon('trash'))}</button>`}
 				</span>
 			</div>`;
 		};
