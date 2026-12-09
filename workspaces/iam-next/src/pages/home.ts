@@ -16,6 +16,7 @@ import { svgIcon } from '../ui/icons.ts';
 import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import '../ui/new-doc-button.ts';
+import { pullToRefresh } from '../ui/pull-to-refresh.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 
@@ -87,8 +88,15 @@ export class HomePage extends UIElement {
 	#observer?: IntersectionObserver;
 
 	/** The constructor-level one-time setup lives in `connect` guarded by `#started`: connect runs again on every return. */
+	#offPull?: () => void;
+
 	protected override connect(): void {
 		this.classList.add('iam-ui');
+		// back on this page (keep-alive): the pull gesture listens again
+		this.#offPull = pullToRefresh(() => {
+			const list = this.#list.peek();
+			if (list && !list.loading.peek()) void list.refresh();
+		});
 		if (this.#started) return;
 		this.#started = true;
 		void getAllCaches().then((all) => {
@@ -114,6 +122,7 @@ export class HomePage extends UIElement {
 
 	protected override disconnect(): void {
 		this.#observer?.disconnect();
+		this.#offPull?.();
 		for (const sheet of [...this.#sheets]) sheet.close();
 	}
 
