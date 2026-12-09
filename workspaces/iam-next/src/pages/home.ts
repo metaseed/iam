@@ -26,11 +26,11 @@ export class HomePage extends UIElement {
 	static override styles = [
 		pageStyles,
 		css`
-			:host { max-width: 56rem; }
+			:host { max-width: 90rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme) */
 			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
 			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
-			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 400px)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
+			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
 			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
 			.doc-card.multi { padding-top: calc(var(--iam-space-3) + 0.5rem); }
 			.doc-card.multi .doc-id { top: var(--iam-space-2); line-height: 1.2; }
