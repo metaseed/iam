@@ -10,6 +10,7 @@ import { getCaches } from '../caches.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
+import { resizeImage } from '../lib/resize.ts';
 import { guardUnsaved } from '../lib/leave.ts';
 import { trackScroll } from '../lib/scroll-hide.ts';
 import { onSwipe } from '../lib/swipe.ts';
@@ -268,7 +269,7 @@ export class DocEditView extends UIElement {
 			try {
 				snackbar(`Uploading ${file.name}...`);
 				const { githubCache } = await getCaches();
-				const url = await githubCache.uploadFile(id, 'image', file.name, await fileToBase64(file));
+				const url = await githubCache.uploadFile(id, 'image', file.name, await fileToBase64(await resizeImage(file)));
 				const view = this.querySelector<IamEditor>('iam-editor')?.view;
 				view?.dispatch(view.state.replaceSelection(imageMarkdown(file.name, url)));
 				view?.focus();
