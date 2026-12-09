@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cacheDbName } from './caches.ts';
-import { addSource, normalizeConfig, readSources, removeSource, resolveSources, sourceKey, withRepoOverride, writeSources, type AppConfig } from './config.ts';
+import { addSource, normalizeConfig, readDefaultSource, readSources, removeSource, resolveSources, sourceKey, withRepoOverride, writeDefaultSource, writeSources, type AppConfig } from './config.ts';
 
 const base = { userName: 'metasong', dataRepoName: 'iam-data' };
 const config: AppConfig = { hotkeys: {}, storage: { github: base } };
@@ -41,6 +41,26 @@ describe('normalizeConfig', () => {
 		const c = normalizeConfig({ hotkeys: {}, storage: { sources: [{ userName: 'metasong', repoName: 'iam-data' }, { userName: 'alice', repoName: 'notes' }] } });
 		const over = withRepoOverride(c, { dataRepoName: 'iam-test' });
 		expect(resolveSources(over, [{ userName: 'ALICE', dataRepoName: 'notes' }, { userName: 'bob', dataRepoName: 'z' }]).map(sourceKey)).toEqual(['metasong/iam-test', 'alice/notes', 'bob/z']);
+	});
+});
+
+describe('default source chosen in the browser', () => {
+	const c = normalizeConfig({ hotkeys: {}, storage: { sources: [{ userName: 'metasong', repoName: 'iam-data', isDefault: true }, { userName: 'alice', repoName: 'notes' }] } });
+	const extra = [{ userName: 'bob', dataRepoName: 'z' }];
+	it('moves the chosen source to the front', () => {
+		expect(resolveSources(c, extra, 'bob/z').map(sourceKey)).toEqual(['bob/z', 'metasong/iam-data', 'alice/notes']);
+		expect(resolveSources(c, extra, 'Alice/Notes').map(sourceKey)).toEqual(['alice/notes', 'metasong/iam-data', 'bob/z']);
+	});
+	it('ignores a choice that does not exist any more', () => {
+		expect(resolveSources(c, extra, 'gone/x').map(sourceKey)).toEqual(['metasong/iam-data', 'alice/notes', 'bob/z']);
+	});
+	it('stores and clears the choice', () => {
+		const m = new Map<string, string>();
+		const s = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+		writeDefaultSource('Bob/Z', s);
+		expect(readDefaultSource(s)).toBe('bob/z');
+		writeDefaultSource(undefined, s);
+		expect(readDefaultSource(s)).toBeUndefined();
 	});
 });
 

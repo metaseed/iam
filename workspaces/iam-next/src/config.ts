@@ -139,16 +139,36 @@ export function removeSource(list: GithubRepoConfig[], key: string): GithubRepoC
  * All sources in use, default first, without duplicates (by key). The first is the repository of `config.json` with the
  * Me page override applied (what the app used before there were several); the stored extra sources follow.
  */
-export function resolveSources(config: AppConfig, extra: GithubRepoConfig[] = []): GithubRepoConfig[] {
+export function resolveSources(config: AppConfig, extra: GithubRepoConfig[] = [], defaultKey?: string): GithubRepoConfig[] {
 	const seen = new Set<string>();
-	return [config.storage.github, ...(config.storage.sources ?? []), ...extra].filter((s) => {
+	const all = [config.storage.github, ...(config.storage.sources ?? []), ...extra].filter((s) => {
 		const k = sourceKey(s);
 		return seen.has(k) ? false : (seen.add(k), true);
 	});
+	// The default chosen on the Me page wins over the one of config.json; a key that is gone changes nothing.
+	const i = defaultKey ? all.findIndex((s) => sourceKey(s) === defaultKey.toLowerCase()) : -1;
+	return i > 0 ? [all[i]!, ...all.filter((_, j) => j !== i)] : all;
+}
+
+export const DEFAULT_SOURCE_KEY = 'iam.github.defaultSource';
+
+/** The source chosen as default in this browser (`user/repo`), if any. */
+export function readDefaultSource(storage: Pick<Storage, 'getItem'> = localStorage): string | undefined {
+	try {
+		return storage.getItem(DEFAULT_SOURCE_KEY)?.trim().toLowerCase() || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Remembers the choice; `undefined` goes back to the default of `config.json`. */
+export function writeDefaultSource(key: string | undefined, storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): void {
+	if (key) storage.setItem(DEFAULT_SOURCE_KEY, key.toLowerCase());
+	else storage.removeItem(DEFAULT_SOURCE_KEY);
 }
 
 export async function loadSources(baseHref = import.meta.env.BASE_URL): Promise<GithubRepoConfig[]> {
-	return resolveSources(await loadConfig(baseHref), readSources());
+	return resolveSources(await loadConfig(baseHref), readSources(), readDefaultSource());
 }
 
 /** Turns the file into the app's shape: `github` sources only, the default first; the old `storage.github` still works. */
