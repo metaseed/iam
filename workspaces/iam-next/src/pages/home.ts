@@ -31,9 +31,10 @@ export class HomePage extends UIElement {
 			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 400px)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
 			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
+			.doc-card.multi { padding-top: calc(var(--iam-space-3) + 1.25rem); }
 			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
 			.doc-link:hover .doc-title { text-decoration: underline; }
-			/* top right: the source (only on hover or focus, always on touch) next to the id */
+			/* top right: the id; with several sources one pill "repo · id", shown on hover or focus (always on touch) */
 			.doc-id { position: absolute; top: var(--iam-space-2); right: var(--iam-space-4); display: flex; align-items: center; gap: var(--iam-space-1); font-size: var(--iam-font-size-small); line-height: 1.4; color: var(--iam-on-surface-muted); pointer-events: none; }
 			.doc-src { padding: 0 var(--iam-space-2); border-radius: var(--iam-radius-full); background: color-mix(in srgb, var(--iam-surface-2) 88%, var(--iam-primary)); opacity: 0; transition: opacity 0.12s; }
 			.doc-card:hover .doc-src, .doc-card:focus-within .doc-src { opacity: 1; }
@@ -160,7 +161,7 @@ export class HomePage extends UIElement {
 		const { src, meta: doc } = entry;
 		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
 		return t`
-			<article class="doc-card" title=${list.sources.length > 1 ? src : ''}>
+			<article class=${list.sources.length > 1 ? 'doc-card multi' : 'doc-card'}>
 				<a class="doc-link" href=${href}>
 					<span class="doc-info">
 						<strong class="doc-title">${doc.title}</strong>
@@ -168,7 +169,7 @@ export class HomePage extends UIElement {
 					</span>
 					${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
 				</a>
-				<span class="doc-id" aria-hidden="true">${list.sources.length > 1 ? t`<span class="doc-src">${src.split('/')[1] ?? src}</span>` : null}<span>${String(doc.id)}</span></span>
+				<span class="doc-id" aria-hidden="true">${list.sources.length > 1 ? t`<span class="doc-src">${src.split('/')[1] ?? src} · ${String(doc.id)}</span>` : t`<span>${String(doc.id)}</span>`}</span>
 				<button type="button" class="icon doc-delete" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, entry)}>${unsafeHtml(svgIcon('trash'))}</button>
 			</article>`;
 	}
