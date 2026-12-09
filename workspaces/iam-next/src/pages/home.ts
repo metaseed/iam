@@ -15,6 +15,7 @@ import { isSignedIn } from '../github/auth.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
+import '../ui/new-doc-button.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 
@@ -32,7 +33,7 @@ export class HomePage extends UIElement {
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 400px)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
 			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
 			.doc-card.multi { padding-top: calc(var(--iam-space-3) + 0.5rem); }
-			.doc-card.multi .doc-id { top: var(--iam-space-1); line-height: 1.2; }
+			.doc-card.multi .doc-id { top: var(--iam-space-2); line-height: 1.2; }
 			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
 			.doc-link:hover .doc-title { text-decoration: underline; }
 			/* top right: the id; with several sources one pill "repo · id", shown on hover or focus (always on touch) */
@@ -48,16 +49,6 @@ export class HomePage extends UIElement {
 			.doc-delete { align-self: flex-end; opacity: 0; color: var(--iam-on-surface-muted); }
 			.doc-card:hover .doc-delete, .doc-card:focus-within .doc-delete { opacity: 1; }
 			@media (hover: none) { .doc-delete { opacity: 1; } }
-			/* New doc: a floating action button, in the DOM only when signed in (the only way to edit) */
-			.fab {
-				position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 10;
-				display: inline-flex; align-items: center; justify-content: center;
-				width: 3.5rem; height: 3.5rem; border-radius: 50%; text-decoration: none;
-				color: var(--iam-on-accent); background: var(--iam-accent); box-shadow: var(--iam-shadow-24);
-			}
-			.fab:hover { background: color-mix(in srgb, var(--iam-accent) 90%, var(--iam-on-accent)); }
-			.fab:focus-visible { outline: 2px solid var(--iam-focus); outline-offset: 2px; }
-			.fab svg { width: 1.75rem; height: 1.75rem; }
 			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--iam-space-4); }
 		`,
 	];
@@ -175,35 +166,6 @@ export class HomePage extends UIElement {
 			</article>`;
 	}
 
-	/** "+": a click starts a doc in the default source; with several sources, a long press (or right click) lists them. */
-	#pressTimer?: ReturnType<typeof setTimeout>;
-	#longPressed = false;
-
-	#pickSource(list: MergedDocList): void {
-		const nav = document.createElement('nav');
-		nav.className = 'menu-nav';
-		nav.setAttribute('aria-label', 'Data source of the new doc');
-		list.sources.forEach((src, i) => {
-			const a = document.createElement('a');
-			a.href = docHref('edit', 'new', 'md', i === 0 ? undefined : src);
-			a.textContent = i === 0 ? `${src} (default)` : src;
-			nav.append(a);
-		});
-		const sheet = modal(nav, 'New doc in');
-		this.#track(sheet);
-		nav.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
-	}
-
-	#newDoc(list: MergedDocList) {
-		const many = list.sources.length > 1;
-		const cancel = () => clearTimeout(this.#pressTimer);
-		return t`<a class="fab" href=${docHref('edit', 'new', 'md')} aria-label=${many ? 'New doc (hold to choose the data source)' : 'New doc'} title=${many ? 'New doc (hold to choose the data source)' : 'New doc'}
-			@pointerdown=${() => { if (!many) return; this.#longPressed = false; this.#pressTimer = setTimeout(() => { this.#longPressed = true; this.#pickSource(list); }, 500); }}
-			@pointerup=${cancel} @pointercancel=${cancel} @pointerleave=${cancel}
-			@contextmenu=${(e: Event) => { if (!many) return; e.preventDefault(); this.#longPressed = true; this.#pickSource(list); }}
-			@click=${(e: Event) => { if (this.#longPressed) { e.preventDefault(); e.stopPropagation(); this.#longPressed = false; } }}>${unsafeHtml(svgIcon('plus'))}</a>`;
-	}
-
 	protected override template() {
 		return () => {
 			const list = this.#list.get();
@@ -229,7 +191,7 @@ export class HomePage extends UIElement {
 							? null
 							: t`<button type="button" class="text" @click=${() => void list.more()}>Load more</button>`}
 				</div>
-				${isSignedIn() ? this.#newDoc(list) : null}`;
+				${isSignedIn() ? t`<iam-new-doc-button .sources=${list.sources}></iam-new-doc-button>` : null}`;
 		};
 	}
 }
