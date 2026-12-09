@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../lib/http.ts';
 import { Idb } from '../lib/idb.ts';
 import { cacheSchema } from '../lib/schema.ts';
-import { lazyRepository, openRepository } from '../github/storage.ts';
+import { lazyRepository, openRepository, resolveBranch } from '../github/storage.ts';
 import type { Repository } from '../github/repository.ts';
 import type { Issue } from '../github/issues.ts';
 import { signIn, signOut } from '../github/auth.ts';
@@ -197,27 +197,26 @@ describe('openRepository', () => {
 		await openRepository({ userName: 'u', dataRepoName: 'r' }, http(notFound, post));
 		expect(post).toHaveBeenCalledWith('/user/repos', expect.objectContaining({ name: 'r' }), { retry: false });
 	});
-	it('signed out: no repository lookup, only the default branch is asked once and then remembered', async () => {
+	it('signed out: no API call at all; without a configured or remembered branch reads use HEAD (the default branch)', async () => {
 		signOut();
 		localStorage.clear();
 		const h = http(async () => ({ default_branch: 'main' }));
 		const repo = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
 		expect(repo.fullName).toBe('u/r');
-		expect(repo.branch).toBe('main');
-		const again = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
-		expect(again.branch).toBe('main');
-		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).toHaveBeenCalledTimes(1);
+		expect(repo.branch).toBe('HEAD');
+		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).not.toHaveBeenCalled();
+		expect(localStorage.getItem('iam.github.defaultBranch.u/r')).toBeNull();
 	});
-	it('a configured branch needs no lookup signed out; a failed lookup falls back to master and is not remembered', async () => {
+	it('signed out: a configured branch wins, then the one remembered from a signed-in visit', async () => {
 		signOut();
 		localStorage.clear();
 		const h = http(notFound);
 		const set = await openRepository({ userName: 'u', dataRepoName: 'r', branch: 'dev' }, h);
 		expect(set.branch).toBe('dev');
+		localStorage.setItem('iam.github.defaultBranch.u/r', 'main');
+		const remembered = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
+		expect(remembered.branch).toBe('main');
 		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).not.toHaveBeenCalled();
-		const unknown = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
-		expect(unknown.branch).toBe('master');
-		expect(localStorage.getItem('iam.github.defaultBranch.u/r')).toBeNull();
 	});
 	it('signed in: the branch comes from the same lookup that opens the repository', async () => {
 		signIn({ name: 'n', email: 'e', token: 't' });
@@ -226,6 +225,15 @@ describe('openRepository', () => {
 		const repo = await openRepository({ userName: 'u', dataRepoName: 'r' }, h);
 		expect(repo.branch).toBe('main');
 		expect((h as unknown as { get: ReturnType<typeof vi.fn> }).get).toHaveBeenCalledTimes(1);
+	});
+	it('resolveBranch: a failed lookup gives HEAD (no guess of main or master) and is not remembered', async () => {
+		localStorage.clear();
+		const failing = http(async () => { throw new Error('offline'); });
+		expect(await resolveBranch({ userName: 'u', dataRepoName: 'r' }, failing)).toBe('HEAD');
+		expect(localStorage.getItem('iam.github.defaultBranch.u/r')).toBeNull();
+		const ok = http(async () => ({ default_branch: 'main' }));
+		expect(await resolveBranch({ userName: 'u', dataRepoName: 'r' }, ok)).toBe('main');
+		expect(localStorage.getItem('iam.github.defaultBranch.u/r')).toBe('main');
 	});
 	it('lazyRepository shares one lookup and retries after a failure', async () => {
 		signIn({ name: 'n', email: 'e', token: 't' });
