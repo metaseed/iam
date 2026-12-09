@@ -131,6 +131,15 @@ export function addSource(list: GithubRepoConfig[], entry: Partial<GithubRepoCon
 	return [...list, branch ? { userName, dataRepoName, branch } : { userName, dataRepoName }];
 }
 
+/** `list` with the entry of `oldKey` replaced in place by `entry`; unchanged when the entry is incomplete or would duplicate another one. */
+export function replaceSource(list: GithubRepoConfig[], oldKey: string, entry: Partial<GithubRepoConfig>): GithubRepoConfig[] {
+	const without = removeSource(list, oldKey);
+	const added = addSource(without, entry);
+	if (added === without) return list;
+	const i = list.findIndex((s) => sourceKey(s) === oldKey.toLowerCase());
+	return i < 0 ? added : [...added.slice(0, i), added[added.length - 1]!, ...added.slice(i, -1)];
+}
+
 export function removeSource(list: GithubRepoConfig[], key: string): GithubRepoConfig[] {
 	return list.filter((s) => sourceKey(s) !== key.toLowerCase());
 }

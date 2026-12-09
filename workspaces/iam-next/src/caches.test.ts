@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cacheDbName } from './caches.ts';
-import { addSource, normalizeConfig, readDefaultSource, readSources, removeSource, resolveSources, sourceKey, withRepoOverride, writeDefaultSource, writeSources, type AppConfig } from './config.ts';
+import { addSource, normalizeConfig, readDefaultSource, readSources, removeSource, replaceSource, resolveSources, sourceKey, withRepoOverride, writeDefaultSource, writeSources, type AppConfig } from './config.ts';
 
 const base = { userName: 'metasong', dataRepoName: 'iam-data' };
 const config: AppConfig = { hotkeys: {}, storage: { github: base } };
@@ -84,6 +84,13 @@ describe('sources', () => {
 		expect(addSource(a, { userName: 'ALICE', dataRepoName: 'Notes' })).toBe(a);
 		expect(addSource(a, { userName: 'bob' })).toBe(a);
 		expect(removeSource(a, 'Alice/Notes')).toEqual([]);
+	});
+	it('replaces a source in place', () => {
+		const list = [{ userName: 'a', dataRepoName: 'x' }, { userName: 'b', dataRepoName: 'y' }, { userName: 'c', dataRepoName: 'z' }];
+		expect(replaceSource(list, 'b/y', { userName: 'b', dataRepoName: 'y2', branch: 'dev' }).map(sourceKey)).toEqual(['a/x', 'b/y2', 'c/z']);
+		expect(replaceSource(list, 'a/x', { userName: 'c', dataRepoName: 'z' })).toBe(list); // would duplicate
+		expect(replaceSource(list, 'a/x', { userName: '', dataRepoName: 'q' })).toBe(list); // incomplete
+		expect(replaceSource(list, 'a/x', { userName: 'a', dataRepoName: 'x', branch: 'dev' })).toEqual([{ userName: 'a', dataRepoName: 'x', branch: 'dev' }, list[1], list[2]]);
 	});
 	it('stores a list and removes it when empty', () => {
 		const s = memory();

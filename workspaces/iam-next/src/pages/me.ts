@@ -2,7 +2,7 @@
 // read-only through the public raw endpoint. The caches were created for the old credentials, so the page reloads
 // after a change instead of patching them.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
-import { addSource, loadBaseConfig, loadConfig, loadSources, overrideForLogin, readDefaultSource, readRepoOverride, readSources, removeSource, sourceKey, writeDefaultSource, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
+import { addSource, diffRepoOverride, loadBaseConfig, loadConfig, loadSources, overrideForLogin, readDefaultSource, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDefaultSource, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
 import { verifyToken } from '../github/verify.ts';
@@ -45,6 +45,12 @@ export class MePage extends UIElement {
 	/** Keys of the sources that come from config.json (they cannot be removed here). */
 	readonly #fileKeys = state<Set<string>>(new Set());
 
+	/** config.json's default source (the override applied), the only config source that can be edited here, and the file value for the diff. */
+	readonly #configDefault = state('');
+	readonly #base = state<GithubRepoConfig | undefined>(undefined);
+	readonly #editKey = state<string | undefined>(undefined);
+	readonly #formOpen = state(false);
+
 	readonly #oauth = state<OAuthConfig | undefined>(undefined);
 
 	/** Where GitHub sends the user back to: this page, under the app's base path. */
@@ -54,8 +60,10 @@ export class MePage extends UIElement {
 
 	protected override connect(): void {
 		void loadSources().then((list) => { this.#sources.set(list); this.#repo.set(list[0] ? `${list[0].userName}/${list[0].dataRepoName}` : ''); }).catch(() => {});
+		void loadBaseConfig().then(({ storage }) => this.#base.set(storage.github)).catch(() => {});
 		void loadConfig()
 			.then(({ storage, oauth }) => {
+				this.#configDefault.set(sourceKey(storage.github));
 				this.#fileKeys.set(new Set((storage.sources ?? [storage.github]).map(sourceKey)));
 				this.#oauth.set(oauth);
 				// Back from GitHub with ?code=...: finish the login (the address is cleaned first, so a reload does not repeat it).
@@ -109,6 +117,12 @@ export class MePage extends UIElement {
 		}
 	}
 
+	/** Opens the form with the values of the source of `key`. */
+	#edit(key: string): void {
+		this.#editKey.set(key);
+		this.#formOpen.set(true);
+	}
+
 	/** One row of three fields (user, repository, branch). */
 	#fields(values: Partial<GithubRepoConfig>, placeholders: Partial<GithubRepoConfig>, required: boolean) {
 		const field = (label: string, key: keyof GithubRepoConfig) =>
@@ -124,6 +138,8 @@ export class MePage extends UIElement {
 		const fromFile = this.#fileKeys.get();
 		const extra = readSources();
 		const override = readRepoOverride();
+		const editKey = this.#editKey.get();
+		const editing = editKey ? sources.find((s) => sourceKey(s) === editKey) : undefined;
 		const row = (s: GithubRepoConfig, i: number) => {
 			const key = sourceKey(s);
 			const inFile = fromFile.has(key);
@@ -131,6 +147,7 @@ export class MePage extends UIElement {
 				<label class="pick"><input type="radio" name="default" .checked=${i === 0} @change=${() => { writeDefaultSource(key); location.reload(); }} />
 					<span class="chip">GitHub</span> <code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>${i === 0 ? t` <span class="chip">default</span>` : null}</label>
 				<span class="row-end">
+					${!inFile || key === this.#configDefault.get() ? t`<button type="button" class="text" aria-label=${`Edit ${s.userName}/${s.dataRepoName}`} @click=${() => this.#edit(key)}>Edit</button>` : null}
 					${inFile ? t`<span class="hint">${override && i === sources.findIndex((x) => fromFile.has(sourceKey(x))) ? 'config.json, edited here' : 'config.json'}</span>` : null}
 					${inFile && override ? t`<button type="button" class="text" @click=${() => { writeRepoOverride(undefined); location.reload(); }}>Reset</button>` : null}
 					${inFile ? null : t`<button type="button" class="text danger" aria-label=${`Remove ${s.userName}/${s.dataRepoName}`} @click=${() => { writeSources(removeSource(extra, key)); if (readDefaultSource() === key) writeDefaultSource(undefined); location.reload(); }}>Remove</button>`}
@@ -141,16 +158,25 @@ export class MePage extends UIElement {
 			<h2>Data repositories</h2>
 			<p class="hint">Docs of all repositories are shown in one list. New docs go to the default one.</p>
 			<div class="sources" role="radiogroup" aria-label="Default data repository">${sources.map(row)}</div>
-			<details class="add"><summary>Add a repository</summary>
+			<details class="add" ?open=${this.#formOpen.get()} @toggle=${(e: Event) => { const open = (e.currentTarget as HTMLDetailsElement).open; this.#formOpen.set(open); if (!open) this.#editKey.set(undefined); }}>
+				<summary>${editing ? `Edit ${editing.userName}/${editing.dataRepoName}` : 'Add a repository'}</summary>
 				<form @submit=${(e: Event) => {
 					e.preventDefault();
 					const data = new FormData(e.currentTarget as HTMLFormElement);
 					const get = (k: string) => String(data.get(k) ?? '').trim();
-					writeSources(addSource(extra, { userName: get('userName'), dataRepoName: get('dataRepoName'), branch: get('branch') }));
+					const entered = { userName: get('userName'), dataRepoName: get('dataRepoName'), branch: get('branch') };
+					const old = this.#editKey.peek();
+					if (!old) writeSources(addSource(extra, entered));
+					else {
+						// A config.json source can only be edited for the default one, as a browser-only override.
+						if (fromFile.has(old)) { const base = this.#base.peek(); writeRepoOverride(base ? diffRepoOverride(base, entered) : entered); }
+						else writeSources(replaceSource(extra, old, entered));
+						if (readDefaultSource() === old) writeDefaultSource(sourceKey(entered));
+					}
 					location.reload();
 				}}>
-					${this.#fields({}, {}, true)}
-					<p class="actions"><button class="primary" type="submit">Add and reload</button></p>
+					${this.#fields(editing ?? {}, {}, true)}
+					<p class="actions"><button class="primary" type="submit">${editing ? 'Save and reload' : 'Add and reload'}</button>${editing ? t`<button type="button" @click=${() => { this.#editKey.set(undefined); this.#formOpen.set(false); }}>Cancel</button>` : null}</p>
 				</form>
 			</details>
 		</section>`;
