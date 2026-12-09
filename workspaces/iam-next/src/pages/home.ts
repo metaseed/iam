@@ -33,8 +33,12 @@ export class HomePage extends UIElement {
 			.doc-card { position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
 			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
 			.doc-link:hover .doc-title { text-decoration: underline; }
-			.doc-id { position: absolute; top: var(--iam-space-2); right: var(--iam-space-4); font-size: var(--iam-font-size-small); color: var(--iam-on-surface-muted); }
-			.doc-src { align-self: flex-start; font-size: var(--iam-font-size-small); line-height: 1.4; padding: 0 var(--iam-space-2); border-radius: var(--iam-radius-full); color: var(--iam-on-surface-muted); background: color-mix(in srgb, var(--iam-primary) 14%, var(--iam-surface-2)); }
+			/* top right: the source (only on hover or focus, always on touch) next to the id */
+			.doc-id { position: absolute; top: var(--iam-space-2); right: var(--iam-space-4); display: flex; align-items: center; gap: var(--iam-space-1); font-size: var(--iam-font-size-small); line-height: 1.4; color: var(--iam-on-surface-muted); pointer-events: none; }
+			.doc-src { padding: 0 var(--iam-space-2); border-radius: var(--iam-radius-full); background: color-mix(in srgb, var(--iam-surface-2) 88%, var(--iam-primary)); opacity: 0; transition: opacity 0.12s; }
+			.doc-card:hover .doc-src, .doc-card:focus-within .doc-src { opacity: 1; }
+			@media (hover: none) { .doc-src { opacity: 1; } }
+			@media (prefers-reduced-motion: reduce) { .doc-src { transition: none; } }
 			.doc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--iam-space-1); }
 			.doc-title { font-size: 1.375rem; font-weight: 400; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-inline-end: 2.5rem; }
 			.doc-summary { font-size: 1rem; line-height: 1.2; color: var(--iam-on-surface-muted); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
@@ -156,16 +160,15 @@ export class HomePage extends UIElement {
 		const { src, meta: doc } = entry;
 		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
 		return t`
-			<article class="doc-card">
+			<article class="doc-card" title=${list.sources.length > 1 ? src : ''}>
 				<a class="doc-link" href=${href}>
 					<span class="doc-info">
-						${list.sources.length > 1 ? t`<span class="doc-src" title=${src}>${src.split('/')[1] ?? src}</span>` : null}
 						<strong class="doc-title">${doc.title}</strong>
 						<span class="doc-summary">${doc.summary}</span>
 					</span>
 					${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
 				</a>
-				<span class="doc-id" aria-hidden="true">${String(doc.id)}</span>
+				<span class="doc-id" aria-hidden="true">${list.sources.length > 1 ? t`<span class="doc-src">${src.split('/')[1] ?? src}</span>` : null}<span>${String(doc.id)}</span></span>
 				<button type="button" class="icon doc-delete" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, entry)}>${unsafeHtml(svgIcon('trash'))}</button>
 			</article>`;
 	}
