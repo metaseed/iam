@@ -3,14 +3,16 @@
 import { computed, css, state, switchCase, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
 import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
-import { searchParam } from '@std-ui/router';
+import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { svgIcon } from '../ui/icons.ts';
-import { createDecorators, decorate } from '../markdown/decorate.ts';
+import { features } from '../features/doc/index.ts';
+import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
+import { renderMarkdown } from '../markdown/render.ts';
 import { isOnline } from '../lib/online.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 
@@ -19,6 +21,7 @@ export class DocView extends UIElement {
 	static override styles = [
 		pageStyles,
 		markdownStyles,
+		...featureStyles(features),
 		css`
 			.doc-notice { margin-bottom: 1rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of the search, me and theme icons), as in the editor */
@@ -67,14 +70,12 @@ export class DocView extends UIElement {
 				return true as const;
 			},
 		);
-		this.#rendered = renderedDoc(() => this.#store.get()?.contents.getByKey(Number(this.docId))?.content);
+		this.#rendered = renderedDoc(() => this.#store.get()?.contents.getByKey(Number(this.docId))?.content, (source) => renderMarkdown(source, hostEnv(features, 'view')));
 	}
 
 	/** The rendered doc the widgets were inserted for, and the function that removes them again. */
 	#decoratedFor?: object;
 	#undecorate?: () => void;
-	readonly #decorators = createDecorators();
-
 	/** Runs after each render: when the doc changed, insert the widgets into the new html (once, not per render). */
 	protected override updated(): void {
 		const value = this.#rendered?.get();
@@ -83,9 +84,9 @@ export class DocView extends UIElement {
 		this.#undecorate?.();
 		this.#decoratedFor = value;
 		const tag = (name: string) => this.#store.get()?.tags.getByKey(name); // read in the widget's template: reactive
-		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src, history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
+		this.#undecorate = mountView(features, article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src, history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
 		 docMeta: (id) => this.#store.get()?.metas.getByKey(id),
-		 metaSignal: (id) => computed(() => this.#store.get()?.metas.getByKey(id)) }, this.#decorators);
+		 metaSignal: (id) => computed(() => this.#store.get()?.metas.getByKey(id)) }, (url) => this.#navigate(url));
 	}
 
 	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */
@@ -98,6 +99,13 @@ export class DocView extends UIElement {
 		this.#undecorate?.();
 		this.#decoratedFor = this.#undecorate = undefined;
 		this.#load?.dispose();
+	}
+
+	/** Goes to an app url through the router (for the features). */
+	#navigate(url: string): void {
+		const router = (this.closest('std-router') as StdRouter | null)?.router;
+		if (router) router.navigate(url);
+		else location.assign(url);
 	}
 
 	protected override template() {

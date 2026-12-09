@@ -17,12 +17,10 @@ import { trackScroll } from '../lib/scroll-hide.ts';
 import { onSwipe } from '../lib/swipe.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
-import { codeActions } from '../markdown/code.ts';
-import { decorate, subPageDecorator, tagsDecorator, tocDecorator, versionDecorator } from '../markdown/decorate.ts';
-import { mathDecorator } from '../markdown/math.ts';
-import { mermaidDecorator } from '../markdown/mermaid.ts';
+import { features } from '../features/doc/index.ts';
+import { attach, attachEditor, enhance, featureStyles, hostEnv, widgetsOf } from '../features/doc/feature.ts';
+import { decorate } from '../markdown/decorate.ts';
 import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
-import { scriptDecorator } from '../markdown/script-run.ts';
 import { markdownStyles } from '../markdown/styles.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
 import type { EditorView } from '@codemirror/view';
@@ -61,6 +59,7 @@ const PREVIEW_DELAY = 300;
 export class DocEditView extends UIElement {
 	static override styles = [
 		markdownStyles,
+		...featureStyles(features),
 		css`
 			/* when the top bar hides (--iam-bar-offset < 0) the page moves up under it and grows by the same amount */
 			:host { display: flex; flex-direction: column; margin-top: var(--iam-bar-offset, 0px); box-sizing: border-box; height: calc(100dvh - var(--iam-bar-height, 3.5rem) - var(--iam-bar-offset, 0px)); transition: var(--iam-bar-layout-transition, none); padding: 0.5rem; gap: 0.5rem; }
@@ -140,12 +139,12 @@ export class DocEditView extends UIElement {
 		if (this.#previewOn || !host) return;
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
-		this.#stops.push(codeActions(host)); // one delegated listener for the code block buttons
 		this.#stops.push(this.#swipePanes(host.closest('iam-split') ?? host));
-		this.#stops.push(scriptDecorator(host, { meta: {} }, null) as () => void); // run buttons: delegated, wired once
+		this.#stops.push(attach(features, { host, kind: 'preview', doc: { meta: {} }, navigate: (url) => this.#navigate(url) }));
 		this.#stops.push(() => this.#undecorate?.());
 		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
 		if (editorView) {
+			this.#stops.push(attachEditor(features, { host, view: editorView, blocks: view, lines: () => this.#lines, showEditor: () => this.#showEditor(), query: (name) => new URLSearchParams(location.search).get(name) ?? undefined }));
 			this.#stops.push(syncScroll({ view: editorView, preview: host, blocks: () => ({ lines: this.#lines, elements: view.elements() }) }));
 			// Scrolling either pane hides and shows the app's top bar (the page itself does not scroll).
 			this.#stops.push(trackScroll(editorView.scrollDOM), trackScroll(host));
@@ -161,13 +160,11 @@ export class DocEditView extends UIElement {
 				edit?.touch();
 				clearTimeout(this.#timer);
 				const render = () => {
-					const { blocks, lines, meta } = renderBlocks(text);
+					const { blocks, lines, meta } = renderBlocks(text, hostEnv(features, 'preview'));
 					this.#lines = lines;
 					const changed = view.update(blocks);
 					if (changed.inserted) {
-						// new diagrams and formulas only; done ones are skipped
-						mermaidDecorator(host, { meta: {} }, null);
-						mathDecorator(host, { meta: {} }, null);
+						enhance(features, host, { meta: {} }); // new diagrams and formulas only; done ones are skipped
 					}
 					this.#refreshWidgets(host, meta);
 				};
@@ -178,6 +175,17 @@ export class DocEditView extends UIElement {
 		);
 	}
 
+	/** Handsets show one pane at a time: brings the editor pane to the front. */
+	#showEditor(): void {
+		if (isHandset().peek() && this.#pane.peek() !== 'edit') this.#pane.set('edit');
+	}
+
+	/** Goes to an app url through the router (for the features). */
+	#navigate(url: string): void {
+		const router = (this.closest('std-router') as StdRouter | null)?.router;
+		if (router) router.navigate(url);
+		else location.assign(url);
+	}
 	/** The `hotkeys` of `config.json` that name an editor command (Heading, ...), active while the editor has the focus. */
 	async #bindHotkeys(): Promise<void> {
 		const { hotkeys } = await loadConfig().catch(() => ({ hotkeys: {} as Record<string, string[]> }));
@@ -213,7 +221,7 @@ export class DocEditView extends UIElement {
 				loadMetas: (ids) => void Promise.all(ids.map(async (n) => { try { for await (const _ of storeCache.readMeta(n)); } catch (e) { console.warn('sub page meta', n, e); } })),
 				history: id === undefined ? undefined : () => caches.githubCache.history(id, this.format ?? 'md'),
 			},
-			[versionDecorator, tocDecorator, tagsDecorator, subPageDecorator],
+			widgetsOf(features),
 		);
 	}
 
@@ -341,7 +349,7 @@ export class DocEditView extends UIElement {
 						</div>
 						<iam-editor .value=${formBind(edit.text)} @history-change=${(e: CustomEvent<{ undo: boolean; redo: boolean }>) => this.#canHistory.set(e.detail)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
 					</div>
-					<article class="preview"></article>
+					<article class="preview editable"></article>
 				</iam-split>`;
 		};
 	}

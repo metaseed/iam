@@ -7,7 +7,7 @@ import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { confirm } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
-import { labelColor } from '../ui/tags.ts';
+import { labelColor } from '../features/doc/meta/tags/tags.ts';
 import { createTagCloud, isColor, type TagCloud } from './tag-cloud.ts';
 
 const value = (e: Event) => (e.target as HTMLInputElement).value;

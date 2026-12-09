@@ -2,7 +2,10 @@
 // the ~20 plugins of the old viewer are ported in Phase 4.
 import MarkdownIt from 'markdown-it';
 import { load } from 'js-yaml';
+import { slugify } from './slug.ts';
 import { useBasicPlugins } from './plugins.ts';
+import { features } from '../features/doc/index.ts';
+import { installMarkdown, type RenderEnv } from '../features/doc/feature.ts';
 
 export interface HeadMeta {
 	author?: string;
@@ -31,22 +34,13 @@ export function splitHeadMeta(source: string): { meta: HeadMeta; body: string; s
 	return { meta, body: (m[1] ?? '') + source.slice(m[0].length), skip };
 }
 
-export interface TocItem {
-	/** 1-6 */
-	level: number;
-	id: string;
-	text: string;
-}
-
-/** Heading text to an id: lower case, spaces to `-`, letters (any script), digits, `_` and `-` kept. */
-export function slugify(text: string): string {
-	return text.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '') || 'section';
-}
+export { slugify, type TocItem } from './slug.ts';
 
 const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
 // linkify-it v6 (markdown-it 15) turned fuzzy links off; keep bare `example.com` linkified.
 md.linkify.set({ fuzzyLink: true });
 useBasicPlugins(md);
+installMarkdown(md, features);
 
 // Gives every heading a unique `id`, so deep links work from the first render.
 md.core.ruler.push('heading_ids', (state) => {
@@ -74,9 +68,9 @@ md.core.ruler.push('heading_ids', (state) => {
  * order. Rendering the whole doc first keeps footnotes, reference links and definition lists working; only the
  * output is split. Joining the blocks gives the same html as `renderMarkdown`.
  */
-export function renderBlocks(source: string): { blocks: string[]; lines: number[]; meta: HeadMeta } {
+export function renderBlocks(source: string, hostEnv: RenderEnv = {}): { blocks: string[]; lines: number[]; meta: HeadMeta } {
 	const { meta, body, skip } = splitHeadMeta(source);
-	const env = {};
+	const env: RenderEnv = { ...hostEnv, skip };
 	const tokens = md.parse(body, env);
 	const blocks: string[] = [];
 	// 0-based line of the source where each block starts (for scroll sync); kept apart from the html so that a
@@ -101,7 +95,9 @@ export function renderBlocks(source: string): { blocks: string[]; lines: number[
 	return { blocks, lines, meta };
 }
 
-export function renderMarkdown(source: string): { html: string; meta: HeadMeta } {
-	const { meta, body } = splitHeadMeta(source);
-	return { html: md.render(body), meta };
+
+/** Renders the whole body once (`env` is for the features' plugins, see `Feature.env`). */
+export function renderMarkdown(source: string, env: RenderEnv = {}): { html: string; meta: HeadMeta } {
+	const { meta, body, skip } = splitHeadMeta(source);
+	return { html: md.render(body, { ...env, skip }), meta };
 }

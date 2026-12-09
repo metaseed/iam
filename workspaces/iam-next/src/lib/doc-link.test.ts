@@ -10,3 +10,9 @@ describe('docHref', () => {
 		expect(docHref('doc', 5, 'md', 'Alice/Notes')).toBe('/doc?id=5&f=md&src=alice%2Fnotes');
 	});
 });
+
+describe('docHref line', () => {
+	it('adds the 1-based line to open the editor at', () => {
+		expect(docHref('edit', 5, 'md', undefined, 12)).toBe('/edit?id=5&f=md&line=12');
+	});
+});
