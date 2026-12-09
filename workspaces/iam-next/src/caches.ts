@@ -16,12 +16,12 @@ export function cacheDbName(base: GithubRepoConfig, used: GithubRepoConfig): str
 	return sourceKey(base) === sourceKey(used) ? cacheSchema.name : `${cacheSchema.name}:${sourceKey(used)}`;
 }
 
-function open(source: GithubRepoConfig): Promise<Caches> {
+function open(source: GithubRepoConfig, defaultSource: GithubRepoConfig): Promise<Caches> {
 	const key = sourceKey(source);
 	let p = sets.get(key);
 	if (!p) {
 		p = loadBaseConfig().then((base) => {
-			const caches = createCaches({ github: source, dbName: cacheDbName(base.storage.github, source) });
+			const caches = createCaches({ github: source, dbName: cacheDbName(base.storage.github, source), src: key === sourceKey(defaultSource) ? undefined : key });
 			caches.start();
 			return Object.assign(caches, { source, key });
 		});
@@ -40,12 +40,12 @@ export async function getCaches(src?: string): Promise<Caches> {
 	const wanted = src?.toLowerCase();
 	const source = wanted ? sources.find((s) => sourceKey(s) === wanted) : sources[0];
 	if (!source) throw new Error(`Unknown data source: ${src}`);
-	return open(source);
+	return open(source, sources[0]!);
 }
 
 /** The caches of every source, default first (a failing source does not hide the others). */
 export async function getAllCaches(): Promise<Caches[]> {
 	const sources = await loadSources();
-	const all = await Promise.allSettled(sources.map(open));
+	const all = await Promise.allSettled(sources.map((s) => open(s, sources[0]!)));
 	return all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
 }

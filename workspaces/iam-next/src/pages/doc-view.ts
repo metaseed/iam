@@ -5,6 +5,7 @@ import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import { searchParam } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
+import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { svgIcon } from '../ui/icons.ts';
@@ -30,6 +31,7 @@ export class DocView extends UIElement {
 
 	@searchParam('id') readonly docId?: string;
 	@searchParam('f') readonly format?: string;
+	@searchParam('src') readonly src?: string;
 
 	/** Only tracks loading and errors; the content itself comes from the store. */
 	#load?: Resource<true>;
@@ -57,7 +59,7 @@ export class DocView extends UIElement {
 		this.#load = resource(
 			() => (this.docId ? { id: Number(this.docId), format: this.format ?? 'md' } : undefined),
 			async ({ id, format }) => {
-				const { store, storeCache } = await getCaches();
+				const { store, storeCache } = await getCaches(this.src);
 				this.#store.set(store);
 				store.currentId.set(id);
 				for await (const _ of storeCache.readContent(id, format)); // cached copy first, then a newer one
@@ -81,14 +83,14 @@ export class DocView extends UIElement {
 		this.#undecorate?.();
 		this.#decoratedFor = value;
 		const tag = (name: string) => this.#store.get()?.tags.getByKey(name); // read in the widget's template: reactive
-		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, history: () => getCaches().then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
+		this.#undecorate = decorate(article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src, history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
 		 docMeta: (id) => this.#store.get()?.metas.getByKey(id),
 		 metaSignal: (id) => computed(() => this.#store.get()?.metas.getByKey(id)) }, this.#decorators);
 	}
 
 	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */
 	#loadMetas(ids: readonly number[]): void {
-		void getCaches().then(({ storeCache }) =>
+		void getCaches(this.src).then(({ storeCache }) =>
 			Promise.all(ids.map(async (id) => { try { for await (const _ of storeCache.readMeta(id)); } catch (e) { console.warn('sub page meta', id, e); } })));
 	}
 
@@ -115,7 +117,7 @@ export class DocView extends UIElement {
 					stale: () => t`<p class="callout warning doc-notice" role="status">Could not check for a newer version: ${this.#staleReason} Showing the saved copy.</p>`,
 					none: () => null,
 				})}
-				${isSignedIn() ? t`<div class="head"><a class="icon" href=${`/edit?id=${this.docId}&f=${this.format ?? 'md'}`} aria-label="Edit" title="Edit">${unsafeHtml(svgIcon('edit'))}</a></div>` : null}
+				${isSignedIn() ? t`<div class="head"><a class="icon" href=${docHref('edit', this.docId, this.format ?? 'md', this.src)} aria-label="Edit" title="Edit">${unsafeHtml(svgIcon('edit'))}</a></div>` : null}
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}

@@ -20,18 +20,20 @@ export interface CachesOptions {
 	idb?: Idb;
 	/** Name of the IndexedDB database; default `cacheSchema.name`. A different repository needs a different one. */
 	dbName?: string;
+	/** `user/repo` of a source that is not the default one; goes into the doc url stored in the issue body. */
+	src?: string;
 	store?: DocStore;
 	autoSaver?: DbAutoSaverOptions;
 }
 
-export const defaultContentUrl = (id: number, title: string, format: string): string =>
-	`${location.origin}${import.meta.env.BASE_URL}doc?id=${id}&f=${format}&title=${encodeURIComponent(title)}`;
+export const defaultContentUrl = (id: number, title: string, format: string, src?: string): string =>
+	`${location.origin}${import.meta.env.BASE_URL}doc?id=${id}&f=${format}${src ? `&src=${encodeURIComponent(src)}` : ''}&title=${encodeURIComponent(title)}`;
 
 export function createCaches(options: CachesOptions) {
 	const store = options.store ?? new DocStore();
 	const idb = options.idb ?? new Idb(options.dbName ? { ...cacheSchema, name: options.dbName } : cacheSchema);
 	const github = new GithubCache(options.repository ?? lazyRepository(options.github, options.http), {
-		contentUrl: options.contentUrl ?? defaultContentUrl,
+		contentUrl: options.contentUrl ?? ((id, title, format) => defaultContentUrl(id, title, format, options.src)),
 		onLabels: (labels) => store.tags.upsertMany(labels.map((l) => ({ name: l.name, color: l.color, description: l.description, default: l.default }))),
 		onIdRange: ({ low, high }) => {
 			const oldHigh = store.idRangeHigh.peek();

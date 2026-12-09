@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cacheDbName } from './caches.ts';
-import { readSources, resolveSources, sourceKey, writeSources, type AppConfig } from './config.ts';
+import { addSource, readSources, removeSource, resolveSources, sourceKey, writeSources, type AppConfig } from './config.ts';
 
 const base = { userName: 'metasong', dataRepoName: 'iam-data' };
 const config: AppConfig = { hotkeys: {}, storage: { github: base } };
@@ -34,6 +34,13 @@ describe('sources', () => {
 		expect(readSources(memory('nope'))).toEqual([]);
 		expect(readSources(memory('{"a":1}'))).toEqual([]);
 		expect(readSources(memory())).toEqual([]);
+	});
+	it('adds a source once and removes it by key', () => {
+		const a = addSource([], { userName: ' alice ', dataRepoName: 'notes', branch: ' ' });
+		expect(a).toEqual([{ userName: 'alice', dataRepoName: 'notes' }]);
+		expect(addSource(a, { userName: 'ALICE', dataRepoName: 'Notes' })).toBe(a);
+		expect(addSource(a, { userName: 'bob' })).toBe(a);
+		expect(removeSource(a, 'Alice/Notes')).toEqual([]);
 	});
 	it('stores a list and removes it when empty', () => {
 		const s = memory();

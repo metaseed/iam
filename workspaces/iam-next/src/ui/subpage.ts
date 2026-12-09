@@ -1,5 +1,6 @@
 // Replaces `i-subpage` (view part): links to the sub pages of a doc, titled from the cache when the title is known.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
+import { docHref } from '../lib/doc-link.ts';
 
 @tag('iam-subpage')
 export class SubPage extends UIElement {
@@ -18,12 +19,15 @@ export class SubPage extends UIElement {
 	/** Title of a doc; read in the template, so titles that load later update the list. */
 	readonly titleOf = state<(id: number) => string | undefined>(() => undefined);
 
+	/** Source of the doc (`user/repo`); sub pages live in the same repository. Empty: the default source. */
+	readonly src = state<string | undefined>(undefined);
+
 	protected override template() {
 		return () => {
 			const ids = this.ids.get();
 			if (!ids.length) return;
 			return t`<nav aria-label="Sub pages"><h2>Sub pages</h2><ul>${ids.map(
-				(id) => t`<li><a href=${`/doc?id=${id}&f=${this.formatOf.get()(id) || 'md'}`}>${this.titleOf.get()(id) || `#${id}`}</a></li>`,
+				(id) => t`<li><a href=${docHref('doc', id, this.formatOf.get()(id) || 'md', this.src.get())}>${this.titleOf.get()(id) || `#${id}`}</a></li>`,
 			)}</ul></nav>`;
 		};
 	}

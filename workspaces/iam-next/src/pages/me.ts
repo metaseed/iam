@@ -2,7 +2,7 @@
 // read-only through the public raw endpoint. The caches were created for the old credentials, so the page reloads
 // after a change instead of patching them.
 import { state, t, tag, UIElement } from '@std-ui/core';
-import { diffRepoOverride, loadBaseConfig, loadConfig, overrideForLogin, readRepoOverride, writeRepoOverride, type GithubRepoConfig } from '../config.ts';
+import { addSource, diffRepoOverride, loadBaseConfig, loadConfig, overrideForLogin, readRepoOverride, readSources, removeSource, sourceKey, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
 import { verifyToken } from '../github/verify.ts';
@@ -105,6 +105,27 @@ export class MePage extends UIElement {
 			</form>`;
 	}
 
+	/** More data repositories: their docs are listed together with the ones above (the repository above is the default). */
+	#sourcesForm() {
+		const extra = readSources();
+		return t`<h2>More data repositories</h2>
+			<p>${extra.length ? 'Their docs are shown together with the ones of the repository above, which stays the default for new docs.' : 'None. Add a repository to show its docs in the same list.'}</p>
+			${extra.length ? t`<ul class="sources">${extra.map((s) => t`<li><code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>
+				<button type="button" @click=${() => { writeSources(removeSource(extra, sourceKey(s))); location.reload(); }}>Remove</button></li>`)}</ul>` : null}
+			<form @submit=${(e: Event) => {
+				e.preventDefault();
+				const data = new FormData(e.currentTarget as HTMLFormElement);
+				const get = (k: string) => String(data.get(k) ?? '').trim();
+				writeSources(addSource(extra, { userName: get('userName'), dataRepoName: get('dataRepoName'), branch: get('branch') }));
+				location.reload();
+			}}>
+				<label>User<input name="userName" autocomplete="off" required /></label>
+				<label>Repository<input name="dataRepoName" autocomplete="off" required /></label>
+				<label>Branch<input name="branch" autocomplete="off" placeholder="the repository's default branch if not set" /></label>
+				<p><button type="submit">Add and reload</button></p>
+			</form>`;
+	}
+
 	protected override template() {
 		return () => {
 			const me = credentials.get();
@@ -112,7 +133,7 @@ export class MePage extends UIElement {
 				return t`<h1>Me</h1>
 					<p role="status">Signed in as <strong>${me.name}</strong>${this.#repo.get() ? t`. Docs are saved to <code>${this.#repo.get()}</code>.` : null}</p>
 					<p><button type="button" @click=${() => { signOut(); location.reload(); }}>Sign out</button></p>
-					${this.#repoForm()}`;
+					${this.#repoForm()}${this.#sourcesForm()}`;
 			}
 			return t`<h1>Me</h1>
 				<p>Not signed in: docs can be read but not changed. Sign in with a GitHub personal access token that can write to ${this.#repo.get() ? t`<code>${this.#repo.get()}</code>` : 'the data repository'}. It is kept in this browser only.</p>
@@ -128,7 +149,7 @@ export class MePage extends UIElement {
 					${this.#error.get() ? t`<p class="callout danger" role="alert">${this.#error.get()}</p>` : null}
 					<p><button class="primary" type="submit" ?disabled=${this.#busy.get()}>${this.#busy.get() ? 'Checking...' : 'Sign in'}</button></p>
 				</form>
-				${this.#repoForm()}`;
+				${this.#repoForm()}${this.#sourcesForm()}`;
 		};
 	}
 }

@@ -98,6 +98,19 @@ export function writeSources(list: GithubRepoConfig[], storage: Pick<Storage, 's
 	else storage.removeItem(SOURCES_KEY);
 }
 
+/** `list` plus `entry`; unchanged when the entry has no user or repository or is already there (by key). */
+export function addSource(list: GithubRepoConfig[], entry: Partial<GithubRepoConfig>): GithubRepoConfig[] {
+	const userName = entry.userName?.trim() ?? '';
+	const dataRepoName = entry.dataRepoName?.trim() ?? '';
+	const branch = entry.branch?.trim();
+	if (!userName || !dataRepoName || list.some((s) => sourceKey(s) === sourceKey({ userName, dataRepoName }))) return list;
+	return [...list, branch ? { userName, dataRepoName, branch } : { userName, dataRepoName }];
+}
+
+export function removeSource(list: GithubRepoConfig[], key: string): GithubRepoConfig[] {
+	return list.filter((s) => sourceKey(s) !== key.toLowerCase());
+}
+
 /**
  * All sources in use, default first, without duplicates (by key). The first is the repository of `config.json` with the
  * Me page override applied (what the app used before there were several); the stored extra sources follow.

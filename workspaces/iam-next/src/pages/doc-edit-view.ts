@@ -7,6 +7,7 @@ import { svgIcon } from '../ui/icons.ts';
 import { formBind } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
+import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
@@ -91,6 +92,7 @@ export class DocEditView extends UIElement {
 	];
 
 	@searchParam('id') readonly docId?: string;
+	@searchParam('src') readonly src?: string;
 	@searchParam('f') readonly format?: string;
 
 	#load?: Resource<DocEdit>;
@@ -108,7 +110,7 @@ export class DocEditView extends UIElement {
 		this.#load = resource(
 			() => (this.docId ? { id: this.docId, format: this.format ?? 'md' } : undefined),
 			async ({ id, format }) => {
-				const caches = (this.#caches = await getCaches());
+				const caches = (this.#caches = await getCaches(this.src));
 				const { store, storeCache } = caches;
 				let docId: number;
 				if (id === 'new') {
@@ -268,7 +270,7 @@ export class DocEditView extends UIElement {
 		for (const file of files) {
 			try {
 				snackbar(`Uploading ${file.name}...`);
-				const { githubCache } = await getCaches();
+				const { githubCache } = await getCaches(this.src);
 				const url = await githubCache.uploadFile(id, 'image', file.name, await fileToBase64(await resizeImage(file)));
 				const view = this.querySelector<IamEditor>('iam-editor')?.view;
 				view?.dispatch(view.state.replaceSelection(imageMarkdown(file.name, url)));
@@ -287,7 +289,7 @@ export class DocEditView extends UIElement {
 			return;
 		}
 		snackbar('Saved.');
-		if (edit.isNew) (this.closest('std-router') as StdRouter | null)?.router.navigate(`/edit?id=${id}&f=md`, { replace: true });
+		if (edit.isNew) (this.closest('std-router') as StdRouter | null)?.router.navigate(docHref('edit', id, 'md', this.src), { replace: true });
 	}
 
 	/** Save button with a status dot: red = only in memory, blue = on this device but not on GitHub, spinner = sending to GitHub. */
@@ -309,7 +311,7 @@ export class DocEditView extends UIElement {
 			const edit = this.#edit.get();
 			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
 			if (!edit) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
-			const doc = edit.isNew ? '' : `/doc?id=${this.docId}&f=${this.format ?? 'md'}`;
+			const doc = edit.isNew ? '' : docHref('doc', this.docId, this.format ?? 'md', this.src);
 			return t`
 				<div class="head">
 					<button type="button" class="icon" aria-label="Change note" title="Change note" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.set(!this.#noteOpen.get())}>${unsafeHtml(svgIcon('note'))}</button>

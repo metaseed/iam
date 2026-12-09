@@ -26,6 +26,8 @@ export interface DecorateContext {
 	/** The meta of a doc as a signal, for widgets that show it. */
 	metaSignal?: (id: number) => ReadableSignal<DocMeta | undefined>;
 	format?: string;
+	/** Source (`user/repo`) of the doc; absent for the default source. */
+	src?: string;
 	/** Loads the metas of docs the store may not have yet (sub pages); errors are the caller's to log. */
 	loadMetas?: (ids: readonly number[]) => void;
 	/** Loads the commits of this doc for the version widget's history list. */
@@ -87,12 +89,12 @@ export const versionDecorator: Decorator = (article, { id, metaSignal, history }
 };
 
 /** Links to the sub pages; shown even when the list is empty in the old app, here only when there are some (editing: Phase 5). */
-export const subPageDecorator: Decorator = (article, { meta, docMeta, loadMetas }, before) => {
+export const subPageDecorator: Decorator = (article, { meta, docMeta, loadMetas, src }, before) => {
 	if (!meta.subPage?.length) return;
 	const titleOf = (id: number) => docMeta?.(id)?.title;
 	const formatOf = (id: number) => docMeta?.(id)?.format;
 	loadMetas?.(meta.subPage);
-	const w = render(t`<iam-subpage .ids=${meta.subPage} .formatOf=${formatOf} .titleOf=${titleOf}></iam-subpage>`, article, { before });
+	const w = render(t`<iam-subpage .ids=${meta.subPage} .src=${src} .formatOf=${formatOf} .titleOf=${titleOf}></iam-subpage>`, article, { before });
 	return () => w.dispose();
 };
 
