@@ -8,14 +8,15 @@
 // and grey in the top right corner, the delete button shown on hover.
 import { css, t, tag, state, unsafeHtml, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
-import { getCaches } from '../caches.ts';
+import { getAllCaches } from '../caches.ts';
+import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { svgIcon } from '../ui/icons.ts';
 import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
-import { createDocList, type DocList } from './doc-list.ts';
-import type { DocMeta } from '../cache/model.ts';
+import { createDocList } from './doc-list.ts';
+import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 
 const MORE_MARGIN = '400px';
 
@@ -33,6 +34,7 @@ export class HomePage extends UIElement {
 			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
 			.doc-link:hover .doc-title { text-decoration: underline; }
 			.doc-id { position: absolute; top: var(--iam-space-2); right: var(--iam-space-4); font-size: var(--iam-font-size-small); color: var(--iam-on-surface-muted); }
+			.doc-src { align-self: flex-start; font-size: var(--iam-font-size-small); line-height: 1.4; padding: 0 var(--iam-space-2); border-radius: var(--iam-radius-full); color: var(--iam-on-surface-muted); background: color-mix(in srgb, var(--iam-primary) 14%, var(--iam-surface-2)); }
 			.doc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--iam-space-1); }
 			.doc-title { font-size: 1.375rem; font-weight: 400; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-inline-end: 2.5rem; }
 			.doc-summary { font-size: 1rem; line-height: 1.2; color: var(--iam-on-surface-muted); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
@@ -54,9 +56,9 @@ export class HomePage extends UIElement {
 		`,
 	];
 
-	readonly #list = state<DocList | undefined>(undefined);
-	/** Docs waiting out the delete countdown: hidden from the list, not yet deleted. Cancel brings them back. */
-	readonly #pending = state<ReadonlySet<number>>(new Set());
+	readonly #list = state<MergedDocList | undefined>(undefined);
+	/** Docs waiting out the delete countdown (`src#id`): hidden from the list, not yet deleted. Cancel brings them back. */
+	readonly #pending = state<ReadonlySet<string>>(new Set());
 
 	#openTree(): void {
 		void import('./doc-tree-view.ts').then(() => {
@@ -92,8 +94,8 @@ export class HomePage extends UIElement {
 		this.classList.add('iam-ui');
 		if (this.#started) return;
 		this.#started = true;
-		void getCaches().then(({ store, storeCache }) => {
-			const list = createDocList({ store, storeCache });
+		void getAllCaches().then((all) => {
+			const list = createMergedDocList(all.map(({ key, store, storeCache }) => ({ key, list: createDocList({ store, storeCache }) })));
 			this.#list.set(list);
 			void list.load();
 		}, (e) => console.error('home: caches', e));
@@ -118,29 +120,30 @@ export class HomePage extends UIElement {
 		for (const sheet of [...this.#sheets]) sheet.close();
 	}
 
-	#setPending(id: number, on: boolean): void {
+	#setPending(ref: string, on: boolean): void {
 		const next = new Set(this.#pending.peek());
-		if (on) next.add(id);
-		else next.delete(id);
+		if (on) next.add(ref);
+		else next.delete(ref);
 		this.#pending.set(next);
 	}
 
 	/** Deleting asks nothing: the doc leaves the list at once and is really deleted when the 6 s countdown ends. */
-	#remove(list: DocList, doc: DocMeta): void {
-		this.#setPending(doc.id, true);
+	#remove(list: MergedDocList, { src, meta: doc }: MergedDoc): void {
+		const ref = docRef(src, doc.id);
+		this.#setPending(ref, true);
 		snackbar(`Deleting "${doc.title}"`, {
 			countdown: {
 				seconds: 6,
 				cancelLabel: `Cancel deleting ${doc.title}`,
-				onCancel: () => this.#setPending(doc.id, false),
+				onCancel: () => this.#setPending(ref, false),
 				onExpire: async () => {
 					try {
-						await list.remove(doc.id);
-						this.#setPending(doc.id, false);
+						await list.remove(src, doc.id);
+						this.#setPending(ref, false);
 						snackbar('Doc deleted.');
 					} catch (e) {
 						console.error('delete doc', doc.id, e);
-						this.#setPending(doc.id, false);
+						this.#setPending(ref, false);
 						snackbar(`Could not delete the doc: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Deleting needs a signed-in user.'}`, { variant: 'danger' });
 					}
 				},
@@ -148,20 +151,52 @@ export class HomePage extends UIElement {
 		});
 	}
 
-	#card(list: DocList, doc: DocMeta) {
-		const href = `/doc?id=${doc.id}&f=${encodeURIComponent(doc.format || 'md')}`;
+	/** The source is named in links only when it is not the default one. */
+	#card(list: MergedDocList, entry: MergedDoc) {
+		const { src, meta: doc } = entry;
+		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
 		return t`
 			<article class="doc-card">
 				<a class="doc-link" href=${href}>
 					<span class="doc-info">
+						${list.sources.length > 1 ? t`<span class="doc-src" title=${src}>${src.split('/')[1] ?? src}</span>` : null}
 						<strong class="doc-title">${doc.title}</strong>
 						<span class="doc-summary">${doc.summary}</span>
 					</span>
 					${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
 				</a>
 				<span class="doc-id" aria-hidden="true">${String(doc.id)}</span>
-				<button type="button" class="icon doc-delete" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, doc)}>${unsafeHtml(svgIcon('trash'))}</button>
+				<button type="button" class="icon doc-delete" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, entry)}>${unsafeHtml(svgIcon('trash'))}</button>
 			</article>`;
+	}
+
+	/** "+": a click starts a doc in the default source; with several sources, a long press (or right click) lists them. */
+	#pressTimer?: ReturnType<typeof setTimeout>;
+	#longPressed = false;
+
+	#pickSource(list: MergedDocList): void {
+		const nav = document.createElement('nav');
+		nav.className = 'menu-nav';
+		nav.setAttribute('aria-label', 'Data source of the new doc');
+		list.sources.forEach((src, i) => {
+			const a = document.createElement('a');
+			a.href = docHref('edit', 'new', 'md', i === 0 ? undefined : src);
+			a.textContent = i === 0 ? `${src} (default)` : src;
+			nav.append(a);
+		});
+		const sheet = modal(nav, 'New doc in');
+		this.#track(sheet);
+		nav.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
+	}
+
+	#newDoc(list: MergedDocList) {
+		const many = list.sources.length > 1;
+		const cancel = () => clearTimeout(this.#pressTimer);
+		return t`<a class="fab" href=${docHref('edit', 'new', 'md')} aria-label=${many ? 'New doc (hold to choose the data source)' : 'New doc'} title=${many ? 'New doc (hold to choose the data source)' : 'New doc'}
+			@pointerdown=${() => { if (!many) return; this.#longPressed = false; this.#pressTimer = setTimeout(() => { this.#longPressed = true; this.#pickSource(list); }, 500); }}
+			@pointerup=${cancel} @pointercancel=${cancel} @pointerleave=${cancel}
+			@contextmenu=${(e: Event) => { if (!many) return; e.preventDefault(); this.#longPressed = true; this.#pickSource(list); }}
+			@click=${(e: Event) => { if (this.#longPressed) { e.preventDefault(); e.stopPropagation(); this.#longPressed = false; } }}>${unsafeHtml(svgIcon('plus'))}</a>`;
 	}
 
 	protected override template() {
@@ -169,8 +204,9 @@ export class HomePage extends UIElement {
 			const list = this.#list.get();
 			if (!list) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const hidden = this.#pending.get();
-			const docs = list.docs.get().filter((d) => !hidden.has(d.id));
+			const docs = list.docs.get().filter((d) => !hidden.has(docRef(d.src, d.meta.id)));
 			const failed = list.error.get();
+			const failedSources = list.failed.get();
 			return t`
 				<div class="head">
 					<button type="button" class="icon" aria-label="Doc tree" title="Doc tree" @click=${() => this.#openTree()}>${unsafeHtml(svgIcon('tree'))}</button>
@@ -178,7 +214,7 @@ export class HomePage extends UIElement {
 					<button type="button" class="icon" aria-label=${list.loading.get() ? 'Refreshing...' : 'Refresh'} title="Refresh" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${unsafeHtml(svgIcon('refresh'))}</button>
 				</div>
 				<h1>Home</h1>
-				${failed ? t`<p class="callout warning" role="status">Could not load the list${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}
+				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}
 				<div class="doc-cards">${docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}
 				<div class="list-end">
@@ -188,7 +224,7 @@ export class HomePage extends UIElement {
 							? null
 							: t`<button type="button" class="text" @click=${() => void list.more()}>Load more</button>`}
 				</div>
-				${isSignedIn() ? t`<a class="fab" href="/edit?id=new" aria-label="New doc" title="New doc">${unsafeHtml(svgIcon('plus'))}</a>` : null}`;
+				${isSignedIn() ? this.#newDoc(list) : null}`;
 		};
 	}
 }
