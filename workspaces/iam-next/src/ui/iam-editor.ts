@@ -11,7 +11,7 @@ import { attribute, effect, state, tag, UIElement } from '@std-ui/core';
 import { defaultKeymap, history, historyKeymap, indentWithTab, redoDepth, undoDepth } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state';
-import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view';
+import { EditorView, keymap, lineNumbers, placeholder as placeholderExt } from '@codemirror/view';
 
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
@@ -37,9 +37,13 @@ export const markdownHighlight = HighlightStyle.define([
 
 const theme = EditorView.theme({
 	'&': { color: 'var(--iam-on-surface)', backgroundColor: 'var(--iam-surface-2)', fontSize: '16px', height: '100%' },
-	'&.cm-focused': { outline: '2px solid var(--iam-focus)' },
+	// the ring is an overlay inside the box: `.cm-scroller` is positioned, so it (and its scrollbar) would paint over a plain outline
+	'&.cm-focused': { outline: 'none' },
+	'&.cm-focused::after': { content: '""', position: 'absolute', inset: '0', zIndex: '1', pointerEvents: 'none', border: '1px solid color-mix(in srgb, var(--iam-focus) 20%, transparent)' },
 	'.cm-scroller': { fontFamily: 'ui-monospace, Consolas, monospace', lineHeight: '1.5' },
 	'.cm-content': { caretColor: 'var(--iam-on-surface)', padding: '8px 0' },
+	'.cm-gutters': { backgroundColor: 'var(--iam-surface-2)', color: 'var(--iam-on-surface-muted)', border: 'none' },
+	'.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 12px' },
 	'.cm-cursor': { borderLeftColor: 'var(--iam-on-surface)' },
 	'.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--iam-primary) 30%, transparent)' },
 });
@@ -75,6 +79,7 @@ export class IamEditor extends UIElement {
 				doc: this.value.peek(),
 				extensions: [
 					history(),
+					lineNumbers(),
 					keymap.of([...markdownKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
 					markdown({ addKeymap: false }), // Enter and Backspace for lists are in `markdownKeymap`
 					syntaxHighlighting(markdownHighlight),
