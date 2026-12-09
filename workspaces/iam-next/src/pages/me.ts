@@ -34,6 +34,8 @@ export class MePage extends UIElement {
 	readonly #error = state('');
 	readonly #repo = state('');
 	readonly #base = state<GithubRepoConfig | undefined>(undefined);
+	/** The other sources listed in config.json (read only here). */
+	readonly #fileSources = state<GithubRepoConfig[]>([]);
 
 	readonly #oauth = state<OAuthConfig | undefined>(undefined);
 
@@ -43,7 +45,7 @@ export class MePage extends UIElement {
 	}
 
 	protected override connect(): void {
-		void loadBaseConfig().then(({ storage }) => this.#base.set(storage.github)).catch(() => {});
+		void loadBaseConfig().then(({ storage }) => { this.#base.set(storage.github); this.#fileSources.set((storage.sources ?? []).slice(1)); }).catch(() => {});
 		void loadConfig()
 			.then(({ storage, oauth }) => {
 				this.#repo.set(`${storage.github.userName}/${storage.github.dataRepoName}`);
@@ -128,7 +130,7 @@ export class MePage extends UIElement {
 	/** More repositories: their docs are listed together with the default one. */
 	#moreRepos() {
 		const extra = readSources();
-		return t`${extra.map((s) => t`<div class="source"><code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>
+		return t`${this.#fileSources.get().map((s) => t`<div class="source"><code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code><span class="hint">from config.json</span></div>`)}${extra.map((s) => t`<div class="source"><code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>
 				<button type="button" class="text danger" aria-label=${`Remove ${s.userName}/${s.dataRepoName}`} @click=${() => { writeSources(removeSource(extra, sourceKey(s))); location.reload(); }}>Remove</button></div>`)}
 			<details class="add"><summary>Add a repository</summary>
 				<form @submit=${(e: Event) => {

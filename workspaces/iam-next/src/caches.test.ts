@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cacheDbName } from './caches.ts';
-import { addSource, readSources, removeSource, resolveSources, sourceKey, writeSources, type AppConfig } from './config.ts';
+import { addSource, normalizeConfig, readSources, removeSource, resolveSources, sourceKey, withRepoOverride, writeSources, type AppConfig } from './config.ts';
 
 const base = { userName: 'metasong', dataRepoName: 'iam-data' };
 const config: AppConfig = { hotkeys: {}, storage: { github: base } };
@@ -18,6 +18,29 @@ describe('cacheDbName', () => {
 	it('uses another database per other repository', () => {
 		expect(cacheDbName(base, { userName: 'metasong', dataRepoName: 'iam-test' })).toBe('iam_db_cache:metasong/iam-test');
 		expect(cacheDbName(base, { userName: 'alice', dataRepoName: 'iam-data' })).toBe('iam_db_cache:alice/iam-data');
+	});
+});
+
+describe('normalizeConfig', () => {
+	it('puts the entry marked isDefault first, otherwise keeps the first one', () => {
+		const c = normalizeConfig({ hotkeys: {}, storage: { sources: [{ userName: 'a', repoName: 'x' }, { dataSource: 'github', userName: 'b', repoName: 'y', branch: 'dev', isDefault: true }] } });
+		expect(c.storage.github).toEqual({ userName: 'b', dataRepoName: 'y', branch: 'dev' });
+		expect(c.storage.sources?.map(sourceKey)).toEqual(['b/y', 'a/x']);
+		const d = normalizeConfig({ hotkeys: {}, storage: { sources: [{ userName: 'a', repoName: 'x' }, { userName: 'b', repoName: 'y' }] } });
+		expect(d.storage.github).toEqual({ userName: 'a', dataRepoName: 'x' });
+	});
+	it('ignores other kinds of data source and incomplete entries', () => {
+		const c = normalizeConfig({ hotkeys: {}, storage: { sources: [{ dataSource: 'gitlab', userName: 'a', repoName: 'x' }, { userName: 'a', repoName: ' ' }, { userName: 'b', repoName: 'y' }] } });
+		expect(c.storage.sources?.map(sourceKey)).toEqual(['b/y']);
+	});
+	it('rejects a config without a usable source', () => {
+		expect(() => normalizeConfig({ hotkeys: {} })).toThrow(/sources/);
+		expect(() => normalizeConfig({ hotkeys: {}, storage: { sources: [] } })).toThrow(/sources/);
+	});
+	it('merges the file sources, the override on the default, and the browser ones without duplicates', () => {
+		const c = normalizeConfig({ hotkeys: {}, storage: { sources: [{ userName: 'metasong', repoName: 'iam-data' }, { userName: 'alice', repoName: 'notes' }] } });
+		const over = withRepoOverride(c, { dataRepoName: 'iam-test' });
+		expect(resolveSources(over, [{ userName: 'ALICE', dataRepoName: 'notes' }, { userName: 'bob', dataRepoName: 'z' }]).map(sourceKey)).toEqual(['metasong/iam-test', 'alice/notes', 'bob/z']);
 	});
 });
 

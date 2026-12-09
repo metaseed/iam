@@ -7,9 +7,31 @@ export interface GithubRepoConfig {
 	branch?: string;
 }
 
+/** One entry of `storage.sources` in `config.json`. */
+export interface SourceEntry {
+	/** Kind of storage; `github` when absent (the only kind there is). */
+	dataSource?: string;
+	userName: string;
+	repoName: string;
+	branch?: string;
+	/** The default source (new docs go there); when none is marked, the first entry. */
+	isDefault?: boolean;
+}
+
+/** `config.json` as written. */
+export interface RawConfig {
+	hotkeys: Record<string, string[]>;
+	storage?: { sources?: SourceEntry[] };
+	oauth?: AppConfig['oauth'];
+}
+
+/**
+ * The config as the app uses it: `storage.github` is the default source (with the Me page override applied by
+ * `loadConfig`), `storage.sources` all sources of the file, the default first.
+ */
 export interface AppConfig {
 	hotkeys: Record<string, string[]>;
-	storage: { github: GithubRepoConfig };
+	storage: { github: GithubRepoConfig; sources?: GithubRepoConfig[] };
 	/** "Sign in with GitHub" (needs the proxy in /worker); without it the Me page offers only the token form. */
 	oauth?: { clientId: string; proxyUrl: string; scope?: string };
 }
@@ -36,7 +58,9 @@ export function readRepoOverride(storage: Pick<Storage, 'getItem'> = localStorag
 
 export function withRepoOverride(config: AppConfig, override: Partial<GithubRepoConfig> | undefined): AppConfig {
 	if (!override) return config;
-	return { ...config, storage: { ...config.storage, github: { ...config.storage.github, ...override } } };
+	const github = { ...config.storage.github, ...override };
+	const sources = config.storage.sources ? [github, ...config.storage.sources.slice(1)] : undefined;
+	return { ...config, storage: { ...config.storage, github, ...(sources && { sources }) } };
 }
 
 /** Stores the override; an empty one removes it. */
@@ -117,7 +141,7 @@ export function removeSource(list: GithubRepoConfig[], key: string): GithubRepoC
  */
 export function resolveSources(config: AppConfig, extra: GithubRepoConfig[] = []): GithubRepoConfig[] {
 	const seen = new Set<string>();
-	return [config.storage.github, ...extra].filter((s) => {
+	return [config.storage.github, ...(config.storage.sources ?? []), ...extra].filter((s) => {
 		const k = sourceKey(s);
 		return seen.has(k) ? false : (seen.add(k), true);
 	});
@@ -127,13 +151,27 @@ export async function loadSources(baseHref = import.meta.env.BASE_URL): Promise<
 	return resolveSources(await loadConfig(baseHref), readSources());
 }
 
+/** Turns the file into the app's shape: `github` sources only, the default first; the old `storage.github` still works. */
+export function normalizeConfig(raw: RawConfig): AppConfig {
+	const { storage, ...rest } = raw;
+	const fromEntries = (storage?.sources ?? [])
+		.filter((s) => (s.dataSource ?? 'github') === 'github' && s.userName?.trim() && s.repoName?.trim())
+		.map((s) => ({ entry: s, repo: { userName: s.userName.trim(), dataRepoName: s.repoName.trim(), ...(s.branch?.trim() && { branch: s.branch.trim() }) } as GithubRepoConfig }));
+	if (fromEntries.length) {
+		const first = Math.max(0, fromEntries.findIndex((e) => e.entry.isDefault));
+		const sources = [fromEntries[first]!, ...fromEntries.filter((_, i) => i !== first)].map((e) => e.repo);
+		return { ...rest, storage: { github: sources[0]!, sources } };
+	}
+	throw new Error('config.json: storage.sources needs at least one entry with userName and repoName.');
+}
+
 let pendingBase: Promise<AppConfig> | undefined;
 
 /** `config.json` as shipped, without the per-browser override. */
 export function loadBaseConfig(baseHref = import.meta.env.BASE_URL): Promise<AppConfig> {
 	pendingBase ??= fetch(`${baseHref}config.json`).then(async (r) => {
 		if (!r.ok) throw new Error(`config.json: HTTP ${r.status}`);
-		return (await r.json()) as AppConfig;
+		return normalizeConfig((await r.json()) as RawConfig);
 	});
 	pendingBase.catch(() => (pendingBase = undefined)); // let a later call retry
 	return pendingBase;
