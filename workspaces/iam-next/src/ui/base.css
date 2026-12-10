@@ -160,21 +160,6 @@
 	}
 	.iam-ui iam-tabs > [role='tab'][aria-selected='true'] { color: var(--iam-primary); border-bottom-color: var(--iam-primary); }
 
-	/* split pane (<iam-split>): two children and the divider; `vertical` stacks them */
-	iam-split { display: grid; grid-template-columns: var(--iam-split-pos, 50%) auto minmax(0, 1fr); min-height: 0; }
-	iam-split[vertical] { grid-template-columns: none; grid-template-rows: var(--iam-split-pos, 50%) auto minmax(0, 1fr); }
-	iam-split > :not(.iam-split-divider) { min-width: 0; min-height: 0; overflow: auto; }
-	.iam-split-divider {
-		width: 0.5rem;
-		cursor: col-resize;
-		touch-action: none;
-		background: var(--iam-divider);
-		background-clip: content-box;
-		padding-inline: 0.1875rem;
-	}
-	iam-split[vertical] > .iam-split-divider { width: auto; height: 0.5rem; padding: 0.1875rem 0; cursor: row-resize; }
-	.iam-split-divider:hover, .iam-split-divider:focus-visible { background-color: var(--iam-primary); }
-
 	/* tree: nested <details>; see tree.ts for the keys */
 	.iam-ui ul.tree, .iam-ui ul.tree ul { margin: 0; padding: 0; list-style: none; }
 	.iam-ui ul.tree ul { padding-inline-start: var(--iam-space-4); }

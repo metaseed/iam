@@ -7,20 +7,53 @@
 //
 // `position` is the first pane's share in percent (default 50). It changes on drag and with the arrow keys
 // (Home/End jump to the limits); `iam-split-change` fires with the new value as `detail`.
+import { attribute, css, state, tag, UIElement } from '@std-ui/core';
+
 const MIN = 10;
 const MAX = 90;
 const STEP = 2;
 
-export class IamSplit extends HTMLElement {
+@tag('iam-split')
+export class IamSplit extends UIElement {
+	// Light DOM: std-ui scopes this sheet to `iam-split` with `@scope`, so `:host` is the split and the divider
+	// (inserted below) is matched like any child.
+	static override styles = css`
+		:host { display: grid; grid-template-columns: var(--iam-split-pos, 50%) auto minmax(0, 1fr); min-height: 0; }
+		:host([vertical]) { grid-template-columns: none; grid-template-rows: var(--iam-split-pos, 50%) auto minmax(0, 1fr); }
+		:host > :not(.iam-split-divider) { min-width: 0; min-height: 0; overflow: auto; }
+		.iam-split-divider {
+			position: relative;
+			width: 0.5rem;
+			cursor: col-resize;
+			touch-action: none;
+			background: var(--iam-divider);
+			background-clip: content-box;
+			padding-inline: 0.1875rem;
+		}
+		:host([vertical]) > .iam-split-divider { width: auto; height: 0.5rem; padding: 0.1875rem 0; cursor: row-resize; }
+		.iam-split-divider:hover, .iam-split-divider:focus-visible { background-color: var(--iam-primary); }
+		/* grip: three dots centred on the divider hint that it can be dragged */
+		.iam-split-divider::after {
+			content: '';
+			position: absolute;
+			inset: 50% auto auto 50%;
+			translate: -50% -50%;
+			width: 0.25rem;
+			height: 1.5rem;
+			color: color-mix(in srgb, currentColor 55%, var(--iam-divider));
+			background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 100% 0.5rem repeat-y;
+		}
+		:host([vertical]) > .iam-split-divider::after {
+			width: 1.5rem;
+			height: 0.25rem;
+			background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 0.5rem 100% repeat-x;
+		}
+		.iam-split-divider:hover::after, .iam-split-divider:focus-visible::after { color: #fff; }
+	`;
+
+	@attribute({ name: 'position', type: Number }) readonly positionAttr = state(50);
 	#position = 50;
 	#divider?: HTMLElement;
-
-	static get observedAttributes(): string[] {
-		return ['position'];
-	}
-	attributeChangedCallback(_n: string, _o: string | null, value: string | null): void {
-		if (value !== null) this.position = Number(value);
-	}
 
 	get position(): number {
 		return this.#position;
@@ -37,7 +70,8 @@ export class IamSplit extends HTMLElement {
 		return this.hasAttribute('vertical');
 	}
 
-	connectedCallback(): void {
+	protected override connect(): void {
+		if (this.hasAttribute('position')) this.effect(() => { this.position = this.positionAttr.get(); });
 		const divider = (this.#divider = document.createElement('div'));
 		divider.className = 'iam-split-divider';
 		divider.setAttribute('role', 'separator');
@@ -52,7 +86,7 @@ export class IamSplit extends HTMLElement {
 		this.position = this.#position; // sync the custom property and aria-valuenow
 	}
 
-	disconnectedCallback(): void {
+	protected override disconnect(): void {
 		this.#divider?.remove();
 		this.#divider = undefined;
 	}
@@ -93,5 +127,3 @@ export class IamSplit extends HTMLElement {
 		e.preventDefault();
 	};
 }
-
-if (!customElements.get('iam-split')) customElements.define('iam-split', IamSplit);
