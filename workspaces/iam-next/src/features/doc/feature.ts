@@ -55,12 +55,34 @@ export interface EditorContext {
 
 export interface Feature {
 	name: string;
+	/**
+	 * Adds markdown-it plugins or rules (a new syntax, a wrapped fence rule). Runs once when the renderer is built, in
+	 * registry order, for both hosts. Read `state.env` inside a rule to behave differently per host (see `env`).
+	 */
 	markdown?: (md: MarkdownIt) => void;
+	/** Flags put into the markdown env for one host, e.g. `{ view: { editIt: 'absolute' }, preview: { editIt: 'relative' } }`. */
 	env?: Partial<Record<HostKind, RenderEnv>>;
+	/** CSS of the feature's html, written with `css` and added to the `static styles` of both pages. */
 	styles?: Styles;
+	/**
+	 * Inserts an element after the doc title (version, toc, ...). Runs in the doc page once per doc, and in the preview
+	 * whenever the head meta or headings change, so it must be able to replace its own earlier output.
+	 */
 	widget?: Decorator;
+	/**
+	 * Changes the rendered html in place (math, diagrams). Runs in the doc page once per doc and in the preview after each
+	 * update that added blocks, so skip what is already done.
+	 */
 	enhance?: Decorator;
+	/**
+	 * Adds delegated listeners on the host, once per host and per kind (`ctx.kind`: `'view'` or `'preview'`). Return a
+	 * cleanup that removes them, or nothing; return nothing at all for the host kind you do not handle.
+	 */
 	attach?: (ctx: AttachContext) => Cleanup | void;
+	/**
+	 * Editor page only: for what needs the CodeMirror view next to the preview (pencils that move the cursor, opening at
+	 * `?line=`, scroll sync). Runs once when the preview is ready; return a cleanup that undoes it.
+	 */
 	editor?: (ctx: EditorContext) => Cleanup | void;
 }
 

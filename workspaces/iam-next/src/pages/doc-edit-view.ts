@@ -32,7 +32,6 @@ import type { IamEditor } from '../ui/iam-editor.ts';
 import '../ui/iam-input.ts';
 import '../ui/iam-split.ts';
 import { isHandset } from '../ui/media.ts';
-import { syncScroll } from '../ui/scroll-sync.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
 
@@ -54,6 +53,7 @@ const tools: Array<[string, string, (v: EditorView) => boolean]> = [
 
 /** Pause after the last keystroke before the preview is rendered again. */
 const PREVIEW_DELAY = 300;
+
 
 @tag('iam-doc-edit')
 export class DocEditView extends UIElement {
@@ -145,7 +145,6 @@ export class DocEditView extends UIElement {
 		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
 		if (editorView) {
 			this.#stops.push(attachEditor(features, { host, view: editorView, blocks: view, lines: () => this.#lines, showEditor: () => this.#showEditor(), query: (name) => new URLSearchParams(location.search).get(name) ?? undefined }));
-			this.#stops.push(syncScroll({ view: editorView, preview: host, blocks: () => ({ lines: this.#lines, elements: view.elements() }) }));
 			// Scrolling either pane hides and shows the app's top bar (the page itself does not scroll).
 			this.#stops.push(trackScroll(editorView.scrollDOM), trackScroll(host));
 			void this.#bindHotkeys();
@@ -335,7 +334,7 @@ export class DocEditView extends UIElement {
 					<iam-input aria-label="Change note" .value=${formBind(edit.changeNote)} placeholder="Change note (optional), Enter saves"></iam-input>
 				</form>` : null}
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
-				<iam-split position="50" ?vertical=${isHandset().get()} ?hide-preview=${isHandset().get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset().get() && this.#pane.get() === 'preview'}>
+				<iam-split position="50" linkable ?vertical=${isHandset().get()} ?hide-preview=${isHandset().get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset().get() && this.#pane.get() === 'preview'}>
 					<div class="pane">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
 							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" ?disabled=${!this.#canHistory.get().undo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>

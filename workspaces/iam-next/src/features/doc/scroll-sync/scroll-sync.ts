@@ -41,17 +41,20 @@ export interface ScrollSyncOptions {
 	preview: HTMLElement;
 	/** Current block start lines and their first elements (read on every scroll, they change with the text). */
 	blocks: () => { lines: readonly number[]; elements: ReadonlyArray<Element | undefined> };
+	/** Checked on every scroll: while false the panes scroll independently. Default: always on. */
+	enabled?: () => boolean;
 }
 
 /**
  * Keeps the two panes at the same place. Whichever pane the user scrolls drives the other; the follower's own scroll
  * event is ignored once, so they do not chase each other. Returns the function that stops it.
  */
-export function syncScroll({ view, preview, blocks }: ScrollSyncOptions): () => void {
+export function syncScroll({ view, preview, blocks, enabled = () => true }: ScrollSyncOptions): () => void {
 	const scroller = view.scrollDOM;
 	let driver: 'editor' | 'preview' | undefined;
 	let release: ReturnType<typeof setTimeout> | undefined;
 	const lock = (who: 'editor' | 'preview'): boolean => {
+		if (!enabled()) return false;
 		if (driver && driver !== who) return false; // this scroll is the echo of the other pane
 		driver = who;
 		clearTimeout(release);

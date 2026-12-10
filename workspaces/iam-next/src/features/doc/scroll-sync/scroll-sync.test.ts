@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { blockView } from '../markdown/block-view.ts';
-import { renderBlocks } from '../markdown/render.ts';
+import { blockView } from '../../../markdown/block-view.ts';
+import { renderBlocks } from '../../../markdown/render.ts';
 import { blockToLine, lineToBlock } from './scroll-sync.ts';
 
 describe('line <-> block mapping', () => {
@@ -33,7 +33,7 @@ describe('renderBlocks lines', () => {
 
 describe('footnotes', () => {
 	it('stay one block, and the blocks still join to the full html', async () => {
-		const { renderMarkdown } = await import('../markdown/render.ts');
+		const { renderMarkdown } = await import('../../../markdown/render.ts');
 		const src = '# T\n\ntext[^1] and more[^2]\n\n[^1]: one\n[^2]: two\n\nafter\n';
 		const { blocks, lines } = renderBlocks(src);
 		expect(blocks.filter((b) => b.includes('footnotes-sep'))).toHaveLength(1);

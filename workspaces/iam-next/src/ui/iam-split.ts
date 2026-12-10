@@ -49,6 +49,31 @@ export class IamSplit extends UIElement {
 			background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 0.5rem 100% repeat-x;
 		}
 		.iam-split-divider:hover::after, .iam-split-divider:focus-visible::after { color: #fff; }
+		/* link toggle (\`linkable\`): hidden until the divider is hovered or focused */
+		.iam-split-link {
+			position: absolute;
+			inset: calc(50% - 3.75rem) auto auto 50%;
+			translate: -50% 0;
+			z-index: 1;
+			display: grid;
+			place-items: center;
+			width: 1.5rem;
+			height: 1.5rem;
+			padding: 0;
+			border: 1px solid var(--iam-divider);
+			border-radius: 50%;
+			background: var(--iam-surface-2);
+			color: var(--iam-on-surface-muted);
+			cursor: pointer;
+			opacity: 0;
+			transition: opacity 0.15s;
+		}
+		.iam-split-link svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+		.iam-split-link .slash { display: none; }
+		.iam-split-link[aria-pressed='false'] .slash { display: inline; }
+		.iam-split-link[aria-pressed='true'] { color: var(--iam-primary); }
+		.iam-split-divider:hover > .iam-split-link, .iam-split-divider:focus-within > .iam-split-link, .iam-split-link:focus-visible { opacity: 1; }
+		:host([vertical]) > .iam-split-divider > .iam-split-link { inset: 50% auto auto calc(50% - 3.75rem); translate: 0 -50%; }
 	`;
 
 	@attribute({ name: 'position', type: Number }) readonly positionAttr = state(50);
@@ -81,6 +106,7 @@ export class IamSplit extends UIElement {
 		divider.setAttribute('aria-valuemax', String(MAX));
 		divider.addEventListener('pointerdown', this.#onDown);
 		divider.addEventListener('keydown', this.#onKey);
+		if (this.hasAttribute('linkable')) divider.append(this.#linkButton());
 		const first = this.firstElementChild;
 		first ? first.after(divider) : this.append(divider);
 		this.position = this.#position; // sync the custom property and aria-valuenow
@@ -89,6 +115,37 @@ export class IamSplit extends UIElement {
 	protected override disconnect(): void {
 		this.#divider?.remove();
 		this.#divider = undefined;
+	}
+
+	/** Whether the panes' scrolling is linked (only meaningful with `linkable`); off by default. */
+	get linked(): boolean {
+		return this.#linked;
+	}
+	set linked(value: boolean) {
+		this.#linked = value;
+		this.#paintLink?.();
+	}
+	#linked = false;
+	#paintLink?: () => void;
+
+	/** The toggle on the divider; it fires `iam-split-link` with the new `linked` value as `detail`. */
+	#linkButton(): HTMLButtonElement {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'iam-split-link';
+		b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>';
+		this.#paintLink = (): void => {
+			b.setAttribute('aria-pressed', String(this.#linked));
+			b.title = b.ariaLabel = this.#linked ? 'Scrolling is linked: click to unlink' : 'Scrolling is not linked: click to link';
+		};
+		this.#paintLink();
+		b.addEventListener('pointerdown', (e) => e.stopPropagation()); // not a drag
+		b.addEventListener('keydown', (e) => e.stopPropagation());
+		b.addEventListener('click', () => {
+			this.linked = !this.#linked;
+			this.dispatchEvent(new CustomEvent('iam-split-link', { detail: this.linked }));
+		});
+		return b;
 	}
 
 	#set(value: number): void {

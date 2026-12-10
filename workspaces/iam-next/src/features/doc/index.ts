@@ -8,5 +8,6 @@ import { codeFeatures } from './code/index.ts';
 import { editIt } from './edit-it/index.ts';
 import { embeds } from './embeds/index.ts';
 import { meta } from './meta/index.ts';
+import { scrollSync } from './scroll-sync/index.ts';
 
-export const features: readonly Feature[] = [...meta, ...codeFeatures, ...embeds, editIt];
+export const features: readonly Feature[] = [...meta, ...codeFeatures, ...embeds, editIt, scrollSync];
