@@ -47,13 +47,13 @@ export class Toc extends UIElement {
 		button.heading { cursor: pointer; }
 
 		/* floating buttons */
-		.float { position: fixed; right: 6px; bottom: 30px; z-index: 100; display: flex; flex-direction: column; }
+		.float { position: fixed; right: 2.5rem; bottom: 30px; z-index: 100; display: flex; flex-direction: column; }
 		.float button { color: #ffffffcc; background: #c1c1c1aa; border: 0; cursor: pointer; padding: var(--iam-space-2); }
 		.float button + button { border-top: 1px solid; height: 2.6rem; }
 
 		/* the panel: below the top bar, and it moves with it while the bar hides */
 		.panel {
-			position: fixed; z-index: 20; right: 8px;
+			position: fixed; z-index: 20; right: 1.5rem; /* clear of the page scrollbar */
 			top: calc(var(--iam-bar-height, 3.5rem) + 1.25rem);
 			transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none);
 			width: 22%; min-width: 180px; max-width: min(90vw, 20rem);
