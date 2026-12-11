@@ -1,10 +1,16 @@
-// `snackbar` on the `popover` attribute (no Web Awesome). One stack element in the top layer, created on first use;
-// each message is a child with `role="status"`. Same call shape as `snackbar.ts`; styles are in `base.css`.
+// `<iam-snackbar>`: one message of a native snackbar, built on the `popover` attribute (no Web Awesome). The messages
+// live in one stack element in the top layer, created on first use. Styles are in `base.css`.
+// `snackbar(message, options)` is the call shape used by the pages: it creates the element and puts it in the stack.
+//
+//   snackbar('Saved', { variant: 'success' });
 //
 // `countdown` is the "undo before it happens" pattern for dangerous actions (delete a doc): the action is NOT run
 // when the user asks, it runs when the counter reaches 0. A ring and a number show the time left, the ✕ cancels.
 // The timer pauses while the pointer or focus is on the bar, and the action runs at once if the page is hidden or
 // closed meanwhile (the user did ask for it). Exactly one of `onExpire` / `onCancel` is called, once.
+
+import { state, t, tag, UIElement } from '@std-ui/core';
+import { event, ListenOn } from '@std-ui/ext';
 
 export interface SnackbarCountdown {
 	/** Seconds to wait before `onExpire`. */
@@ -25,6 +31,159 @@ export interface SnackbarOptions {
 	countdown?: SnackbarCountdown;
 }
 
+const RING_LENGTH = 2 * Math.PI * 14;
+
+function popoverOpen(el: HTMLElement): boolean {
+	try {
+		return el.matches(':popover-open');
+	} catch {
+		return false; // no popover support
+	}
+}
+
+/** One message of the stack. Set the fields before it is connected. */
+@tag('iam-snackbar')
+export class SnackbarElement extends UIElement {
+	message = '';
+	variant: NonNullable<SnackbarOptions['variant']> = 'neutral';
+	duration = 4000;
+	action?: SnackbarOptions['action'];
+	countdown?: SnackbarCountdown;
+
+	/** Seconds left on the countdown, for the number. */
+	readonly #seconds = state(0);
+	#timer: ReturnType<typeof setTimeout> | undefined;
+	#tick: ReturnType<typeof setInterval> | undefined;
+
+	protected override connect(): void {
+		this.classList.add('iam-snackbar', this.variant);
+		this.setAttribute('role', this.variant === 'danger' ? 'alert' : 'status');
+		if (this.countdown) this.#startCountdown(this.countdown);
+		else if (this.duration > 0) this.#timer = setTimeout(() => this.remove(), this.duration);
+	}
+
+	protected override disconnect(): void {
+		clearTimeout(this.#timer);
+		clearInterval(this.#tick);
+	}
+
+	protected override template() {
+		const { countdown, action, message } = this;
+		if (countdown) {
+			const ms = Math.max(1, countdown.seconds) * 1000;
+			return () => t`
+				<span class="iam-countdown">
+					<svg class="iam-countdown-ring" viewBox="0 0 32 32" aria-hidden="true">
+						<circle class="track" cx="16" cy="16" r="14"></circle>
+						<circle class="bar" cx="16" cy="16" r="14" stroke-dasharray=${String(RING_LENGTH)}></circle>
+					</svg>
+					<span class="iam-countdown-number" aria-hidden="true">${String(this.#seconds.get())}</span>
+				</span>
+				<span>${message}</span>
+				<button type="button" class="text iam-countdown-cancel" aria-label=${countdown.cancelLabel ?? `Cancel: ${message}`} @click=${() => this.#settle(() => countdown.onCancel?.())}>\u2715</button>`;
+		}
+		return () => t`<span>${message}</span>${action
+			? t`<button type="button" class="text" @click=${() => { action.run(); this.remove(); }}>${action.label}</button>`
+			: ''}`;
+	}
+
+	#settled = false;
+	#settle(run: () => void | Promise<void>): void {
+		if (this.#settled) return;
+		this.#settled = true;
+		this.remove();
+		void run();
+	}
+
+	// Countdown: the time left is `#remaining`, counted from `#startedAt` while running, frozen while paused.
+	#remaining = 0;
+	#startedAt = 0;
+	#paused = false;
+	// Touch: the finger down pauses, lifting it resumes. `:hover` is not asked for touch, because mobile browsers
+	// keep it "stuck" on the last tapped element, which would leave the timer paused for good.
+	#pointerType = 'mouse';
+
+	#startCountdown(countdown: SnackbarCountdown): void {
+		this.#remaining = Math.max(1, countdown.seconds) * 1000;
+		this.style.setProperty('--iam-countdown-ms', `${this.#remaining}ms`); // the ring animation follows it
+		this.#show();
+		this.#run(countdown);
+	}
+
+	#show(): void {
+		this.#seconds.set(Math.max(0, Math.ceil(this.#remaining / 1000)));
+	}
+
+	#elapse(): void {
+		this.#remaining = Math.max(0, this.#remaining - (Date.now() - this.#startedAt));
+		this.#startedAt = Date.now();
+	}
+
+	#run(countdown: SnackbarCountdown): void {
+		this.#startedAt = Date.now();
+		this.#timer = setTimeout(() => this.#settle(countdown.onExpire), this.#remaining);
+		this.#tick = setInterval(() => {
+			this.#elapse();
+			this.#show();
+		}, 250);
+		this.classList.remove('paused');
+	}
+
+	@event(ListenOn.host, 'pointerenter')
+	onEnter(e: PointerEvent): void {
+		this.#pointerType = e.pointerType;
+		this.#pause();
+	}
+
+	@event(ListenOn.host, 'focusin')
+	onFocusIn(): void {
+		this.#pause();
+	}
+
+	@event(ListenOn.host, 'pointerleave')
+	onLeave(): void {
+		this.#resume();
+	}
+
+	@event(ListenOn.host, 'focusout')
+	onFocusOut(): void {
+		this.#resume();
+	}
+
+	/** The user did ask for the action: run it at once when the page is hidden. */
+	@event(ListenOn.document, 'visibilitychange')
+	onVisibility(): void {
+		if (document.visibilityState === 'hidden') this.#expire();
+	}
+
+	/** `pagehide` is fired on the window and does not bubble, so the document listens in the capture phase. */
+	@event(ListenOn.document, 'pagehide', { capture: true })
+	onPageHide(): void {
+		this.#expire();
+	}
+
+	#expire(): void {
+		if (this.countdown) this.#settle(this.countdown.onExpire);
+	}
+
+	#pause(): void {
+		if (!this.countdown || this.#settled || this.#paused) return;
+		this.#paused = true;
+		clearTimeout(this.#timer);
+		clearInterval(this.#tick);
+		this.#elapse();
+		this.#show();
+		this.classList.add('paused');
+	}
+
+	#resume(): void {
+		const { countdown } = this;
+		if (!countdown || this.#settled || !this.#paused) return;
+		if ((this.#pointerType !== 'touch' && this.matches(':hover')) || this.contains(document.activeElement)) return;
+		this.#paused = false;
+		this.#run(countdown);
+	}
+}
 let stack: HTMLElement | undefined;
 
 function ensureStack(): HTMLElement {
@@ -37,160 +196,16 @@ function ensureStack(): HTMLElement {
 	return stack;
 }
 
-function popoverOpen(el: HTMLElement): boolean {
-	try {
-		return el.matches(':popover-open');
-	} catch {
-		return false; // no popover support
-	}
-}
-
-const SVG = 'http://www.w3.org/2000/svg';
-const RING_R = 14;
-
-function ring(ms: number): { el: SVGSVGElement; label: HTMLElement } {
-	const svg = document.createElementNS(SVG, 'svg');
-	svg.setAttribute('viewBox', '0 0 32 32');
-	svg.setAttribute('class', 'iam-countdown-ring');
-	svg.setAttribute('aria-hidden', 'true');
-	const track = document.createElementNS(SVG, 'circle');
-	const bar = document.createElementNS(SVG, 'circle');
-	for (const c of [track, bar]) {
-		c.setAttribute('cx', '16');
-		c.setAttribute('cy', '16');
-		c.setAttribute('r', String(RING_R));
-	}
-	track.setAttribute('class', 'track');
-	bar.setAttribute('class', 'bar');
-	bar.setAttribute('stroke-dasharray', String(2 * Math.PI * RING_R));
-	svg.style.setProperty('--iam-countdown-ms', `${ms}ms`);
-	svg.append(track, bar);
-	const label = document.createElement('span');
-	label.className = 'iam-countdown-number';
-	label.setAttribute('aria-hidden', 'true');
-	return { el: svg, label };
-}
-
 export function snackbar(message: string, { variant = 'neutral', duration = 4000, action, countdown }: SnackbarOptions = {}): void {
 	const host = ensureStack();
-	const item = document.createElement('div');
-	item.className = `iam-snackbar ${variant}`;
-	item.setAttribute('role', variant === 'danger' ? 'alert' : 'status');
-
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	let tick: ReturnType<typeof setInterval> | undefined;
-	let cleanup: () => void = () => {};
-	const dismiss = (): void => {
-		clearTimeout(timer);
-		clearInterval(tick);
-		cleanup();
-		item.remove();
+	const item = document.createElement('iam-snackbar') as SnackbarElement;
+	Object.assign(item, { message, variant, duration, action, countdown });
+	// close the empty stack once the message is gone (the element removes itself on dismiss)
+	new MutationObserver((_, obs) => {
+		if (item.isConnected) return;
+		obs.disconnect();
 		if (!host.childElementCount && popoverOpen(host)) host.hidePopover();
-	};
-
-	if (countdown) {
-		const total = Math.max(1, countdown.seconds) * 1000;
-		let remaining = total;
-		let startedAt = 0;
-		let settled = false;
-		let paused = false;
-
-		const number = ring(total);
-		const seconds = (): number => Math.max(0, Math.ceil(remaining / 1000));
-		const show = (): void => {
-			number.label.textContent = String(seconds());
-		};
-		const left = (): void => {
-			remaining = Math.max(0, remaining - (Date.now() - startedAt));
-		};
-		const settle = (run: () => void | Promise<void>): void => {
-			if (settled) return;
-			settled = true;
-			dismiss();
-			void run();
-		};
-		const start = (): void => {
-			startedAt = Date.now();
-			timer = setTimeout(() => settle(countdown.onExpire), remaining);
-			tick = setInterval(() => {
-				left();
-				startedAt = Date.now();
-				show();
-			}, 250);
-			item.classList.remove('paused');
-		};
-		const pause = (): void => {
-			if (settled || paused) return;
-			paused = true;
-			clearTimeout(timer);
-			clearInterval(tick);
-			left();
-			show();
-			item.classList.add('paused');
-		};
-		// Touch: the finger down pauses, lifting it resumes. `:hover` is not asked for touch, because mobile browsers
-		// keep it "stuck" on the last tapped element, which would leave the timer paused for good.
-		let pointerType = 'mouse';
-		const resume = (): void => {
-			if (settled || !paused) return;
-			if ((pointerType !== 'touch' && item.matches(':hover')) || item.contains(document.activeElement)) return;
-			paused = false;
-			start();
-		};
-
-		const wrap = document.createElement('span');
-		wrap.className = 'iam-countdown';
-		wrap.append(number.el, number.label);
-		const text = document.createElement('span');
-		text.textContent = message;
-		const cancel = document.createElement('button');
-		cancel.type = 'button';
-		cancel.className = 'text iam-countdown-cancel';
-		cancel.setAttribute('aria-label', countdown.cancelLabel ?? `Cancel: ${message}`);
-		cancel.textContent = '\u2715';
-		cancel.addEventListener('click', () => settle(() => countdown.onCancel?.()));
-		item.append(wrap, text, cancel);
-
-		const onHide = (): void => {
-			if (document.visibilityState === 'hidden') settle(countdown.onExpire);
-		};
-		const onPageHide = (): void => settle(countdown.onExpire);
-		item.addEventListener('pointerenter', (e) => {
-			pointerType = e.pointerType;
-			pause();
-		});
-		item.addEventListener('pointerleave', resume);
-		item.addEventListener('focusin', pause);
-		item.addEventListener('focusout', resume);
-		document.addEventListener('visibilitychange', onHide);
-		window.addEventListener('pagehide', onPageHide);
-		cleanup = () => {
-			document.removeEventListener('visibilitychange', onHide);
-			window.removeEventListener('pagehide', onPageHide);
-		};
-
-		show();
-		host.append(item);
-		if (!popoverOpen(host)) host.showPopover?.();
-		start();
-		return;
-	}
-
-	const text = document.createElement('span');
-	text.textContent = message;
-	item.append(text);
-	if (action) {
-		const button = document.createElement('button');
-		button.type = 'button';
-		button.className = 'text';
-		button.textContent = action.label;
-		button.addEventListener('click', () => {
-			action.run();
-			dismiss();
-		});
-		item.append(button);
-	}
+	}).observe(host, { childList: true });
 	host.append(item);
 	if (!popoverOpen(host)) host.showPopover?.();
-	if (duration > 0) timer = setTimeout(dismiss, duration);
 }

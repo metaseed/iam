@@ -1,5 +1,13 @@
-// `confirm` / `alert` on a native <dialog> (no Web Awesome). Same call shape as `dialogs.ts`, so pages can switch by
-// changing the import. The browser provides the focus trap, Escape and the backdrop; styles are in `base.css`.
+// `<iam-dialog>`: one native <dialog> (no Web Awesome) as a component. The browser provides the focus trap, Escape and
+// the backdrop; styles are in `base.css` (the classes are on the inner <dialog>). Light DOM.
+//
+// The functions below are the call shape the pages use (same as `dialogs.ts`): each creates an element, adds it to the
+// body and returns what the page needs. The element removes itself when the dialog closes.
+//
+//   const ok = await confirm('Delete it?', { variant: 'danger' });
+//   const sheet = panel(node, 'Tags', 'end');   await sheet.closed;
+import { t, tag, UIElement } from '@std-ui/core';
+import { query } from '@std-ui/ext';
 
 export interface ConfirmOptions {
 	title?: string;
@@ -9,106 +17,133 @@ export interface ConfirmOptions {
 	variant?: 'primary' | 'danger';
 }
 
-function open(message: string, title: string, buttons: Array<{ text: string; cls: string; value: boolean }>): Promise<boolean> {
-	return new Promise((resolve) => {
-		const dialog = document.createElement('dialog');
-		dialog.className = 'iam-dialog iam-ui';
-		if (title) {
-			const h = document.createElement('h2');
-			h.textContent = title;
-			dialog.append(h);
-			dialog.setAttribute('aria-labelledby', (h.id = `dlg-${crypto.randomUUID()}`));
-		}
-		const p = document.createElement('p');
-		p.textContent = message;
-		const footer = document.createElement('footer');
-		for (const b of buttons) {
-			const btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = b.cls;
-			btn.textContent = b.text;
-			btn.addEventListener('click', () => dialog.close(String(b.value)));
-			footer.append(btn);
-		}
-		dialog.append(p, footer);
-		// Escape, and `close()` without a value, count as "no".
-		dialog.addEventListener('close', () => {
-			resolve(dialog.returnValue === 'true');
-			dialog.remove();
-		});
-		document.body.append(dialog);
-		dialog.showModal();
-	});
-}
-
-/** Resolves `true` on OK, `false` on Cancel or Escape. */
-export function confirm(message: string, { title = '', ok = 'OK', cancel = 'Cancel', variant = 'primary' }: ConfirmOptions = {}): Promise<boolean> {
-	return open(message, title, [
-		{ text: cancel, cls: 'text', value: false },
-		{ text: ok, cls: variant, value: true },
-	]);
-}
-
 export interface Sheet {
 	/** Resolves after the sheet has closed. */
 	closed: Promise<void>;
 	close(): void;
 }
 
+type Kind = 'message' | 'panel' | 'modal' | 'busy';
+type Placement = 'bottom' | 'start' | 'end';
+interface DialogButton {
+	text: string;
+	cls: string;
+	value: boolean;
+}
+
+@tag('iam-dialog')
+export class DialogElement extends UIElement {
+	/** Set these before the element is connected. */
+	kind: Kind = 'message';
+	/** The heading (`message`, `modal`) or the accessible name (`panel`, `busy`). */
+	heading = '';
+	message = '';
+	buttons: DialogButton[] = [];
+	placement: Placement = 'bottom';
+	/** Moved into the body of a `panel` or `modal`. */
+	content: Node | string = '';
+
+	/** For `message`: `true` when the user pressed a button whose value is `true`; Escape and `close()` count as "no". */
+	accepted = false;
+	/** Resolves after the dialog has closed. */
+	readonly closed = new Promise<void>((resolve) => (this.#resolve = resolve));
+	#resolve!: () => void;
+	#headingId = `dlg-${crypto.randomUUID()}`;
+	#opened = false;
+
+	@query<HTMLDialogElement>('dialog') dialogEl!: HTMLDialogElement | null;
+	@query<HTMLElement>('[data-body]') bodyEl!: HTMLElement | null;
+
+	protected override template() {
+		const { kind, heading, message, buttons } = this;
+		const buttonList = buttons.map(
+			(b) => t`<button type="button" class=${b.cls} @click=${() => this.dialogEl?.close(String(b.value))}>${b.text}</button>`,
+		);
+		const closeEvent = (): void => this.#onClose();
+		const backdrop = (e: Event): void => {
+			// a click on the backdrop targets the dialog element itself (it has no padding)
+			if (e.target === this.dialogEl) this.dialogEl?.close();
+		};
+
+		switch (kind) {
+			case 'panel':
+				return () => t`<dialog class=${`iam-dialog iam-ui iam-panel ${this.placement}`} aria-label=${heading} @close=${closeEvent} @click=${backdrop}><div data-body></div></dialog>`;
+			case 'modal':
+				return () => t`<dialog class="iam-dialog iam-ui iam-modal" aria-labelledby=${this.#headingId} @close=${closeEvent} @click=${backdrop}>
+					<header><h2 id=${this.#headingId}>${heading}</h2><button type="button" class="icon" aria-label="Close" @click=${() => this.dialogEl?.close()}>\u2715</button></header>
+					<div data-body></div>
+				</dialog>`;
+			case 'busy':
+				return () => t`<dialog class="iam-dialog iam-ui iam-busy" aria-label=${heading || 'Working'} @close=${closeEvent} @cancel=${(e: Event) => e.preventDefault()}>
+					<span class="spinner" role="status" aria-hidden="true"></span> ${heading}
+				</dialog>`;
+			default:
+				return () => t`<dialog class="iam-dialog iam-ui" aria-labelledby=${heading ? this.#headingId : ''} @close=${closeEvent}>
+					${heading ? t`<h2 id=${this.#headingId}>${heading}</h2>` : ''}
+					<p>${message}</p>
+					<footer>${buttonList}</footer>
+				</dialog>`;
+		}
+	}
+
+	/** After the first render: move the content in and open as a modal. */
+	protected override updated(): void {
+		const dialog = this.dialogEl;
+		if (this.#opened || !dialog) return;
+		this.#opened = true;
+		this.bodyEl?.append(this.content);
+		dialog.showModal();
+	}
+
+	#onClose(): void {
+		this.accepted = this.dialogEl?.returnValue === 'true';
+		this.remove();
+		this.#resolve();
+	}
+
+	/** Closes the dialog; its `closed` promise resolves. */
+	close(): void {
+		if (this.dialogEl?.open) this.dialogEl.close();
+		else this.#onClose();
+	}
+}
+
+function show(init: Partial<DialogElement>): DialogElement {
+	const el = document.createElement('iam-dialog') as DialogElement;
+	Object.assign(el, init);
+	document.body.append(el);
+	return el;
+}
+
+async function ask(message: string, heading: string, buttons: DialogButton[]): Promise<boolean> {
+	const el = show({ kind: 'message', message, heading, buttons });
+	await el.closed;
+	return el.accepted;
+}
+
+/** Resolves `true` on OK, `false` on Cancel or Escape. */
+export function confirm(message: string, { title = '', ok = 'OK', cancel = 'Cancel', variant = 'primary' }: ConfirmOptions = {}): Promise<boolean> {
+	return ask(message, title, [
+		{ text: cancel, cls: 'text', value: false },
+		{ text: ok, cls: variant, value: true },
+	]);
+}
+
+/** A message with a single OK button. */
+export async function alert(message: string, title = ''): Promise<void> {
+	await ask(message, title, [{ text: 'OK', cls: 'primary', value: true }]);
+}
+
 /** A panel on a native <dialog>: `placement` `bottom` is the bottom sheet, `start` the side drawer on the left, `end` on the right. */
-export function panel(content: Node | string, label = '', placement: 'bottom' | 'start' | 'end' = 'bottom'): Sheet {
-	const dialog = document.createElement('dialog');
-	dialog.className = `iam-dialog iam-ui iam-panel ${placement}`;
-	dialog.setAttribute('aria-label', label);
-	const body = document.createElement('div');
-	body.append(content);
-	dialog.append(body);
-	// A click on the backdrop targets the dialog element itself (it has no padding), so it closes.
-	dialog.addEventListener('click', (e) => {
-		if (e.target === dialog) dialog.close();
-	});
-	const closed = new Promise<void>((resolve) =>
-		dialog.addEventListener('close', () => {
-			dialog.remove();
-			resolve();
-		}),
-	);
-	document.body.append(dialog);
-	dialog.showModal();
-	return { closed, close: () => dialog.close() };
+export function panel(content: Node | string, label = '', placement: Placement = 'bottom'): Sheet {
+	const el = show({ kind: 'panel', heading: label, placement, content });
+	return { closed: el.closed, close: () => el.close() };
 }
 
 /** A centred modal with a title and a close button; `content` is moved into it. */
 export function modal(content: Node | string, title: string): Sheet {
-	const dialog = document.createElement('dialog');
-	dialog.className = 'iam-dialog iam-ui iam-modal';
-	const head = document.createElement('header');
-	const h = document.createElement('h2');
-	h.textContent = title;
-	h.id = `dlg-${crypto.randomUUID()}`;
-	dialog.setAttribute('aria-labelledby', h.id);
-	const x = document.createElement('button');
-	x.type = 'button';
-	x.className = 'icon';
-	x.setAttribute('aria-label', 'Close');
-	x.textContent = '\u2715';
-	x.addEventListener('click', () => dialog.close());
-	head.append(h, x);
-	const body = document.createElement('div');
-	body.append(content);
-	dialog.append(head, body);
-	dialog.addEventListener('click', (e) => {
-		if (e.target === dialog) dialog.close(); // the backdrop
-	});
-	const closed = new Promise<void>((resolve) =>
-		dialog.addEventListener('close', () => {
-			dialog.remove();
-			resolve();
-		}),
-	);
-	document.body.append(dialog);
-	dialog.showModal();
-	return { closed, close: () => dialog.close() };
+	const el = show({ kind: 'modal', heading: title, content });
+	return { closed: el.closed, close: () => el.close() };
 }
 
 /** MatBottomSheet: a panel sliding up from the bottom. */
@@ -116,24 +151,6 @@ export const bottomSheet = (content: Node | string, label = ''): Sheet => panel(
 
 /** Replaces `dialog-spinner`: a blocking spinner with a message (no Escape, no backdrop click). Call the result to dismiss. */
 export function busy(message = ''): () => void {
-	const dialog = document.createElement('dialog');
-	dialog.className = 'iam-dialog iam-ui iam-busy';
-	dialog.setAttribute('aria-label', message || 'Working');
-	const spinner = document.createElement('span');
-	spinner.className = 'spinner';
-	spinner.setAttribute('role', 'status');
-	spinner.setAttribute('aria-hidden', 'true');
-	dialog.append(spinner, ` ${message}`);
-	dialog.addEventListener('cancel', (e) => e.preventDefault()); // Escape does not dismiss it
-	document.body.append(dialog);
-	dialog.showModal();
-	return () => {
-		dialog.close();
-		dialog.remove();
-	};
-}
-
-/** A message with a single OK button. */
-export async function alert(message: string, title = ''): Promise<void> {
-	await open(message, title, [{ text: 'OK', cls: 'primary', value: true }]);
+	const el = show({ kind: 'busy', heading: message });
+	return () => el.close();
 }
