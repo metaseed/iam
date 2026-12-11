@@ -14,11 +14,21 @@ const CACHE = `iam-${BUILD_ID}`;
 const SCOPE = self.registration.scope; // ends with "/"
 const SHELL = new URL('index.html', SCOPE).href;
 
+const LAZY = '__LAZY__';
+
 const files = Array.isArray(PRECACHE) ? PRECACHE : [];
+const lazyFiles = Array.isArray(LAZY) ? LAZY : [];
 
 self.addEventListener('install', (event) => {
-	const urls = [SHELL, new URL('manifest.webmanifest', SCOPE).href, ...files.map((f) => new URL(f, SCOPE).href)];
-	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(urls)));
+	const urls = [SHELL, new URL('manifest.webmanifest', SCOPE).href, new URL('config.json', SCOPE).href, ...files.map((f) => new URL(f, SCOPE).href)];
+	event.waitUntil(
+		(async () => {
+			const cache = await caches.open(CACHE);
+			await cache.addAll(urls); // the shell must be complete, or the install fails and the old worker stays
+			// Everything else (lazy pages, mermaid, katex, fonts) is best effort: one failure must not break the install.
+			await Promise.all(lazyFiles.map((f) => cache.add(new URL(f, SCOPE).href).catch(() => undefined)));
+		})(),
+	);
 });
 
 self.addEventListener('activate', (event) => {
@@ -42,7 +52,7 @@ self.addEventListener('fetch', (event) => {
 
 	if (req.mode === 'navigate') {
 		event.respondWith(
-			fetch(req).catch(async () => (await caches.match(SHELL)) ?? Response.error()),
+			fetch(req).catch(async () => (await caches.match(SHELL, { ignoreVary: true })) ?? Response.error()),
 		);
 		return;
 	}
@@ -54,7 +64,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function cacheFirst(req) {
-	const hit = await caches.match(req);
+	const hit = await caches.match(req, { ignoreVary: true });
 	if (hit) return hit;
 	const res = await fetch(req);
 	if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
@@ -63,7 +73,7 @@ async function cacheFirst(req) {
 
 async function staleWhileRevalidate(req, event) {
 	const cache = await caches.open(CACHE);
-	const hit = await cache.match(req);
+	const hit = await cache.match(req, { ignoreVary: true });
 	const network = fetch(req)
 		.then((res) => {
 			if (res.ok) cache.put(req, res.clone());

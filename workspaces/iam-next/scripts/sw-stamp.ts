@@ -21,9 +21,18 @@ export function precacheList(bundle: Record<string, { type: string; fileName: st
 	return [...out].sort();
 }
 
+/** Every other emitted js, css and font file (lazy pages, mermaid, katex): fetched in the background after install, so a first visit works offline later. */
+export function lazyList(names: string[], shell: string[]): string[] {
+	const inShell = new Set(shell);
+	return names.filter((n) => n.startsWith('assets/') && /\.(js|css|woff2)$/.test(n) && !inShell.has(n)).sort();
+}
+
 export function stamp(source: string, files: string[], names: string[]): string {
 	const id = createHash('sha256').update([...names].sort().join('\n')).digest('hex').slice(0, 12);
-	return source.replace(/'__BUILD_ID__'/, JSON.stringify(id)).replace(/'__PRECACHE__'/, JSON.stringify(files));
+	return source
+		.replace(/'__BUILD_ID__'/, JSON.stringify(id))
+		.replace(/'__PRECACHE__'/, JSON.stringify(files))
+		.replace(/'__LAZY__'/, JSON.stringify(lazyList(names, files)));
 }
 
 export const swStamp = (): Plugin => ({

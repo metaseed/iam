@@ -4,7 +4,7 @@ import './ui/reading-progress.ts';
 import './ui/buttons/iam-icon-button.ts';
 import { css, t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
-import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
+import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet> (std-ui's package.json `sideEffects` keeps them in the build)
 import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';

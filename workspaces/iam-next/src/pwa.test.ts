@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { precacheList, stamp } from '../scripts/sw-stamp.ts';
+import { lazyList, precacheList, stamp } from '../scripts/sw-stamp.ts';
 import { applyUpdate, watchUpdates } from './pwa.ts';
 
 class FakeSw extends EventTarget {
@@ -83,5 +83,11 @@ describe('sw-stamp', () => {
 		expect(a).not.toContain('__');
 		expect(a).not.toBe(b);
 		expect(stamp(src, [], ['y.js', 'x.js'])).toBe(stamp(src, [], ['x.js', 'y.js']));
+	});
+
+	it('lists the other assets as lazy files, without the shell and without html or maps', () => {
+		const names = ['index.html', 'sw.js', 'assets/index-a.js', 'assets/page-b.js', 'assets/k-c.woff2', 'assets/page-b.js.map'];
+		expect(lazyList(names, ['assets/index-a.js'])).toEqual(['assets/k-c.woff2', 'assets/page-b.js']);
+		expect(stamp("const L = '__LAZY__';", ['assets/index-a.js'], names)).toContain('["assets/k-c.woff2","assets/page-b.js"]');
 	});
 });
