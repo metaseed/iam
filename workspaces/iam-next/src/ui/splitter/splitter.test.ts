@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './index.ts';
-import type { IamSplitter, IamSplitterScrollSync } from './index.ts';
+import type { IamSplitter, IamSplitterCollapse, IamSplitterScrollSync } from './index.ts';
 
 const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 
@@ -87,6 +87,41 @@ describe('<iam-splitter-scroll-sync>', () => {
 		link.synced.set(false);
 		await link.updateComplete;
 		expect(button.getAttribute('aria-pressed')).toBe('false');
+		splitter.remove();
+	});
+});
+
+describe('<iam-splitter-collapse>', () => {
+	const inner = '<iam-splitter-collapse slot="divider-end"></iam-splitter-collapse><div slot="start">1</div><div>2</div>';
+
+	it('collapses and restores the second pane; a collapsed divider does not move', async () => {
+		const splitter = make(inner);
+		const sep = splitter.querySelector<HTMLElement>('[role=separator]')!;
+		const collapse = splitter.querySelector<IamSplitterCollapse>('iam-splitter-collapse')!;
+		const button = () => collapse.querySelector('button')!;
+		expect(collapse.parentElement).toBe(sep);
+		expect(button().getAttribute('aria-label')).toBe('Hide the right pane');
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+
+		button().click();
+		await splitter.updateComplete;
+		expect(splitter.collapsed.get()).toBe(true);
+		expect(splitter.hasAttribute('collapsed')).toBe(true);
+		expect(button().getAttribute('aria-label')).toBe('Show the right pane');
+		expect(sep.tabIndex).toBe(-1);
+		key(sep, 'ArrowRight');
+		expect(splitter.position).toBe(50);
+
+		button().click();
+		await splitter.updateComplete;
+		expect(splitter.hasAttribute('collapsed')).toBe(false);
+		expect(sep.tabIndex).toBe(0);
+		splitter.remove();
+	});
+
+	it('names the bottom pane when vertical', () => {
+		const splitter = make(inner, true);
+		expect(splitter.querySelector('iam-splitter-collapse button')!.getAttribute('aria-label')).toBe('Hide the bottom pane');
 		splitter.remove();
 	});
 });

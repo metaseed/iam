@@ -4,28 +4,18 @@
 //
 //   <iam-splitter><iam-splitter-scroll-sync slot="divider"></iam-splitter-scroll-sync><div slot="start">…</div><div>…</div></iam-splitter>
 import { css, state, t, tag, UIElement } from '@std-ui/core';
+import { dividerButtonStyles } from './divider-button.ts';
 
 @tag('iam-splitter-scroll-sync')
 export class IamSplitterScrollSync extends UIElement {
-	static override styles = css`
-		:host { display: block; }
-		button {
-			display: grid;
-			place-items: center;
-			width: 1.5rem;
-			height: 1.5rem;
-			padding: 0;
-			border: 1px solid var(--iam-divider);
-			border-radius: 50%;
-			background: var(--iam-surface-2);
-			color: var(--iam-on-surface-muted);
-			cursor: pointer;
-		}
-		button[aria-pressed='true'] { color: var(--iam-primary); }
-		svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-		.slash { display: none; }
-		button[aria-pressed='false'] .slash { display: inline; }
-	`;
+	static override styles = [
+		dividerButtonStyles,
+		css`
+			button[aria-pressed='true'] { color: var(--iam-primary); }
+			.slash { display: none; }
+			button[aria-pressed='false'] .slash { display: inline; }
+		`,
+	];
 
 	/** Whether the panes scroll together; off by default. */
 	readonly synced = state(false);

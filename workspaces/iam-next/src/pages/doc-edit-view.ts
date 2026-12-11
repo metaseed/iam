@@ -33,6 +33,7 @@ import '../ui/iam-icon-button.ts';
 import '../ui/iam-input.ts';
 import '../ui/iam-popover.ts';
 import '../ui/splitter/index.ts';
+import type { IamSplitter } from '../ui/splitter/index.ts';
 import { isHandset } from '../ui/media.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
@@ -182,6 +183,10 @@ export class DocEditView extends UIElement {
 
 		const router = (this.closest('std-router') as StdRouter | null)?.router;
 		if (router) this.#stops.push(guardUnsaved(router, () => this.#edit.peek()?.needsGuard.peek() ?? false));
+		// Handsets show one pane at a time (`hide-editor` / `hide-preview`), so a preview collapsed on a wide screen comes back.
+		this.effect(() => {
+			if (isHandset.get()) this.querySelector<IamSplitter>('iam-splitter')?.collapsed.set(false);
+		});
 
 	}
 
@@ -392,6 +397,7 @@ export class DocEditView extends UIElement {
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
 				<iam-splitter position="50" ?vertical=${isHandset.get()} ?hide-preview=${isHandset.get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset.get() && this.#pane.get() === 'preview'}>
 					<iam-splitter-scroll-sync slot="divider"></iam-splitter-scroll-sync>
+					<iam-splitter-collapse slot="divider-end"></iam-splitter-collapse>
 					<div class="pane" slot="start">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
 							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" ?disabled=${!this.#canHistory.get().undo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>

@@ -139,6 +139,7 @@ export class UiLab extends UIElement {
 				<p role="tabpanel" aria-labelledby=${`lab-tabs-tab-${this.#tab.get()}`}>Panel: ${this.#tab.get()}</p>
 				<iam-splitter position="35" style="height: 8rem">
 					<iam-splitter-scroll-sync slot="divider"></iam-splitter-scroll-sync>
+					<iam-splitter-collapse slot="divider-end"></iam-splitter-collapse>
 					<div class="card" slot="start">First pane</div>
 					<div class="card">Second pane (drag the divider, or focus it and use the arrow keys)</div>
 				</iam-splitter>
