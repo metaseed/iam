@@ -6,6 +6,7 @@
 //     <button type="button">Share</button>
 //   </iam-float-button>
 import { attribute, css, state, t, tag, UIElement } from '@std-ui/core';
+import { event, ListenOn } from '@std-ui/ext';
 
 @tag('iam-float-button')
 export class FloatButton extends UIElement {
@@ -36,30 +37,20 @@ export class FloatButton extends UIElement {
 	/** Reflected as the `open` attribute. */
 	@attribute({ type: Boolean, reflect: true }) readonly open = state(false);
 
-	protected override connect(): void {
-		const onKey = (e: KeyboardEvent): void => {
-			if (e.key !== 'Escape' || !this.open.peek()) return;
-			this.open.set(false);
-			// Closing hides the focused action (display: none); put focus back on the toggle.
-			this.shadowRoot?.querySelector<HTMLElement>('.fab')?.focus();
-		};
-		// Clicking an action closes the speed dial.
-		const onItem = (e: Event): void => {
-			if (e.target !== this) this.open.set(false);
-		};
-		document.addEventListener('keydown', onKey);
-		this.addEventListener('click', onItem);
-		this.#off = () => {
-			document.removeEventListener('keydown', onKey);
-			this.removeEventListener('click', onItem);
-		};
+	/** Escape closes the dial. */
+	@event(ListenOn.document, 'keydown')
+	onKey(e: KeyboardEvent): void {
+		if (e.key !== 'Escape' || !this.open.peek()) return;
+		this.open.set(false);
+		// Closing hides the focused action (display: none); put focus back on the toggle.
+		this.shadowRoot?.querySelector<HTMLElement>('.fab')?.focus();
 	}
 
-	#off?: () => void;
-	protected override disconnect(): void {
-		this.#off?.();
+	/** Clicking an action closes the speed dial. */
+	@event(ListenOn.host, 'click')
+	onItem(e: Event): void {
+		if (e.target !== this) this.open.set(false);
 	}
-
 	protected override template() {
 		return () => {
 			const open = this.open.get();

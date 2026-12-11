@@ -15,7 +15,7 @@ export const themeChoice = state<ThemeChoice>('system');
 
 /** The theme actually applied. */
 export const theme = computed<'light' | 'dark'>(() =>
-	themeChoice.get() === 'system' ? (isDark().get() ? 'dark' : 'light') : (themeChoice.get() as 'light' | 'dark'),
+	themeChoice.get() === 'system' ? (isDark.get() ? 'dark' : 'light') : (themeChoice.get() as 'light' | 'dark'),
 );
 
 export function setTheme(choice: ThemeChoice): void {

@@ -1,8 +1,8 @@
 // Me page: sign in with a GitHub personal access token (kept in localStorage), or sign out. Signed out the app is
 // read-only through the public raw endpoint. The caches were created for the old credentials, so the page reloads
 // after a change instead of patching them.
-import { css, state, t, tag, UIElement, unsafeHtml } from '@std-ui/core';
-import { svgIcon } from '../ui/icons.ts';
+import { css, state, t, tag, UIElement } from '@std-ui/core';
+import '../ui/iam-icon-button.ts';
 import { addSource, diffRepoOverride, loadBaseConfig, loadConfig, loadSources, overrideForLogin, readDefaultSource, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDefaultSource, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
@@ -149,9 +149,9 @@ export class MePage extends UIElement {
 					<span class="chip">GitHub</span> <code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>${i === 0 ? t` <span class="chip">default</span>` : null}</label>
 				<span class="row-end">
 					${inFile ? t`<span class="hint">${override && i === sources.findIndex((x) => fromFile.has(sourceKey(x))) ? 'config.json, edited here' : 'config.json'}</span>` : null}
-					${!inFile || key === this.#configDefault.get() ? t`<button type="button" class="icon" title="Edit" aria-label=${`Edit ${s.userName}/${s.dataRepoName}`} @click=${() => this.#edit(key)}>${unsafeHtml(svgIcon('edit'))}</button>` : null}
-					${inFile && override ? t`<button type="button" class="icon" title="Reset to config.json" aria-label="Reset to config.json" @click=${() => { writeRepoOverride(undefined); location.reload(); }}>${unsafeHtml(svgIcon('undo'))}</button>` : null}
-					${inFile ? null : t`<button type="button" class="icon danger" title="Remove" aria-label=${`Remove ${s.userName}/${s.dataRepoName}`} @click=${() => { writeSources(removeSource(extra, key)); if (readDefaultSource() === key) writeDefaultSource(undefined); location.reload(); }}>${unsafeHtml(svgIcon('trash'))}</button>`}
+					${!inFile || key === this.#configDefault.get() ? t`<iam-icon-button icon="edit" label=${`Edit ${s.userName}/${s.dataRepoName}`}><button type="button" @click=${() => this.#edit(key)}></button></iam-icon-button>` : null}
+					${inFile && override ? t`<iam-icon-button icon="undo" label="Reset to config.json"><button type="button" @click=${() => { writeRepoOverride(undefined); location.reload(); }}></button></iam-icon-button>` : null}
+					${inFile ? null : t`<iam-icon-button icon="trash" label=${`Remove ${s.userName}/${s.dataRepoName}`}><button type="button" class="danger" @click=${() => { writeSources(removeSource(extra, key)); if (readDefaultSource() === key) writeDefaultSource(undefined); location.reload(); }}></button></iam-icon-button>`}
 				</span>
 			</div>`;
 		};

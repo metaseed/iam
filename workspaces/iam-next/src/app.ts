@@ -1,7 +1,8 @@
 // App shell: top bar (menu, title, search, me, theme), side menu, routed page, reading progress.
 // UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>` for the menu), no Web Awesome here.
 import './ui/reading-progress.ts';
-import { css, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
+import './ui/iam-icon-button.ts';
+import { css, t, tag, UIElement } from '@std-ui/core';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
 import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
@@ -39,10 +40,8 @@ export class App extends UIElement {
 			padding: var(--iam-space-1) var(--iam-space-2);
 			background: var(--iam-surface-2); border-bottom: 1px solid var(--iam-divider);
 		}
-		.top-bar a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); border-radius: 50%; color: inherit; }
-		.top-bar a.icon:hover { background: var(--iam-divider); }
-		.top-bar a.icon svg { width: 1.25rem; height: 1.25rem; }
-		.top-bar .title { flex: 1; font-weight: 500; color: inherit; text-decoration: none; }
+		.top-bar .spacer { flex: 1; }
+		.top-bar .title { font-weight: 500; color: inherit; text-decoration: none; }
 	`;
 
 	protected override connect(): void {
@@ -94,10 +93,11 @@ export class App extends UIElement {
 	#view(choice: 'light' | 'dark') {
 		return t`
 			<header class="top-bar">
-				<button type="button" class="icon" id="menu" aria-label="Open menu" @click=${() => this.#openMenu()}>${unsafeHtml(svgIcon('menu'))}</button>
-				<a class="title" href="/home">IAM</a>
-				<a class="icon" href="/search" aria-label="Search">${unsafeHtml(svgIcon('search'))}</a>
-				<button type="button" class="icon" id="theme" aria-label=${`Theme: ${choice}. Change theme`} @click=${() => setTheme(NEXT_THEME[choice])}>${unsafeHtml(svgIcon(THEME_ICON[choice]))}</button>
+				<iam-icon-button icon="menu" label="Open menu"><button type="button" id="menu" @click=${() => this.#openMenu()}></button></iam-icon-button>
+				<a class="title" href="/home" title="Go to home">IAM</a>
+				<span class="spacer"></span>
+				<iam-icon-button icon="search" label="Search"><a href="/search"></a></iam-icon-button>
+				<iam-icon-button icon=${THEME_ICON[choice]} label=${`Theme: ${choice}. Change theme`}><button type="button" id="theme" @click=${() => setTheme(NEXT_THEME[choice])}></button></iam-icon-button>
 			</header>
 
 			<std-router>

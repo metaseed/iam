@@ -31,7 +31,6 @@ export class UiLab extends UIElement {
 
 	readonly #answer = state('(none yet)');
 	readonly #tab = state('one');
-	readonly #handset = isHandset();
 	readonly #copied = state('');
 	readonly #lastCommand = state('(press Ctrl+B, or Ctrl+M then F)');
 	readonly #form = (() => {
@@ -168,7 +167,7 @@ export class UiLab extends UIElement {
 					<span id="copied" role="status">${this.#copied.get()}</span>
 					<button type="button" @click=${() => scrollToTop()}>Scroll to top</button>
 				</p>
-				<p>Handset layout: <strong>${String(this.#handset.get())}</strong> (resize the window)</p>
+				<p>Handset layout: <strong>${String(isHandset.get())}</strong> (resize the window)</p>
 
 				<iam-float-button>
 					<button type="button">Edit</button>

@@ -5,6 +5,7 @@
 //   the same panel as a popup from the TOC button.
 // The heading being read is found by measuring the heading elements (looked up by id in `root`) on scroll.
 import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
+import { event, ListenOn } from '@std-ui/ext';
 import { maxScrollTopOf, scrollToElement, scrollToTop, scrollTopOf, type ScrollContainer } from '../../../../lib/scroll.ts';
 import type { TocItem } from '../../../../markdown/render.ts';
 
@@ -152,15 +153,9 @@ export class Toc extends UIElement {
 		};
 		onMedia();
 		media?.addEventListener('change', onMedia);
-		// a click anywhere outside the panel closes it (the TOC button is part of this element, so it still toggles)
-		const outside = (e: Event): void => {
-			if (!e.composedPath().includes(this)) this.#show.set(false);
-		};
-		document.addEventListener('click', outside);
 		this.#stop = () => {
 			stopEffect();
 			media?.removeEventListener('change', onMedia);
-			document.removeEventListener('click', outside);
 			container.removeEventListener('scroll', measure);
 			window.removeEventListener('resize', measure);
 		};
@@ -168,6 +163,12 @@ export class Toc extends UIElement {
 
 	protected override disconnect(): void {
 		this.#stop?.();
+	}
+
+	/** A click anywhere outside the panel closes it (the TOC button is part of this element, so it still toggles). */
+	@event(ListenOn.document, 'click')
+	onPressOutside(e: Event): void {
+		if (!e.composedPath().includes(this)) this.#show.set(false);
 	}
 
 	/** Keeps the heading being read visible inside the panel (the old toc scrolled its list the same way). */

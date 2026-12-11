@@ -8,7 +8,7 @@ import { getCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import { svgIcon } from '../ui/icons.ts';
+import '../ui/iam-icon-button.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
@@ -26,9 +26,6 @@ export class DocView extends UIElement {
 			.doc-notice { margin-bottom: 1rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of the search, me and theme icons), as in the editor */
 			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
-			.head a.icon { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); color: inherit; border-radius: 50%; }
-			.head a.icon:hover { background: var(--iam-divider); }
-			.head a.icon svg { width: 1.25rem; height: 1.25rem; }
 		`,
 	];
 
@@ -125,7 +122,7 @@ export class DocView extends UIElement {
 					stale: () => t`<p class="callout warning doc-notice" role="status">Could not check for a newer version: ${this.#staleReason} Showing the saved copy.</p>`,
 					none: () => null,
 				})}
-				${isSignedIn() ? t`<div class="head"><a class="icon" href=${docHref('edit', this.docId, this.format ?? 'md', this.src)} aria-label="Edit" title="Edit">${unsafeHtml(svgIcon('edit'))}</a></div>` : null}
+				${isSignedIn() ? t`<div class="head"><iam-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></iam-icon-button></div>` : null}
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}

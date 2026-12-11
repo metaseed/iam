@@ -66,7 +66,20 @@
 
 	/* icon button: round, no border, an inline <svg> (24x24, currentColor) inside */
 	.iam-ui button.icon { width: var(--iam-touch); padding: 0; border-color: transparent; border-radius: 50%; }
-	.iam-ui button.icon svg { width: 1.25rem; height: 1.25rem; }
+	.iam-ui button.icon svg,
+	.iam-ui a.icon svg { width: 1.25rem; height: 1.25rem; }
+	/* the same for a link (navigation): a round touch target with the hover circle of the button */
+	.iam-ui a.icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--iam-touch);
+		height: var(--iam-touch);
+		color: inherit;
+		border-radius: 50%;
+		transition: background-color var(--iam-duration);
+	}
+	.iam-ui a.icon:hover { background: var(--iam-divider); }
 
 	/* spinner and callout */
 	.iam-ui .spinner {

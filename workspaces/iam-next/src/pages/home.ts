@@ -6,13 +6,13 @@
 // UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>`), no Web Awesome in this page. The card
 // follows the old `doc-item.component.scss`: max 400px wide, title 22px (3 lines), summary 16px (6 lines), the id small
 // and grey in the top right corner, the delete button shown on hover.
-import { css, t, tag, state, unsafeHtml, UIElement } from '@std-ui/core';
+import { css, t, tag, state, UIElement } from '@std-ui/core';
 import { pageStyles } from '../ui/page-styles.ts';
 import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import { svgIcon } from '../ui/icons.ts';
+import '../ui/iam-icon-button.ts';
 import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import '../ui/new-doc-button.ts';
@@ -171,7 +171,7 @@ export class HomePage extends UIElement {
 					${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
 				</a>
 				<span class="doc-id" aria-hidden="true">${list.sources.length > 1 ? t`<span class="doc-src">${src.split('/')[1] ?? src} · ${String(doc.id)}</span>` : t`<span>${String(doc.id)}</span>`}</span>
-				<button type="button" class="icon doc-delete" aria-label=${`Delete ${doc.title}`} @click=${() => this.#remove(list, entry)}>${unsafeHtml(svgIcon('trash'))}</button>
+				<iam-icon-button icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="doc-delete" @click=${() => this.#remove(list, entry)}></button></iam-icon-button>
 			</article>`;
 	}
 
@@ -185,9 +185,9 @@ export class HomePage extends UIElement {
 			const failedSources = list.failed.get();
 			return t`
 				<div class="head">
-					<button type="button" class="icon" aria-label="Doc tree" title="Doc tree" @click=${() => this.#openTree()}>${unsafeHtml(svgIcon('tree'))}</button>
-					<button type="button" class="icon" aria-label="Tags" title="Tags" @click=${() => this.#openTags()}>${unsafeHtml(svgIcon('tag'))}</button>
-					<button type="button" class="icon" aria-label=${list.loading.get() ? 'Refreshing...' : 'Refresh'} title="Refresh" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}>${unsafeHtml(svgIcon('refresh'))}</button>
+					<iam-icon-button icon="tree" label="Doc tree"><button type="button" @click=${() => this.#openTree()}></button></iam-icon-button>
+					<iam-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags()}></button></iam-icon-button>
+					<iam-icon-button icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></iam-icon-button>
 				</div>
 				<h1>Home</h1>
 				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}

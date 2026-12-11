@@ -3,6 +3,7 @@
 //
 //   <iam-new-doc-button .sources=${['user/repo', 'user/other']}></iam-new-doc-button>
 import { css, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
+import { event, ListenOn } from '@std-ui/ext';
 import { docHref } from '../lib/doc-link.ts';
 import { svgIcon } from './icons.ts';
 
@@ -38,18 +39,13 @@ export class NewDocButton extends UIElement {
 
 	#pressTimer?: ReturnType<typeof setTimeout>;
 	#longPressed = false;
-	#offKey?: () => void;
 
-	protected override connect(): void {
-		const onKey = (e: KeyboardEvent): void => {
-			if (e.key === 'Escape') this.#open.set(false);
-		};
-		document.addEventListener('keydown', onKey);
-		this.#offKey = () => document.removeEventListener('keydown', onKey);
+	/** Escape closes the menu. */
+	@event(ListenOn.document, 'keydown')
+	onKey(e: KeyboardEvent): void {
+		if (e.key === 'Escape') this.#open.set(false);
 	}
-
 	protected override disconnect(): void {
-		this.#offKey?.();
 		clearTimeout(this.#pressTimer);
 		// the page may be kept alive: do not come back with the menu open
 		this.#open.set(false);
