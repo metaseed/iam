@@ -434,6 +434,8 @@ The Me page "Use config.json" button is removed (Dec 8): saving with empty field
 
 **Dec 11: keyboard shortcut for the preview pane (not browser-checked, `typecheck` clean).** Handset-width layouts are for touch (swipe), so no keyboard switch there. On wide windows Alt+P collapses or shows the preview pane in `doc-edit-view.ts` (same as the divider's collapse button). Nothing committed. Not done (need a browser, a touch device or real accounts): PWA update and offline checks, `virtualize`, per-language code colours, tag writes against `iam-test`, the accessibility pass.
 
+**Dec 11: home list "virtualize" as CSS (browser-checked Dec 11, signed out, 153 cards: `content-visibility: auto` applies, id pills not clipped, total height drifts only about 1.5% (5891 -> 5809 px) after a full scroll; `typecheck` clean, page tests pass).** `.doc-card` has `content-visibility: auto` with `contain-intrinsic-size: auto 6rem`, so off-screen cards skip layout and paint. No JS windowing (keeps keep-alive, find-in-page and focus simple). Check in a browser with a long list: scroll jumpiness, and that nothing inside a card (source pill, delete button) is clipped by the paint containment. If the list gets far larger than a few hundred cards, add real windowing.
+
 **Next, in the order I would take them:**
 1. ~~Scroll sync~~ done in code; browser-check it on a long doc (doc 128) in the editor page.
 2. ~~Preview widgets~~ done in code; browser-check on doc 128 (toc via `enable: [toc]`, tags, sub pages, a run button) together with scroll sync.

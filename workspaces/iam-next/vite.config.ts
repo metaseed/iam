@@ -15,6 +15,7 @@ export default defineConfig({
 		},
 	},
 	plugins: [esbuildTs(), swStamp()],
-	server: { port: 5180 },
+	// host: true listens on the network and makes Vite print the "Network:" urls (open one on a phone on the same Wi-Fi)
+	server: { port: 5180, host: true },
 	test: { environment: 'jsdom' },
 });
