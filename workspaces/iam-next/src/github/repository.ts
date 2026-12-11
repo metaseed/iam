@@ -1,7 +1,8 @@
 // Port of net-storage/github `Requestable` + `Repository`, minus RxJS and Angular HttpClient.
 // Reads work signed out (public raw endpoint); everything else needs credentials (`./auth.ts`).
 import { base64ToText, textToBase64 } from '../lib/base64.ts';
-import { createHttp, HttpError, type Http, type Interceptor, type RequestOptions } from '../lib/http.ts';
+import { sha1Hex } from '../lib/sha1.ts';
+import { createHttp, HttpError, NetworkError, type Http, type Interceptor, type RequestOptions } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
 import { authorization, credentials } from './auth.ts';
 import { IssuesApi, type Issue } from './issues.ts';
@@ -36,8 +37,7 @@ export async function gitSha(content: string): Promise<string> {
 	const all = new Uint8Array(header.length + body.length);
 	all.set(header);
 	all.set(body, header.length);
-	const digest = await crypto.subtle.digest('SHA-1', all);
-	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+	return sha1Hex(all);
 }
 
 type Opts = Pick<RequestOptions, 'signal' | 'timeout' | 'retry'>;
@@ -102,7 +102,8 @@ export class Repository {
 	 * Note: raw.githubusercontent.com can lag a few minutes behind a commit.
 	 */
 	async getContentsRaw(path: string, ref = this.branch, signal?: AbortSignal): Promise<Required<Pick<Content, 'content' | 'sha'>>> {
-		const res = await this.fetchImpl(`https://raw.githubusercontent.com/${this.fullName}/${ref}/${encodePath(path)}`, { signal });
+		const url = `https://raw.githubusercontent.com/${this.fullName}/${ref}/${encodePath(path)}`;
+		const res = await this.fetchImpl(url, { signal }).catch((e: unknown) => { throw e instanceof TypeError ? new NetworkError(url, e) : e; });
 		if (!res.ok) throw new HttpError(res.status, res.statusText, res.url, undefined, res.headers);
 		const content = await res.text();
 		return { content, sha: await gitSha(content) };

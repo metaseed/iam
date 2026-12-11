@@ -51,6 +51,16 @@ export interface HttpOptions {
 
 const IDEMPOTENT = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS']);
 
+/** fetch rejected (no network, blocked, or a CORS-less answer such as a rate limit page). A TypeError so existing checks still match. */
+export class NetworkError extends TypeError {
+	readonly host: string;
+	constructor(readonly url: string, cause: unknown) {
+		super(cause instanceof Error ? cause.message : 'Failed to fetch', { cause });
+		this.name = 'NetworkError';
+		this.host = (() => { try { return new URL(url).host; } catch { return url; } })();
+	}
+}
+
 /** Network failures, 5xx, 408 and 429 are worth retrying; other 4xx are not. */
 export function isTransient(error: unknown): boolean {
 	if (error instanceof HttpError) return error.status >= 500 || error.status === 408 || error.status === 429;
@@ -109,7 +119,14 @@ export function createHttp(config: HttpOptions = {}): Http {
 			for (const intercept of interceptors) req = (await intercept(req)) ?? req;
 
 			const run = async (signal: AbortSignal) => {
-				const res = await doFetch(req.url, { method: req.method, headers: req.headers, body: req.body, signal });
+				let res: Response;
+				try {
+					res = await doFetch(req.url, { method: req.method, headers: req.headers, body: req.body, signal });
+				} catch (e) {
+					// keep the url: a bare "Failed to fetch" does not say which host failed
+					if (e instanceof TypeError) throw new NetworkError(req.url, e);
+					throw e;
+				}
 				if (!res.ok) {
 					const text = await res.text().catch(() => '');
 					let parsed: unknown = text;

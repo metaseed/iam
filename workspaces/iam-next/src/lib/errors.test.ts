@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NetworkError } from './http.ts';
 import { describeError, isRateLimit } from './errors.ts';
 import { HttpError } from './http.ts';
 
@@ -29,7 +30,13 @@ describe('describeError', () => {
 	it('describes other failures', () => {
 		expect(describeError(err(401))).toMatch(/token/);
 		expect(describeError(err(502))).toMatch(/502/);
-		expect(describeError(new TypeError('Failed to fetch'))).toMatch(/connection/);
+		expect(describeError(new TypeError('Failed to fetch'), { online: true })).toMatch(/Otherwise check the connection/);
+		expect(describeError(new TypeError('Failed to fetch'), { online: false })).toMatch(/offline/);
+		const net = describeError(new NetworkError('https://raw.githubusercontent.com/a/b/HEAD/x.md', new TypeError('Failed to fetch')), { online: true, signedIn: false });
+		expect(net).toMatch(/raw.githubusercontent.com/);
+		expect(net).toMatch(/request limit/);
+		expect(net).toMatch(/Me page/);
+		expect(describeError(err(404))).toMatch(/Not found on GitHub/);
 		expect(describeError(new Error('boom'))).toBe('boom');
 	});
 });

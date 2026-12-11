@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "start": "npm run dev --workspace iam-next",
+    "tunnel": "npm run tunnel --workspace iam-next",
     "hmr": "cd workspaces\\iam & npm run hmr",
     "deploy": "cd workspaces\\iam & npm run deploy",
     "upgrade": "yarn upgrade --latest",

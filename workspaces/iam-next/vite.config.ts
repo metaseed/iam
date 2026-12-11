@@ -16,6 +16,7 @@ export default defineConfig({
 	},
 	plugins: [esbuildTs(), swStamp()],
 	// host: true listens on the network and makes Vite print the "Network:" urls (open one on a phone on the same Wi-Fi)
-	server: { port: 5180, host: true },
+	// allowedHosts: a cloudflared quick tunnel (`npm run tunnel`) gives an https://<random>.trycloudflare.com address
+	server: { port: 5180, host: true, allowedHosts: ['.trycloudflare.com'] },
 	test: { environment: 'jsdom' },
 });

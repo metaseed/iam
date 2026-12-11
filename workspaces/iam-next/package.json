@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
+		"tunnel": "node scripts/tunnel.ts",
 		"build": "vite build",
 		"size": "node scripts/check-size.ts",
 		"test": "vitest run",

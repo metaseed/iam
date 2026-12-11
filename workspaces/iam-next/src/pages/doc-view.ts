@@ -7,7 +7,7 @@ import { query } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
-import { describeError } from '../lib/errors.ts';
+import { describeError, errorDetail } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import '../ui/iam-icon-button.ts';
 import { features } from '../features/doc/index.ts';
@@ -114,7 +114,7 @@ export class DocView extends UIElement {
 			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
 			if (!load) return;
 			const value = this.#rendered?.get();
-			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
+			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}<br><small>${errorDetail(load.error.get())}</small></p>`;
 			if (!value) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			return t`
 				${switchCase(this.#notice, {

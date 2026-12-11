@@ -17,7 +17,8 @@ import '../ui/iam-icon-button.ts';
 import { modal, panel } from '../ui/native-dialog.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import '../ui/new-doc-button.ts';
-import { pullToRefresh } from '../ui/pull-to-refresh.ts';
+import '../ui/pull-refresh.ts';
+import type { PullRefreshEvent } from '../ui/pull-refresh.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 
@@ -31,6 +32,8 @@ export class HomePage extends UIElement {
 			:host { max-width: 90rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme) */
 			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			/* touch screens refresh by pulling down (ui/pull-to-refresh.ts); the button is for mouse and keyboard */
+			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
 			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
 			.doc-card { content-visibility: auto; contain-intrinsic-size: auto 6rem; position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
@@ -89,15 +92,9 @@ export class HomePage extends UIElement {
 	#observer?: IntersectionObserver;
 
 	/** The constructor-level one-time setup lives in `connect` guarded by `#started`: connect runs again on every return. */
-	#offPull?: () => void;
 
 	protected override connect(): void {
 		this.classList.add('iam-ui');
-		// back on this page (keep-alive): the pull gesture listens again
-		this.#offPull = pullToRefresh(() => {
-			const list = this.#list.peek();
-			if (list && !list.loading.peek()) void list.refresh();
-		});
 		if (this.#started) return;
 		this.#started = true;
 		void getAllCaches().then((all) => {
@@ -125,7 +122,6 @@ export class HomePage extends UIElement {
 
 	protected override disconnect(): void {
 		this.#observer?.disconnect();
-		this.#offPull?.();
 		for (const sheet of [...this.#sheets]) sheet.close();
 	}
 
@@ -187,10 +183,11 @@ export class HomePage extends UIElement {
 			const failed = list.error.get();
 			const failedSources = list.failed.get();
 			return t`
+				<iam-pull-refresh @refresh=${(e: PullRefreshEvent) => { if (!list.loading.peek()) e.detail.wait(list.refresh()); }}></iam-pull-refresh>
 				<div class="head">
 					<iam-icon-button icon="tree" label="Doc tree"><button type="button" @click=${() => this.#openTree()}></button></iam-icon-button>
 					<iam-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags()}></button></iam-icon-button>
-					<iam-icon-button icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></iam-icon-button>
+					<iam-icon-button class="refresh-btn" icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></iam-icon-button>
 				</div>
 				<h1>Home</h1>
 				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}

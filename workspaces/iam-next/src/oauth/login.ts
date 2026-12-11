@@ -1,3 +1,4 @@
+import { sha256 } from '../lib/sha256.ts';
 // Browser side of "Sign in with GitHub" (OAuth web flow with PKCE). The page sends the user to GitHub; GitHub comes
 // back to the redirect page (`/me`) with `?code=...&state=...`; the code goes to the proxy (src/oauth/proxy.ts), which
 // holds the client secret and returns the token. The result is a token like a pasted one, so everything after it
@@ -22,7 +23,7 @@ export function randomString(bytes = 32): string {
 }
 
 export async function challengeFor(verifier: string): Promise<string> {
-	return base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+	return base64Url(await sha256(new TextEncoder().encode(verifier)));
 }
 
 export function authorizeUrl({ clientId, scope }: OAuthConfig, redirectUri: string, state: string, challenge: string): string {
