@@ -32,7 +32,7 @@ import type { IamEditor } from '../ui/iam-editor.ts';
 import '../ui/iam-icon-button.ts';
 import '../ui/iam-input.ts';
 import '../ui/iam-popover.ts';
-import '../ui/iam-split.ts';
+import '../ui/splitter/index.ts';
 import { isHandset } from '../ui/media.ts';
 import { snackbar } from '../ui/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
@@ -133,10 +133,10 @@ export class DocEditView extends UIElement {
 			.toolbar button { min-width: 2rem; padding-inline: 0.5rem; flex: none; border-color: transparent; background: transparent; box-shadow: none; }
 			.toolbar button:hover { background: var(--iam-surface-2); }
 			.toolbar button svg { width: 1.125rem; height: 1.125rem; }
-			iam-split { flex: 1; min-height: 0; }
+			iam-splitter { flex: 1; min-height: 0; }
 			/* handsets show one pane at a time (the preview stays in the DOM so it keeps rendering) */
-			iam-split[hide-preview][vertical], iam-split[hide-editor][vertical] { grid-template-rows: minmax(0, 1fr); }
-			iam-split[hide-preview] > .preview, iam-split[hide-editor] > .pane, iam-split[hide-preview] > .iam-split-divider, iam-split[hide-editor] > .iam-split-divider { display: none; }
+			iam-splitter[hide-preview][vertical], iam-splitter[hide-editor][vertical] { grid-template-rows: minmax(0, 1fr); }
+			iam-splitter[hide-preview] > .preview, iam-splitter[hide-editor] > .pane, iam-splitter[hide-preview] > .iam-splitter-divider, iam-splitter[hide-editor] > .iam-splitter-divider { display: none; }
 			.pane { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 			iam-editor { display: block; flex: 1; min-height: 0; }
 			.preview { padding: 0 1rem; }
@@ -191,7 +191,7 @@ export class DocEditView extends UIElement {
 		if (this.#previewOn || !host) return;
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
-		this.#stops.push(this.#swipePanes(host.closest('iam-split') ?? host));
+		this.#stops.push(this.#swipePanes(host.closest('iam-splitter') ?? host));
 		this.#stops.push(attach(features, { host, kind: 'preview', doc: { meta: {} }, navigate: (url) => this.#navigate(url) }));
 		this.#stops.push(() => this.#undecorate?.());
 		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
@@ -299,7 +299,7 @@ export class DocEditView extends UIElement {
 	 * tables, formulas) and not while text is selected in the editor, so those gestures keep their own meaning.
 	 */
 	#swipePanes(el: HTMLElement): () => void {
-		const sideways = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.toolbar, pre, table, .katex-display, iam-split-divider, .iam-split-divider');
+		const sideways = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.toolbar, pre, table, .katex-display, .iam-splitter-divider');
 		return onSwipe(
 			el,
 			() => {
@@ -390,8 +390,9 @@ export class DocEditView extends UIElement {
 					</form>
 				</iam-popover>
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
-				<iam-split position="50" linkable ?vertical=${isHandset.get()} ?hide-preview=${isHandset.get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset.get() && this.#pane.get() === 'preview'}>
-					<div class="pane">
+				<iam-splitter position="50" ?vertical=${isHandset.get()} ?hide-preview=${isHandset.get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset.get() && this.#pane.get() === 'preview'}>
+					<iam-splitter-scroll-sync slot="divider"></iam-splitter-scroll-sync>
+					<div class="pane" slot="start">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
 							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" ?disabled=${!this.#canHistory.get().undo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
 							<button type="button" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" ?disabled=${!this.#canHistory.get().redo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(redo)}>${unsafeHtml(svgIcon('redo'))}</button>
@@ -405,7 +406,7 @@ export class DocEditView extends UIElement {
 						<iam-editor .value=${formBind(edit.text)} @history-change=${(e: CustomEvent<{ undo: boolean; redo: boolean }>) => this.#canHistory.set(e.detail)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
 					</div>
 					<article class="preview editable"></article>
-				</iam-split>`;
+				</iam-splitter>`;
 		};
 	}
 }

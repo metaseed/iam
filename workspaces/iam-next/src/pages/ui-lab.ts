@@ -4,7 +4,7 @@
 import '../ui/tokens.css';
 import '../ui/base.css';
 import '../ui/iam-tabs.ts';
-import '../ui/iam-split.ts';
+import '../ui/splitter/index.ts';
 import '../ui/iam-input.ts';
 import '../ui/float-button.ts';
 import { tag, t, UIElement, state } from '@std-ui/core';
@@ -137,10 +137,11 @@ export class UiLab extends UIElement {
 				<h2>Tabs, split pane, tree</h2>
 				<iam-tabs id="lab-tabs" .tabs=${TABS} @iam-tab-change=${(e: CustomEvent<string>) => this.#tab.set(e.detail)}></iam-tabs>
 				<p role="tabpanel" aria-labelledby=${`lab-tabs-tab-${this.#tab.get()}`}>Panel: ${this.#tab.get()}</p>
-				<iam-split position="35" style="height: 8rem">
-					<div class="card">First pane</div>
+				<iam-splitter position="35" style="height: 8rem">
+					<iam-splitter-scroll-sync slot="divider"></iam-splitter-scroll-sync>
+					<div class="card" slot="start">First pane</div>
 					<div class="card">Second pane (drag the divider, or focus it and use the arrow keys)</div>
-				</iam-split>
+				</iam-splitter>
 				<ul class="tree" role="tree" aria-label="Tree">
 					<li role="none">
 						<details open>

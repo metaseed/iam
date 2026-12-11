@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import './iam-tabs.ts';
-import './iam-split.ts';
 import { treeKeys, visibleRows } from './tree.ts';
 import type { IamTabs } from './iam-tabs.ts';
-import type { IamSplit } from './iam-split.ts';
 
 const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 
@@ -103,54 +101,6 @@ describe('<iam-tabs> keys', () => {
 		expect(after.textContent).toBe('B2');
 		expect(document.activeElement).toBe(b);
 		tabs.remove();
-	});
-});
-
-describe('<iam-split>', () => {
-	function make(): IamSplit {
-		const split = document.createElement('iam-split') as IamSplit;
-		split.innerHTML = '<div>1</div><div>2</div>';
-		document.body.append(split);
-		return split;
-	}
-
-	it('inserts a focusable separator between the panes and exposes the position', () => {
-		const split = make();
-		const sep = split.querySelector<HTMLElement>('[role=separator]')!;
-		expect(split.children[1]).toBe(sep);
-		expect(sep.tabIndex).toBe(0);
-		expect(sep.getAttribute('aria-valuenow')).toBe('50');
-		expect(split.style.getPropertyValue('--iam-split-pos')).toBe('50%');
-		split.remove();
-		expect(split.querySelector('[role=separator]')).toBeNull();
-	});
-
-	it('moves with the arrow keys within 10-90 and fires iam-split-change', () => {
-		const split = make();
-		const sep = split.querySelector<HTMLElement>('[role=separator]')!;
-		const seen: number[] = [];
-		split.addEventListener('iam-split-change', (e) => seen.push((e as CustomEvent<number>).detail));
-		key(sep, 'ArrowRight');
-		expect(split.position).toBe(52);
-		key(sep, 'Home');
-		expect(split.position).toBe(10);
-		key(sep, 'ArrowLeft'); // already at the limit: no change, no event
-		key(sep, 'End');
-		expect(split.position).toBe(90);
-		expect(seen).toEqual([52, 10, 90]);
-		split.remove();
-	});
-
-	it('uses Up/Down when vertical', () => {
-		const split = document.createElement('iam-split') as IamSplit;
-		split.setAttribute('vertical', '');
-		split.innerHTML = '<div>1</div><div>2</div>';
-		document.body.append(split);
-		const sep = split.querySelector<HTMLElement>('[role=separator]')!;
-		expect(sep.getAttribute('aria-orientation')).toBe('horizontal');
-		key(sep, 'ArrowDown');
-		expect(split.position).toBe(52);
-		split.remove();
 	});
 });
 
