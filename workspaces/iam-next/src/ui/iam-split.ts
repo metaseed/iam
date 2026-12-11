@@ -8,6 +8,7 @@
 // `position` is the first pane's share in percent (default 50). It changes on drag and with the arrow keys
 // (Home/End jump to the limits); `iam-split-change` fires with the new value as `detail`.
 import { attribute, css, state, tag, UIElement } from '@std-ui/core';
+import { event, ListenOn } from '@std-ui/ext';
 
 const MIN = 10;
 const MAX = 90;
@@ -104,8 +105,6 @@ export class IamSplit extends UIElement {
 		divider.setAttribute('aria-orientation', this.vertical ? 'horizontal' : 'vertical');
 		divider.setAttribute('aria-valuemin', String(MIN));
 		divider.setAttribute('aria-valuemax', String(MAX));
-		divider.addEventListener('pointerdown', this.#onDown);
-		divider.addEventListener('keydown', this.#onKey);
 		if (this.hasAttribute('linkable')) divider.append(this.#linkButton());
 		const first = this.firstElementChild;
 		first ? first.after(divider) : this.append(divider);
@@ -139,13 +138,21 @@ export class IamSplit extends UIElement {
 			b.title = b.ariaLabel = this.#linked ? 'Scrolling is linked: click to unlink' : 'Scrolling is not linked: click to link';
 		};
 		this.#paintLink();
-		b.addEventListener('pointerdown', (e) => e.stopPropagation()); // not a drag
-		b.addEventListener('keydown', (e) => e.stopPropagation());
-		b.addEventListener('click', () => {
-			this.linked = !this.#linked;
-			this.dispatchEvent(new CustomEvent('iam-split-link', { detail: this.linked }));
-		});
 		return b;
+	}
+
+	/** The link toggle was pressed (the host listens, the toggle is created in code). */
+	@event(ListenOn.host, 'click')
+	onClick(e: Event): void {
+		if (!(e.target as Element).closest('.iam-split-link')) return;
+		this.linked = !this.#linked;
+		this.dispatchEvent(new CustomEvent('iam-split-link', { detail: this.linked }));
+	}
+
+	/** True when the event comes from the divider itself, not from the link toggle on it. */
+	#onDivider(e: Event): boolean {
+		const target = e.target as Element;
+		return !!this.#divider && this.#divider.contains(target) && !target.closest('.iam-split-link');
 	}
 
 	#set(value: number): void {
@@ -154,27 +161,39 @@ export class IamSplit extends UIElement {
 		if (this.#position !== before) this.dispatchEvent(new CustomEvent('iam-split-change', { detail: this.#position }));
 	}
 
-	readonly #onDown = (e: PointerEvent): void => {
-		e.preventDefault();
-		const divider = e.currentTarget as HTMLElement;
-		divider.setPointerCapture(e.pointerId);
-		const move = (m: PointerEvent): void => {
-			const r = this.getBoundingClientRect();
-			const size = this.vertical ? r.height : r.width;
-			if (!size) return;
-			this.#set(((this.vertical ? m.clientY - r.top : m.clientX - r.left) / size) * 100);
-		};
-		const up = (): void => {
-			divider.removeEventListener('pointermove', move);
-			divider.removeEventListener('pointerup', up);
-			divider.removeEventListener('pointercancel', up);
-		};
-		divider.addEventListener('pointermove', move);
-		divider.addEventListener('pointerup', up);
-		divider.addEventListener('pointercancel', up);
-	};
+	/** The pointer that is dragging the divider (it is captured, so its moves reach the host). */
+	#dragging?: number;
 
-	readonly #onKey = (e: KeyboardEvent): void => {
+	@event(ListenOn.host, 'pointerdown')
+	onDown(e: PointerEvent): void {
+		if (!this.#divider || !this.#onDivider(e)) return;
+		e.preventDefault();
+		this.#divider.setPointerCapture(e.pointerId);
+		this.#dragging = e.pointerId;
+	}
+
+	@event(ListenOn.host, 'pointermove')
+	onMove(e: PointerEvent): void {
+		if (this.#dragging !== e.pointerId) return;
+		const r = this.getBoundingClientRect();
+		const size = this.vertical ? r.height : r.width;
+		if (!size) return;
+		this.#set(((this.vertical ? e.clientY - r.top : e.clientX - r.left) / size) * 100);
+	}
+
+	@event(ListenOn.host, 'pointerup')
+	onUp(e: PointerEvent): void {
+		if (this.#dragging === e.pointerId) this.#dragging = undefined;
+	}
+
+	@event(ListenOn.host, 'pointercancel')
+	onCancel(e: PointerEvent): void {
+		this.onUp(e);
+	}
+
+	@event(ListenOn.host, 'keydown')
+	onKey(e: KeyboardEvent): void {
+		if (!this.#onDivider(e)) return;
 		const [dec, inc] = this.vertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
 		if (e.key === dec) this.#set(this.#position - STEP);
 		else if (e.key === inc) this.#set(this.#position + STEP);
@@ -182,5 +201,5 @@ export class IamSplit extends UIElement {
 		else if (e.key === 'End') this.#set(MAX);
 		else return;
 		e.preventDefault();
-	};
+	}
 }

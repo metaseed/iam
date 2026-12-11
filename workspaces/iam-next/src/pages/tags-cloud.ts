@@ -1,6 +1,6 @@
 // The tags cloud, shown in a dialog from the home page: every tag as a colored chip, a form to add, change or delete
 // the selected tag, and the docs that carry it. Logic is in `tag-cloud.ts`.
-import { css, state, t, tag, UIElement } from '@std-ui/core';
+import { css, map, state, t, tag, UIElement } from '@std-ui/core';
 import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
@@ -91,7 +91,7 @@ export class TagsCloud extends UIElement {
 					const sel = c.selected.get();
 					return t`${many ? t`<h3 class="source">${key}</h3>` : null}
 					<ul class="cloud" aria-label=${many ? `Tags of ${key}` : 'Tags'}>
-						${c.tags.get().map((tg) => {
+						${map(c.tags, (tg) => {
 							const col = labelColor(tg.color);
 							return t`<li><button type="button" class="chip" aria-pressed=${String(on && tg.name === sel)} title=${tg.description ?? ''} style=${col ? `--tag-color: ${col}` : ''} @click=${() => pick(key, c, tg.name)}>${tg.name}</button></li>`;
 						})}
@@ -124,7 +124,7 @@ export class TagsCloud extends UIElement {
 				${selected !== undefined
 					? t`<ul class="docs" aria-label=${`Docs with the tag ${selected}`}>
 						${cloud.docsLoading.get() ? t`<li><span class="spinner" role="status" aria-label="Loading"></span></li>` : null}
-						${cloud.docs.get().map((d) => t`<li><a href=${docHref('doc', d.id, d.format || 'md', src)}>${d.title}</a></li>`)}
+						${map(cloud.docs, (d) => t`<li><a href=${docHref('doc', d.id, d.format || 'md', src)}>${d.title}</a></li>`)}
 					</ul>`
 					: null}`;
 		};
