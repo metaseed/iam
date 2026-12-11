@@ -53,7 +53,28 @@ export class SearchPage extends UIElement {
 	#timer?: ReturnType<typeof setTimeout>;
 	#stop?: () => void;
 
+	#watch(search: MergedSearch): void {
+		this.#search.set(search);
+		// run the search the address asks for, again when the address changes
+		this.#stop?.();
+		this.#stop = effect(() => {
+			const filter = this.tagFilter;
+			const q = this.q;
+			if (filter) void search.tag(filter);
+			else if (q !== undefined) {
+				this.#typed.set(q);
+				void search.text(q);
+			}
+		});
+	}
+
 	protected override connect(): void {
+		// keep-alive route: connect runs again on return, and the search with its results is still here
+		const kept = this.#search.peek();
+		if (kept) {
+			this.#watch(kept);
+			return;
+		}
 		void getAllCaches().then((all) => {
 			const parts = all.map(({ key, store, storeCache, githubCache }) => {
 				const search = createSearch({ store, github: githubCache });
@@ -70,18 +91,7 @@ export class SearchPage extends UIElement {
 				return { key, search };
 			});
 			const search = createMergedSearch(parts);
-			this.#search.set(search);
-			// run the search the address asks for, again when the address changes
-			this.#stop?.();
-			this.#stop = effect(() => {
-				const filter = this.tagFilter;
-				const q = this.q;
-				if (filter) void search.tag(filter);
-				else if (q !== undefined) {
-					this.#typed.set(q);
-					void search.text(q);
-				}
-			});
+			this.#watch(search);
 		}, (e) => console.error('search: caches', e));
 	}
 
