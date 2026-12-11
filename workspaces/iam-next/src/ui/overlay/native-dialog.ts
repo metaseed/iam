@@ -8,6 +8,7 @@
 //   const sheet = panel(node, 'Tags', 'end');   await sheet.closed;
 import { t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
+import '../buttons/iam-icon-button.ts';
 
 export interface ConfirmOptions {
 	title?: string;
@@ -71,7 +72,7 @@ export class DialogElement extends UIElement {
 				return () => t`<dialog class=${`iam-dialog iam-ui iam-panel ${this.placement}`} aria-label=${heading} @close=${closeEvent} @click=${backdrop}><div data-body></div></dialog>`;
 			case 'modal':
 				return () => t`<dialog class="iam-dialog iam-ui iam-modal" aria-labelledby=${this.#headingId} @close=${closeEvent} @click=${backdrop}>
-					<header><h2 id=${this.#headingId}>${heading}</h2><button type="button" class="icon" aria-label="Close" @click=${() => this.dialogEl?.close()}>\u2715</button></header>
+					<header><h2 id=${this.#headingId}>${heading}</h2><iam-icon-button icon="close" label="Close"><button type="button" @click=${() => this.dialogEl?.close()}></button></iam-icon-button></header>
 					<div data-body></div>
 				</dialog>`;
 			case 'busy':

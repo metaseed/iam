@@ -10,6 +10,7 @@
 // The child is the element std-ui captured when this element connected (`@querySlotted`); it is not moved or replaced.
 import { attribute, css, querySlotted, state, tag, UIElement } from '@std-ui/core';
 import { svgIcon } from '../icons.ts';
+import './iam-icon-button.css';
 
 @tag('iam-icon-button')
 export class IamIconButton extends UIElement {

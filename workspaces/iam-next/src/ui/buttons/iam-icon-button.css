@@ -1,0 +1,18 @@
+/* Look of `<iam-icon-button>`: a round touch target for a native `<a>` or `<button>` carrying the `icon` class.
+   One rule for both elements so a link and a button cannot drift apart. */
+@layer iam-base {
+	.iam-ui :is(a, button).icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--iam-touch);
+		height: var(--iam-touch);
+		padding: 0;
+		color: var(--iam-primary);
+		border: 1px solid transparent;
+		border-radius: 50%;
+		transition: background-color var(--iam-duration);
+	}
+	.iam-ui :is(a, button).icon svg { width: 1.25rem; height: 1.25rem; }
+	.iam-ui a.icon:hover { background: var(--iam-divider); }
+}
