@@ -1,6 +1,6 @@
 // Doc view at `/doc?id=<n>&f=md`: reads through the caches (store -> IndexedDB -> GitHub), so a doc seen before shows
 // at once and is refreshed when GitHub has a newer version.
-import { computed, css, state, switchCase, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
+import { computed, css, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
 import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import { query } from '@std-ui/ext';
@@ -10,11 +10,14 @@ import { docHref } from '../lib/doc-link.ts';
 import { describeError, errorDetail } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import '../ui/iam-icon-button.ts';
+import './doc-notice.ts';
+import '../ui/pull-refresh.ts';
+import type { PullRefreshEvent } from '../ui/pull-refresh.ts';
+import { snackbar } from '../ui/native-snackbar.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { renderMarkdown } from '../markdown/render.ts';
-import { isOnline } from '../lib/online.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 
 @tag('iam-doc-view')
@@ -25,6 +28,10 @@ export class DocView extends UIElement {
 		...featureStyles(features),
 		css`
 			.doc-notice { margin-bottom: 1rem; }
+			/* touch screens refresh by pulling down; the button is for mouse and keyboard */
+			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
+			.head button.icon:disabled svg { animation: spin 0.8s linear infinite; }
+			@keyframes spin { to { transform: rotate(360deg); } }
 			/* page actions sit in the app's top bar (fixed over its right side, left of the search, me and theme icons), as in the editor */
 			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
 		`,
@@ -38,23 +45,6 @@ export class DocView extends UIElement {
 	#load?: Resource<true>;
 	#store = state<Awaited<ReturnType<typeof getCaches>>['store'] | undefined>(undefined);
 	#rendered?: ReturnType<typeof renderedDoc>;
-
-	/**
-	 * The one notice above the doc, the most important first (the doc itself is always shown, from the local copy).
-	 * A signal, so `switchCase` swaps the notice without re-running the whole template.
-	 */
-	readonly #notice = computed<'deleted' | 'syncing' | 'unsaved' | 'offline' | 'stale' | 'none'>(() => {
-		const store = this.#store.get();
-		const id = Number(this.docId);
-		const status = store?.statuses.getByKey(id);
-		if (store?.contents.getByKey(id)?.isDeleted) return 'deleted';
-		if (status?.isSyncing) return 'syncing';
-		if (status?.isDbDirty || status?.isStoreDirty) return 'unsaved';
-		if (!isOnline().get()) return 'offline';
-		if (this.#load?.error.get()) return 'stale';
-		return 'none';
-	});
-	readonly #staleReason = computed(() => describeError(this.#load?.error.get(), { signedIn: isSignedIn() }));
 
 	protected override connect(): void {
 		this.#load = resource(
@@ -101,6 +91,25 @@ export class DocView extends UIElement {
 		this.#load?.dispose();
 	}
 
+	#refreshing = state(false);
+
+	/** Reads the doc again (cached copy, then GitHub) and says whether a newer version came. */
+	async #refresh(): Promise<void> {
+		if (this.#refreshing.peek() || !this.docId) return;
+		this.#refreshing.set(true);
+		try {
+			const { store, storeCache } = await getCaches(this.src);
+			const id = Number(this.docId);
+			const before = store.contents.getByKey(id)?.content;
+			for await (const _ of storeCache.readContent(id, this.format ?? 'md'));
+			snackbar(store.contents.getByKey(id)?.content === before ? 'Up to date' : 'Updated to the newest version', { variant: 'success', duration: 2500 });
+		} catch (e) {
+			snackbar(`Could not check for a newer version: ${describeError(e, { signedIn: isSignedIn() })}`, { variant: 'danger' });
+		} finally {
+			this.#refreshing.set(false);
+		}
+	}
+
 	/** Goes to an app url through the router (for the features). */
 	#navigate(url: string): void {
 		const router = (this.closest('std-router') as StdRouter | null)?.router;
@@ -117,15 +126,12 @@ export class DocView extends UIElement {
 			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}<br><small>${errorDetail(load.error.get())}</small></p>`;
 			if (!value) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			return t`
-				${switchCase(this.#notice, {
-					deleted: () => t`<p class="callout danger doc-notice">This doc was deleted.</p>`,
-					syncing: () => t`<p class="callout doc-notice" role="status">Saving to GitHub...</p>`,
-					unsaved: () => t`<p class="callout warning doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</p>`,
-					offline: () => t`<p class="callout doc-notice" role="status">Offline: showing the copy saved on this device.</p>`,
-					stale: () => t`<p class="callout warning doc-notice" role="status">Could not check for a newer version: ${this.#staleReason} Showing the saved copy.</p>`,
-					none: () => null,
-				})}
-				${isSignedIn() ? t`<div class="head"><iam-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></iam-icon-button></div>` : null}
+				<iam-doc-notice .store=${this.#store} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
+				<iam-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></iam-pull-refresh>
+				<div class="head">
+					<iam-icon-button class="refresh-btn" icon="refresh" label=${this.#refreshing.get() ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${this.#refreshing.get()} @click=${() => void this.#refresh()}></button></iam-icon-button>
+					${isSignedIn() ? t`<iam-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></iam-icon-button>` : null}
+				</div>
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}
