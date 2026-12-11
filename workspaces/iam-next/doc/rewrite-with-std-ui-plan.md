@@ -181,7 +181,7 @@ Done (128 tests, `tsc` clean, build splits each page into its own chunk; verifie
 - `@std-ui/router/testing` alias added for tests (`createMemoryNavigation`).
 
 Remaining:
-- [ ] Float button in the shell (needs the page actions from Phases 5-6, e.g. "new doc").
+- [x] Float button: not needed in the shell. The page action "New doc" exists as `ui/buttons/new-doc-button.ts` (a floating button to `/edit?id=new`, with a data source menu); `iam-float-button` stays a gallery component.
 - [x] `src/caches.ts` (`getCaches()`: config from `config.json` incl. optional `branch`, created on first use, auto savers started). The doc view reads through it (store -> IndexedDB -> GitHub); checked in the browser against the real iam-data (doc 312 renders, `iam_db_cache` created).
 - Live tests: `src/live.test.ts` (read-only, `iam-data`) and `src/live-write.test.ts` (creates, edits, pushes and deletes its own doc in `metasong/iam-test`, never touches existing docs). Token and repo come from the git-ignored `.env.local` (`IAM_LIVE_TOKEN`, `IAM_LIVE_REPO`, `IAM_LIVE_BRANCH`); `IAM_LIVE_WRITE=1` enables the write test.
 - [ ] Keyboard check of the drawer and a view-transition decision.
