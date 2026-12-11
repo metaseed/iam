@@ -7,6 +7,7 @@
 // follows the old `doc-item.component.scss`: max 400px wide, title 22px (3 lines), summary 16px (6 lines), the id small
 // and grey in the top right corner, the delete button shown on hover.
 import { css, t, tag, state, UIElement } from '@std-ui/core';
+import { query } from '@std-ui/ext';
 import { pageStyles } from '../ui/page-styles.ts';
 import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
@@ -106,9 +107,11 @@ export class HomePage extends UIElement {
 		}, (e) => console.error('home: caches', e));
 	}
 
+	@query('.list-end') listEnd!: HTMLElement | null;
+
 	protected override updated(): void {
 		// load an older page when the end marker comes near the viewport (replaces the old scroll-margin check)
-		const end = this.querySelector('.list-end');
+		const end = this.listEnd;
 		this.#observer?.disconnect();
 		if (!end) return;
 		this.#observer = new IntersectionObserver(

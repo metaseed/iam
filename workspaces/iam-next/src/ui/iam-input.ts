@@ -10,7 +10,7 @@
 // Light DOM (styled by `ui/base.css` inside `.iam-ui`). `value` is a signal-valued property: `bind` reads it and calls
 // `.set()` on it, and listens for `value-change`. The error text replaces the hint once the user has left the field.
 import { attribute, state, t, tag, UIElement } from '@std-ui/core';
-import type { ValidationError } from '@std-ui/ext';
+import { event, ListenOn, query, type ValidationError } from '@std-ui/ext';
 
 /** One message for the errors of all bound properties (de-duplicated, in order). */
 export function mergeErrors(byProperty: ReadonlyMap<string, readonly ValidationError[]>): string {
@@ -45,7 +45,7 @@ export class IamInput extends UIElement {
 		if (errors.length) next.set(property, errors);
 		else next.delete(property);
 		this.#errors.set(next);
-		this.#inner?.setCustomValidity(mergeErrors(next)); // keep the native validity in step right away
+		this.inner?.setCustomValidity(mergeErrors(next)); // keep the native validity in step right away
 	}
 
 	get validationMessage(): string {
@@ -53,30 +53,23 @@ export class IamInput extends UIElement {
 	}
 
 	get validity(): ValidityState {
-		return this.#inner?.validity ?? ({ valid: this.#errors.peek().size === 0 } as ValidityState);
+		return this.inner?.validity ?? ({ valid: this.#errors.peek().size === 0 } as ValidityState);
 	}
 
 	override focus(options?: FocusOptions): void {
-		this.#inner?.focus();
-		if (!this.#inner) super.focus(options);
+		this.inner?.focus();
+		if (!this.inner) super.focus(options);
 	}
 
-	get #inner(): HTMLInputElement | null {
-		return this.querySelector<HTMLInputElement>('input');
-	}
+	@query<HTMLInputElement>('input') inner!: HTMLInputElement | null;
 
-	protected override connect(): void {
-		const touch = (): void => this.#touched.set(true);
-		this.addEventListener('focusout', touch);
-		this.#untouch = () => this.removeEventListener('focusout', touch);
-	}
-	#untouch?: () => void;
-	protected override disconnect(): void {
-		this.#untouch?.();
+	@event(ListenOn.host, 'focusout')
+	touch(): void {
+		this.#touched.set(true);
 	}
 
 	protected override updated(): void {
-		this.#inner?.setCustomValidity(mergeErrors(this.#errors.peek())); // the inner input exists only after the first render
+		this.inner?.setCustomValidity(mergeErrors(this.#errors.peek())); // the inner input exists only after the first render
 	}
 
 	protected override template() {

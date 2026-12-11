@@ -3,6 +3,7 @@
 import { computed, css, state, switchCase, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
 import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
+import { query } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
@@ -74,9 +75,11 @@ export class DocView extends UIElement {
 	#decoratedFor?: object;
 	#undecorate?: () => void;
 	/** Runs after each render: when the doc changed, insert the widgets into the new html (once, not per render). */
+	@query('article') article!: HTMLElement | null;
+
 	protected override updated(): void {
 		const value = this.#rendered?.get();
-		const article = this.querySelector('article');
+		const article = this.article;
 		if (!value || !article || value === this.#decoratedFor) return;
 		this.#undecorate?.();
 		this.#decoratedFor = value;

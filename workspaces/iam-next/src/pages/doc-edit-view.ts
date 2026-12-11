@@ -4,7 +4,7 @@
 import { redo, undo } from '@codemirror/commands';
 import { bind, computed, css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { svgIcon } from '../ui/icons.ts';
-import { formBind } from '@std-ui/ext';
+import { event, formBind, ListenOn, query, queryAll } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
@@ -185,21 +185,21 @@ export class DocEditView extends UIElement {
 		if (router) this.#stops.push(guardUnsaved(router, () => this.#edit.peek()?.needsGuard.peek() ?? false));
 		// Handsets show one pane at a time (`hide-editor` / `hide-preview`), so a preview collapsed on a wide screen comes back.
 		this.effect(() => {
-			if (isHandset.get()) this.querySelector<IamSplitter>('iam-splitter')?.collapsed.set(false);
+			if (isHandset.get()) this.splitter?.collapsed.set(false);
 		});
 
 	}
 
 	/** The preview pane exists only after the first render with a loaded doc: start following the text then. */
 	protected override updated(): void {
-		const host = this.querySelector<HTMLElement>('.preview');
+		const host = this.previewEl;
 		if (this.#previewOn || !host) return;
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
 		this.#stops.push(this.#swipePanes(host.closest('iam-splitter') ?? host));
 		this.#stops.push(attach(features, { host, kind: 'preview', doc: { meta: {} }, navigate: (url) => this.#navigate(url) }));
 		this.#stops.push(() => this.#undecorate?.());
-		const editorView = this.querySelector<IamEditor>('iam-editor')?.view;
+		const editorView = this.editorEl?.view;
 		if (editorView) {
 			this.#stops.push(attachEditor(features, { host, view: editorView, blocks: view, lines: () => this.#lines, showEditor: () => this.#showEditor(), query: (name) => new URLSearchParams(location.search).get(name) ?? undefined }));
 			// Scrolling either pane hides and shows the app's top bar (the page itself does not scroll).
@@ -231,6 +231,15 @@ export class DocEditView extends UIElement {
 		);
 	}
 
+	/** Alt+P: on a wide window collapses or shows the preview pane (the divider's collapse button, for the keyboard). */
+	@event(ListenOn.host, 'keydown.alt+p', {}, { prevent: true })
+	togglePreview(): void {
+		if (isHandset.peek()) return;
+		const splitter = this.splitter;
+		splitter?.collapsed.set(!splitter.collapsed.peek());
+		if (splitter?.collapsed.peek()) this.editorEl?.view?.focus();
+	}
+
 	/** Handsets show one pane at a time: brings the editor pane to the front. */
 	#showEditor(): void {
 		if (isHandset.peek() && this.#pane.peek() !== 'edit') this.#pane.set('edit');
@@ -246,7 +255,7 @@ export class DocEditView extends UIElement {
 	async #bindHotkeys(): Promise<void> {
 		const { hotkeys } = await loadConfig().catch(() => ({ hotkeys: {} as Record<string, string[]> }));
 		if (!this.#previewOn) return; // left the page meanwhile
-		this.#stops.push(bindEditorHotkeys(hotkeys, () => this.querySelector<IamEditor>('iam-editor')?.view));
+		this.#stops.push(bindEditorHotkeys(hotkeys, () => this.editorEl?.view));
 	}
 
 	/**
@@ -256,7 +265,7 @@ export class DocEditView extends UIElement {
 	#refreshWidgets(host: HTMLElement, meta: HeadMeta): void {
 		const caches = this.#caches;
 		if (!caches) return;
-		const headings = [...host.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+		const headings = [...this.headingEls]
 			.filter((h) => !h.closest('iam-toc,iam-subpage,iam-tags,iam-version'))
 			.map((h) => `${h.tagName}${h.id}:${h.textContent}`);
 		const key = JSON.stringify([meta, headings]);
@@ -309,7 +318,7 @@ export class DocEditView extends UIElement {
 			el,
 			() => {
 				if (!isHandset.peek()) return;
-				const view = this.querySelector<IamEditor>('iam-editor')?.view;
+				const view = this.editorEl?.view;
 				if (this.#pane.peek() === 'edit' && !view?.state.selection.main.empty) return;
 				// either direction flips the pane, so repeated left swipes alternate editor and preview
 				this.#pane.set(this.#pane.peek() === 'edit' ? 'preview' : 'edit');
@@ -318,12 +327,17 @@ export class DocEditView extends UIElement {
 		);
 	}
 
+	@queryAll<HTMLHeadingElement>('h1,h2,h3,h4,h5,h6', { root: (h) => (h as { previewEl?: HTMLElement | null }).previewEl }) headingEls!: NodeListOf<HTMLHeadingElement>;
+	@query<HTMLElement>('.preview') previewEl!: HTMLElement | null;
+	@query<IamEditor>('iam-editor') editorEl!: IamEditor | null;
+	@query<IamSplitter>('iam-splitter') splitter!: IamSplitter | null;
+
 	/** Handsets: which pane is shown. */
 	#pane = state<'edit' | 'preview'>('edit');
 
 	/** Undo or redo in the editor, keeping the focus there. */
 	#history(cmd: (v: EditorView) => boolean): void {
-		const v = this.querySelector<IamEditor>('iam-editor')?.view;
+		const v = this.editorEl?.view;
 		if (!v) return;
 		cmd(v);
 		v.focus();
@@ -341,7 +355,7 @@ export class DocEditView extends UIElement {
 				snackbar(`Uploading ${file.name}...`);
 				const { githubCache } = await getCaches(this.src);
 				const url = await githubCache.uploadFile(id, 'image', file.name, await fileToBase64(await resizeImage(file)));
-				const view = this.querySelector<IamEditor>('iam-editor')?.view;
+				const view = this.editorEl?.view;
 				view?.dispatch(view.state.replaceSelection(imageMarkdown(file.name, url)));
 				view?.focus();
 			} catch (e) {
@@ -406,7 +420,7 @@ export class DocEditView extends UIElement {
 							<div class="tools">
 							<button type="button" title="Insert image" aria-label="Insert image" @click=${(e: Event) => ((e.currentTarget as HTMLElement).nextElementSibling as HTMLInputElement).click()}>${unsafeHtml(svgIcon('image'))}</button>
 							<input type="file" accept="image/*" multiple hidden @change=${(e: Event) => { const input = e.target as HTMLInputElement; const files = imageFiles(input.files); input.value = ''; if (files.length) void this.#uploadImages(edit, files); }} />
-							${tools.map(([name, title, run]) => t`<button type="button" title=${title} aria-label=${title} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => { const v = this.querySelector<IamEditor>('iam-editor')?.view; if (v) run(v); }}>${svgIcon(name) ? unsafeHtml(svgIcon(name)) : name}</button>`)}
+							${tools.map(([name, title, run]) => t`<button type="button" title=${title} aria-label=${title} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => { const v = this.editorEl?.view; if (v) run(v); }}>${svgIcon(name) ? unsafeHtml(svgIcon(name)) : name}</button>`)}
 							</div>
 						</div>
 						<iam-editor .value=${formBind(edit.text)} @history-change=${(e: CustomEvent<{ undo: boolean; redo: boolean }>) => this.#canHistory.set(e.detail)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>

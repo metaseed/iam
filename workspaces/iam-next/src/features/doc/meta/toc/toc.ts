@@ -5,7 +5,7 @@
 //   the same panel as a popup from the TOC button.
 // The heading being read is found by measuring the heading elements (looked up by id in `root`) on scroll.
 import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
-import { event, ListenOn } from '@std-ui/ext';
+import { event, ListenOn, query } from '@std-ui/ext';
 import { maxScrollTopOf, scrollToElement, scrollToTop, scrollTopOf, type ScrollContainer } from '../../../../lib/scroll.ts';
 import type { TocItem } from '../../../../markdown/render.ts';
 
@@ -83,6 +83,8 @@ export class Toc extends UIElement {
 
 	/** All the headings, h1 included (the embedded list leaves the h1 out); set with a `.items=` binding. */
 	readonly items = state<TocItem[]>([]);
+	/** The app's sticky top bar (outside this element). */
+	@query<HTMLElement>('.top-bar', false, { root: () => document }) topBar!: HTMLElement | null;
 	/** Where the headings live; default the document. */
 	root: ParentNode = document;
 	readonly #active = state<string | undefined>(undefined);
@@ -99,7 +101,7 @@ export class Toc extends UIElement {
 		const el = this.root.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
 		const container = this.#container;
 		// the window scrolls under the sticky top bar; a pane scrolls inside the page, below it
-		const bar = container === window ? (document.querySelector('.top-bar')?.getBoundingClientRect().height ?? 0) : 0;
+		const bar = container === window ? (this.topBar?.getBoundingClientRect().height ?? 0) : 0;
 		scrollToElement(el, container, bar + 8);
 		if (!this.#wide.peek()) this.#show.set(false);
 	}

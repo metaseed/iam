@@ -14,7 +14,7 @@
 // When it opens, the element marked `autofocus` gets the focus, else the first input inside. Place it with `--popover-top` and `--popover-right`
 // (default: the top right corner) and `--popover-width`. Light DOM, styled here; the colours come from the `ui/tokens.css` variables.
 import { attribute, css, state, tag, UIElement } from '@std-ui/core';
-import { event, ListenOn } from '@std-ui/ext';
+import { event, ListenOn, query } from '@std-ui/ext';
 import { isHandset } from './media.ts';
 
 @tag('iam-popover')
@@ -58,12 +58,14 @@ export class IamPopover extends UIElement {
 		this.#close();
 	}
 
+	@query<HTMLElement>('[autofocus]') autofocusEl!: HTMLElement | null;
+	@query<HTMLElement>('input, textarea, select, iam-input') firstField!: HTMLElement | null;
 	#wasOpen = false;
 
 	/** Runs after the render has made the panel visible: when it went from closed to open, focus the first input. */
 	protected override updated(): void {
 		const open = this.isOpen.peek();
-		if (open && !this.#wasOpen) (this.querySelector<HTMLElement>('[autofocus]') ?? this.querySelector<HTMLElement>('input, textarea, select, iam-input'))?.focus();
+		if (open && !this.#wasOpen) (this.autofocusEl ?? this.firstField)?.focus();
 		this.#wasOpen = open;
 	}
 
