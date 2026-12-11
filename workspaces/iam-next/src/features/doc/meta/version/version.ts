@@ -39,7 +39,7 @@ export class Version extends UIElement {
 		try {
 			const open = this.openVersion.peek();
 			const sheet = bottomSheet(
-				historyList(await load(), open && ((sha) => { sheet.close(); open(sha); })),
+				historyList(await load(), open && ((sha) => { sheet.close(); open(sha); }), new URLSearchParams(location.search).get('ver') ?? undefined),
 				'History',
 			);
 		} catch (e) {
@@ -58,7 +58,7 @@ export class Version extends UIElement {
 				? t` · <button type="button" .disabled=${this.#loading.get()} @click=${() => this.#showHistory()}>History</button>${this.#failed.get() ? ' (could not load)' : null}`
 				: null;
 			if (!created && !updated && !button) return;
-			return t`<p>${created ? t`Created ${created}` : null}${created && updated && created !== updated ? ' · ' : null}${updated && updated !== created ? t`Updated ${updated}` : null}${button}</p>`;
+			return t`<p>${created ? t`Created ${created}` : null}${created && updated && created !== updated ? ' · ' : null}${updated && updated !== created ? t`${new URLSearchParams(location.search).get('ver') ? 'Version of' : 'Updated'} ${updated}` : null}${button}</p>`;
 		};
 	}
 }

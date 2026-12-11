@@ -17,6 +17,7 @@ import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
 import type { Commit } from '../github/model.ts';
+import type { DocMeta } from '../cache/model.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { renderMarkdown } from '../markdown/render.ts';
 import { resource, type Resource } from '../lib/resource.ts';
@@ -65,6 +66,7 @@ export class DocView extends UIElement {
 					this.#versionText.set(undefined);
 					this.#versionCommit.set(undefined);
 					void githubCache.readCommit(ver).then((c) => { if (this.ver === ver) this.#versionCommit.set(c); }, (e) => console.warn('commit', e));
+					void (async () => { try { for await (const _ of storeCache.readMeta(id)); } catch (e) { console.warn('meta', e); } })(); // for "Created", which the old text does not carry
 					this.#versionText.set(await githubCache.readVersion(id, format, ver, signal));
 					return true as const;
 				}
@@ -92,10 +94,31 @@ export class DocView extends UIElement {
 		if (!value || !article || value === this.#decoratedFor) return;
 		this.#undecorate?.();
 		this.#decoratedFor = value;
+		// the doc lives in this element's shadow root, so the browser's own #hash scrolling cannot find the heading
+		this.#scrollToHeadIdIfInUrl(article);
 		const tag = (name: string) => this.#store.get()?.tags.getByKey(name); // read in the widget's template: reactive
-		this.#undecorate = mountView(features, article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src, openVersion: (sha) => this.#navigate(docHref('doc', this.docId!, this.format ?? 'md', this.src, undefined, sha)), history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
-		 docMeta: (id) => this.#store.get()?.metas.getByKey(id),
-		 metaSignal: (id) => computed(() => this.#store.get()?.metas.getByKey(id)) }, (url) => this.#navigate(url));
+		this.#undecorate = mountView(features, article, {
+			meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src,
+			openVersion: (sha) => this.#navigate(docHref('doc', this.docId!, this.format ?? 'md', this.src, undefined, sha)), history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
+			docMeta: (id) => this.#store.get()?.metas.getByKey(id),
+			// on an old history version "updated" is when that version was saved, not when the newest one was
+			metaSignal: (id) => computed(() => {
+				const meta = this.#store.get()?.metas.getByKey(id);
+				if (!meta || !this.ver || id !== Number(this.docId)) return meta;
+				const commit = this.#versionCommit.get();
+				const saved = commit ? new Date(commit.commit.committer.date) : undefined;
+				// no known save date yet (or the lookup failed): show no date, never the newest version's
+				return { createDate: meta.createDate, updateDate: saved && !Number.isNaN(saved.getTime()) ? saved : undefined } as unknown as DocMeta; // the widget reads only these two; read them off the store's node one by one
+			})
+		}, (url) => this.#navigate(url));
+	}
+
+	/** Scrolls to the heading named by the url's #hash; the browser cannot, as the doc lives in this element's shadow root. */
+	#scrollToHeadIdIfInUrl(article: HTMLElement): void {
+		const id = decodeURIComponent(location.hash.slice(1));
+		if (!id) return;
+		const target = Array.from(article.querySelectorAll<HTMLElement>('[id]')).find((e) => e.id === id);
+		if (target) requestAnimationFrame(() => target.scrollIntoView());
 	}
 
 	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */
@@ -140,13 +163,13 @@ export class DocView extends UIElement {
 	#versionInfo(): string {
 		const c = this.#versionCommit.get();
 		if (!c) return '';
-		const when = new Date(c.commit.committer.date);
-		const time = Number.isNaN(when.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(when);
-		const note = /, change:\s*(.*)$/.exec(c.commit.message)?.[1] ?? c.commit.message;
-		return ` Saved ${time} by ${c.commit.author.name}: "${note}".`;
+		const note = /, change:\s*(.*)$/.exec(c.commit.message)?.[1] ?? c.commit.message; // the date is in the doc's info line
+		return ` Saved by ${c.commit.author.name}: "${note}".`;
 	}
 
 	protected override template() {
+		// the banner above an old version of the doc; called inside the render below, so the commit it reads is tracked there
+		const oldVersionBanner = (ver: string, docId: string) => t`<p class="callout warning" role="status"><b>You are viewing an old version (<code>${ver.slice(0, 7)}</code>), read-only.</b><br/>${this.#versionInfo()} <a href=${docHref('doc', docId, this.format ?? 'md', this.src)}><br/>Back to the newest version</a></p>`;
 		return () => {
 			const load = this.#load;
 			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
@@ -156,7 +179,7 @@ export class DocView extends UIElement {
 			if (!value) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			return t`
 				<iam-doc-notice .store=${this.#store} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
-				${this.ver ? t`<p class="callout warning" role="status">You are viewing an old version (<code>${this.ver.slice(0, 7)}</code>), read-only.${this.#versionInfo()} <a href=${docHref('doc', this.docId, this.format ?? 'md', this.src)}>Back to the newest version</a></p>` : null}
+				${this.ver ? oldVersionBanner(this.ver, this.docId) : null}
 				<iam-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></iam-pull-refresh>
 				<div class="head">
 					<iam-icon-button class="refresh-btn" icon="refresh" label=${this.#refreshing.get() ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${this.#refreshing.get()} @click=${() => void this.#refresh()}></button></iam-icon-button>

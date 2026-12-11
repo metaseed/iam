@@ -189,9 +189,12 @@
 
 	/* panels: bottom sheet and side drawer. The dialog itself is the full-size hit area for the backdrop click. */
 	dialog.iam-panel { position: fixed; margin: 0; padding: 0; border-radius: 0; background: transparent; box-shadow: none; max-width: none; }
-	dialog.iam-panel > div { padding: var(--iam-space-4); background: var(--iam-surface-2); box-shadow: var(--iam-shadow-24); overflow: auto; }
-	dialog.iam-panel.bottom { inset: auto 0 0 0; width: 100%; max-height: 80vh; }
-	dialog.iam-panel.bottom > div { border-radius: var(--iam-radius-m) var(--iam-radius-m) 0 0; }
+	dialog.iam-panel > div { padding: var(--iam-space-4); background: var(--iam-surface-2); box-shadow: var(--iam-shadow-24); overflow: auto; overscroll-behavior: contain; }
+	/* a modal panel is open: the page behind must not scroll when the panel reaches its end */
+	html { scrollbar-gutter: stable; } /* keeps the scrollbar's width reserved, so the page does not shift when it is hidden */
+	html:has(dialog.iam-panel[open]) { overflow: hidden; }
+	dialog.iam-panel.bottom { inset: auto 0 0 0; width: min(100%, 60rem); margin: 0 auto; max-height: 80vh; }
+	dialog.iam-panel.bottom > div { max-height: 80vh; box-sizing: border-box; border-radius: var(--iam-radius-m) var(--iam-radius-m) 0 0; }
 	dialog.iam-panel.start { inset: 0 auto 0 0; width: min(85vw, 20rem); height: 100%; max-height: none; }
 	dialog.iam-panel.end { inset: 0 0 0 auto; width: min(85vw, 20rem); height: 100%; max-height: none; }
 	dialog.iam-panel.start > div, dialog.iam-panel.end > div { height: 100%; box-sizing: border-box; }
