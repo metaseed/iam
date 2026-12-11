@@ -5,6 +5,7 @@ import './subpage.ts';
 
 export const subpage: Feature = {
 	name: 'subpage',
+	widgetTags: ['iam-subpage'],
 	widget: (article, { meta, docMeta, loadMetas, src }, before) => {
 		if (!meta.subPage?.length) return;
 		const titleOf = (id: number) => docMeta?.(id)?.title;

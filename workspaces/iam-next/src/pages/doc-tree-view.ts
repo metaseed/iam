@@ -1,5 +1,5 @@
 // The doc tree in the home page side panel (replaces `ms-doc-tree`): the sub pages of a root doc as a tree of nested
-// native `<details>` (styles in `ui/base.css`, keys in `ui/tree.ts`), each node a link to its doc. Children are read
+// native `<details>` (styles in `ui/base.css`, keys in `ui/nav/tree.ts`), each node a link to its doc. Children are read
 // when a node is first opened. No Web Awesome.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { getAllCaches } from '../caches.ts';

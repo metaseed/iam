@@ -5,6 +5,7 @@ import './tags.ts';
 
 export const tags: Feature = {
 	name: 'tags',
+	widgetTags: ['iam-tags'],
 	widget: (article, { meta, tag }, before) => {
 		if (!meta.tag?.length) return;
 		const w = render(t`<iam-tags .names=${meta.tag} .lookup=${tag}></iam-tags>`, article, { before });

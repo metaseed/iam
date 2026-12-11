@@ -10,6 +10,7 @@ export { collectHeadings } from './headings.ts';
 
 export const toc: Feature = {
 	name: 'toc',
+	widgetTags: ['iam-toc'],
 	widget: (article, _doc, before) => {
 		const h1 = article.querySelector('h1');
 		if (!h1 || hasNoToc(h1)) return;

@@ -69,6 +69,8 @@ export interface Feature {
 	 * whenever the head meta or headings change, so it must be able to replace its own earlier output.
 	 */
 	widget?: Decorator;
+	/** Tag names of the elements `widget` inserts, so a host can ignore their content (their headings are not doc headings). */
+	widgetTags?: readonly string[];
 	/**
 	 * Changes the rendered html in place (math, diagrams). Runs in the doc page once per doc and in the preview after each
 	 * update that added blocks, so skip what is already done.
@@ -95,6 +97,9 @@ export const hostEnv = (features: readonly Feature[], kind: HostKind): RenderEnv
 export const featureStyles = (features: readonly Feature[]): Styles[] => features.flatMap((f) => (f.styles ? [f.styles] : []));
 
 export const widgetsOf = (features: readonly Feature[]): Decorator[] => features.flatMap((f) => (f.widget ? [f.widget] : []));
+
+/** CSS selector matching everything a feature widget inserted (empty string when no feature declares tags). */
+export const widgetSelector = (features: readonly Feature[]): string => features.flatMap((f) => f.widgetTags ?? []).join(',');
 
 export const enhancersOf = (features: readonly Feature[]): Decorator[] => features.flatMap((f) => (f.enhance ? [f.enhance] : []));
 

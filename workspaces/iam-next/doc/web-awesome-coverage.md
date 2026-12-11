@@ -11,8 +11,8 @@ Web Awesome `@awesome.me/webawesome` 3.15.0, MIT licensed. Registered components
 | `cdk/layout` BreakpointObserver | `mediaQuery()` / `isHandset()` in `src/ui/media.ts` (signals) | Done, tested |
 | Material theming | `src/ui/theme.ts`: light/dark/system, persisted, `wa-dark` class | Done, tested |
 | `split-pane` (custom, 7 files) | `<wa-split-panel>` directly | Covered, in gallery |
-| `bottom-navigation` | `<iam-bottom-nav>` (`src/ui/bottom-nav.ts`) | Done, tested (`isActive`) |
-| `float-button` (ngc) | `<iam-float-button>` speed dial (`src/ui/float-button.ts`) | Done, verified |
+| `bottom-navigation` | `<iam-bottom-nav>` (`src/ui/nav/bottom-nav.ts`) | Done, tested (`isActive`) |
+| `float-button` (ngc) | `<iam-float-button>` speed dial (`src/ui/buttons/float-button.ts`) | Done, verified |
 | `mat-input`, form-field | `<iam-input>` (`src/ui/iam-input.ts`) wrapping `<wa-input>`, bound with std-ui `formBind()` | Done, verified (required, min length, touched, disabled) |
 | `reading-position-indicator` | `<iam-reading-progress>` (`src/ui/reading-progress.ts`) | Done, verified |
 | `ScrollService`, `ScrollSpyService` | `src/lib/scroll.ts` (`scrollToElement`, `scrollToHash`, `scrollSpy`) | Done, tested |

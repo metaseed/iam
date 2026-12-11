@@ -18,7 +18,7 @@ import { onSwipe } from '../lib/swipe.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { features } from '../features/doc/index.ts';
-import { attach, attachEditor, enhance, featureStyles, hostEnv, widgetsOf } from '../features/doc/feature.ts';
+import { attach, attachEditor, enhance, featureStyles, hostEnv, widgetSelector, widgetsOf } from '../features/doc/feature.ts';
 import { decorate } from '../markdown/decorate.ts';
 import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
 import { markdownStyles } from '../markdown/styles.ts';
@@ -265,8 +265,9 @@ export class DocEditView extends UIElement {
 	#refreshWidgets(host: HTMLElement, meta: HeadMeta): void {
 		const caches = this.#caches;
 		if (!caches) return;
+		const widgetSel = widgetSelector(features);
 		const headings = [...this.headingEls]
-			.filter((h) => !h.closest('iam-toc,iam-subpage,iam-tags,iam-version'))
+			.filter((h) => !widgetSel || !h.closest(widgetSel))
 			.map((h) => `${h.tagName}${h.id}:${h.textContent}`);
 		const key = JSON.stringify([meta, headings]);
 		if (key === this.#widgetKey) return;
