@@ -3,7 +3,7 @@
 // `MainComponent.MoveRight`) are ignored. The fixed CodeMirror keys (Ctrl+B and friends) run first and mark the event
 // handled; such an event is skipped here so a combo is never applied twice.
 import type { EditorView } from '@codemirror/view';
-import { createCommands } from '../lib/commands.ts';
+import { createCommands } from '../../lib/commands.ts';
 import { editorCommandTable } from './editor-commands.ts';
 
 export function bindEditorHotkeys(

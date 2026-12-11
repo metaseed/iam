@@ -2,7 +2,7 @@
 // read-only through the public raw endpoint. The caches were created for the old credentials, so the page reloads
 // after a change instead of patching them.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
-import '../ui/iam-icon-button.ts';
+import '../ui/buttons/iam-icon-button.ts';
 import { addSource, diffRepoOverride, loadBaseConfig, loadConfig, loadSources, overrideForLogin, readDefaultSource, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDefaultSource, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';

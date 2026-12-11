@@ -15,7 +15,7 @@ import { EditorView, keymap, lineNumbers, placeholder as placeholderExt } from '
 
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import { imageFiles } from '../lib/upload.ts';
+import { imageFiles } from '../../lib/upload.ts';
 import { markdownKeymap } from './editor-commands.ts';
 
 /** Marks transactions that come from the model, so they are not reported back as user edits. */

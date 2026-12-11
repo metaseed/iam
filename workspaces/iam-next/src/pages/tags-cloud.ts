@@ -5,8 +5,8 @@ import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import { confirm } from '../ui/native-dialog.ts';
-import { snackbar } from '../ui/native-snackbar.ts';
+import { confirm } from '../ui/overlay/native-dialog.ts';
+import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import { labelColor } from '../features/doc/meta/tags/tags.ts';
 import { createTagCloud, isColor, type TagCloud } from './tag-cloud.ts';
 

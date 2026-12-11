@@ -3,16 +3,16 @@
 // scroll helpers. Everything sits under `.iam-ui`. Use it for the manual keyboard / ARIA / theme checks.
 import '../ui/tokens.css';
 import '../ui/base.css';
-import '../ui/iam-tabs.ts';
+import '../ui/nav/iam-tabs.ts';
 import '../ui/splitter/index.ts';
 import '../ui/iam-input.ts';
-import '../ui/float-button.ts';
+import '../ui/buttons/float-button.ts';
 import { tag, t, UIElement, state } from '@std-ui/core';
 import { check, store, formBind, formUi, minLength, required } from '@std-ui/ext';
 import { pageStyles } from '../ui/page-styles.ts';
-import { alert, busy, confirm, panel } from '../ui/native-dialog.ts';
-import { snackbar } from '../ui/native-snackbar.ts';
-import { treeKeys } from '../ui/tree.ts';
+import { alert, busy, confirm, panel } from '../ui/overlay/native-dialog.ts';
+import { snackbar } from '../ui/overlay/native-snackbar.ts';
+import { treeKeys } from '../ui/nav/tree.ts';
 import { isHandset } from '../ui/media.ts';
 import { setTheme, theme, themeChoice } from '../ui/theme.ts';
 import { getCommands } from '../lib/app-commands.ts';

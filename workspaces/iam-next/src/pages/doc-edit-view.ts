@@ -25,17 +25,17 @@ import { markdownStyles } from '../markdown/styles.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
 import type { EditorView } from '@codemirror/view';
 import { loadConfig } from '../config.ts';
-import { bindEditorHotkeys } from '../ui/editor-hotkeys.ts';
-import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap } from '../ui/editor-commands.ts';
-import '../ui/iam-editor.ts';
-import type { IamEditor } from '../ui/iam-editor.ts';
-import '../ui/iam-icon-button.ts';
+import { bindEditorHotkeys } from '../ui/editor/editor-hotkeys.ts';
+import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap } from '../ui/editor/editor-commands.ts';
+import '../ui/editor/iam-editor.ts';
+import type { IamEditor } from '../ui/editor/iam-editor.ts';
+import '../ui/buttons/iam-icon-button.ts';
 import '../ui/iam-input.ts';
-import '../ui/iam-popover.ts';
+import '../ui/overlay/iam-popover.ts';
 import '../ui/splitter/index.ts';
 import type { IamSplitter } from '../ui/splitter/index.ts';
 import { isHandset } from '../ui/media.ts';
-import { snackbar } from '../ui/native-snackbar.ts';
+import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
 
 /** Toolbar buttons: icon name (or plain text when there is no icon), accessible name (with the shortcut), command. */

@@ -4,7 +4,7 @@
 // available" with a Reload action; the action tells the worker to take over and the page reloads once it has
 // (`controllerchange`). Nothing reloads by itself, so an open editor is never interrupted.
 import { Logger } from './lib/logger.ts';
-import { snackbar } from './ui/native-snackbar.ts';
+import { snackbar } from './ui/overlay/native-snackbar.ts';
 
 const log = Logger('pwa');
 

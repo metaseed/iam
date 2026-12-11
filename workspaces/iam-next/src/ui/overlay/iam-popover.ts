@@ -15,7 +15,7 @@
 // (default: the top right corner) and `--popover-width`. Light DOM, styled here; the colours come from the `ui/tokens.css` variables.
 import { attribute, css, state, tag, UIElement } from '@std-ui/core';
 import { event, ListenOn, query } from '@std-ui/ext';
-import { isHandset } from './media.ts';
+import { isHandset } from '../media.ts';
 
 @tag('iam-popover')
 export class IamPopover extends UIElement {

@@ -15,14 +15,17 @@ describe('history list', () => {
 		expect(isChangeCommit(commit('initial'))).toBe(false);
 	});
 
-	it('shows only change commits until "all" is switched on, and never as html', () => {
+	it('shows only change commits until "all" is switched on, and never as html', async () => {
 		const el = historyList([commit('a, change: <b>x</b>'), commit('plain')]);
+		document.body.append(el);
 		expect(el.querySelectorAll('li')).toHaveLength(1);
 		expect(el.querySelector('li a')!.textContent).toBe('a, change: <b>x</b>');
 		expect(el.querySelector('li b')).toBeNull();
 		const sw = el.querySelector('input[type=checkbox]') as HTMLInputElement;
 		sw.checked = true;
 		sw.dispatchEvent(new Event('change'));
+		await Promise.resolve(); // the list is re-rendered in a microtask
+		await Promise.resolve();
 		expect(el.querySelectorAll('li')).toHaveLength(2);
 	});
 });

@@ -1,7 +1,7 @@
 // App shell: top bar (menu, title, search, me, theme), side menu, routed page, reading progress.
 // UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>` for the menu), no Web Awesome here.
 import './ui/reading-progress.ts';
-import './ui/iam-icon-button.ts';
+import './ui/buttons/iam-icon-button.ts';
 import { css, t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet>
@@ -9,8 +9,8 @@ import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
 import { svgIcon } from './ui/icons.ts';
-import { panel } from './ui/native-dialog.ts';
-import type { NavItem } from './ui/bottom-nav.ts';
+import { panel } from './ui/overlay/native-dialog.ts';
+import type { NavItem } from './ui/nav/bottom-nav.ts';
 import { setTheme, theme } from './ui/theme.ts';
 
 /** Main destinations: the side menu (Search is also an icon in the top bar). */

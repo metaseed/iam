@@ -4,8 +4,8 @@
 //   <iam-new-doc-button .sources=${['user/repo', 'user/other']}></iam-new-doc-button>
 import { css, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { event, ListenOn } from '@std-ui/ext';
-import { docHref } from '../lib/doc-link.ts';
-import { svgIcon } from './icons.ts';
+import { docHref } from '../../lib/doc-link.ts';
+import { svgIcon } from '../icons.ts';
 
 const LONG_PRESS_MS = 500;
 

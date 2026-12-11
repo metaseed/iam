@@ -1,7 +1,7 @@
 // Replaces `CanDeactivateGuard`: ask before leaving a page with unsaved work. Uses the router's `beforeLeave` hook
 // (async, so the app's own `confirm()` dialog works) and its `unload` check (the browser's prompt on tab close).
 import type { Router } from '@std-ui/router';
-import { confirm } from '../ui/native-dialog.ts';
+import { confirm } from '../ui/overlay/native-dialog.ts';
 
 export interface LeaveGuardOptions {
 	message?: string;

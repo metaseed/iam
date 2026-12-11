@@ -87,7 +87,7 @@ describe('theme', () => {
 
 describe('isActive', () => {
 	it('matches exact and nested paths, and "/" only exactly', async () => {
-		const { isActive } = await import('./bottom-nav.ts');
+		const { isActive } = await import('./nav/bottom-nav.ts');
 		expect(isActive('/', '/')).toBe(true);
 		expect(isActive('/doc', '/')).toBe(false);
 		expect(isActive('/doc', '/doc?id=1')).toBe(true);

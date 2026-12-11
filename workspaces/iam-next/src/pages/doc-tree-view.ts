@@ -4,7 +4,7 @@
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
-import { treeKeys } from '../ui/tree.ts';
+import { treeKeys } from '../ui/nav/tree.ts';
 import { createDocTree, type DocTree } from './doc-tree.ts';
 
 /** The doc whose sub pages form the tree (as the old app). */

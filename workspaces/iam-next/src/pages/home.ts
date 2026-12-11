@@ -13,12 +13,12 @@ import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import '../ui/iam-icon-button.ts';
-import { modal, panel } from '../ui/native-dialog.ts';
-import { snackbar } from '../ui/native-snackbar.ts';
-import '../ui/new-doc-button.ts';
-import '../ui/pull-refresh.ts';
-import type { PullRefreshEvent } from '../ui/pull-refresh.ts';
+import '../ui/buttons/iam-icon-button.ts';
+import { modal, panel } from '../ui/overlay/native-dialog.ts';
+import { snackbar } from '../ui/overlay/native-snackbar.ts';
+import '../ui/buttons/new-doc-button.ts';
+import '../ui/pull-refresh/index.ts';
+import type { PullRefreshEvent } from '../ui/pull-refresh/index.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 
@@ -32,7 +32,7 @@ export class HomePage extends UIElement {
 			:host { max-width: 90rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme) */
 			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
-			/* touch screens refresh by pulling down (ui/pull-to-refresh.ts); the button is for mouse and keyboard */
+			/* touch screens refresh by pulling down (ui/pull-refresh/); the button is for mouse and keyboard */
 			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
 			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }

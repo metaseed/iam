@@ -1,6 +1,6 @@
 @import 'katex/dist/katex.min.css';
 
 /* Global only: the page background and the base font. Everything else is in the `static styles` of the element it styles. */
-/* No browser pull-to-reload: the app has its own pull-to-refresh (ui/pull-to-refresh.ts) that refreshes the doc list */
+/* No browser pull-to-reload: the app has its own pull-to-refresh (ui/pull-refresh/) that refreshes the doc list */
 html { overscroll-behavior-y: contain; }
 body { margin: 0; font-family: var(--iam-font); color: var(--iam-on-surface); background: var(--iam-surface); }

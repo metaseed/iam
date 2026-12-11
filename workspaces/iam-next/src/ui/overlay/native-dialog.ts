@@ -45,9 +45,10 @@ export class DialogElement extends UIElement {
 
 	/** For `message`: `true` when the user pressed a button whose value is `true`; Escape and `close()` count as "no". */
 	accepted = false;
+	// `#resolve` is declared before `closed`: field initialisers run in order
+	#resolve: () => void = () => {};
 	/** Resolves after the dialog has closed. */
 	readonly closed = new Promise<void>((resolve) => (this.#resolve = resolve));
-	#resolve!: () => void;
 	#headingId = `dlg-${crypto.randomUUID()}`;
 	#opened = false;
 

@@ -32,10 +32,10 @@ describe('snackbar', () => {
 });
 
 describe('snackbar countdown', () => {
-	it('shows the seconds, counts down and runs onExpire once at 0', () => {
+	it('shows the seconds, counts down and runs onExpire once at 0', async () => {
 		const { onExpire, onCancel } = start();
 		expect(number()).toBe('6');
-		vi.advanceTimersByTime(2100);
+		await vi.advanceTimersByTimeAsync(2100); // async: the number is re-rendered in a microtask
 		expect(number()).toBe('4');
 		expect(onExpire).not.toHaveBeenCalled();
 		vi.advanceTimersByTime(4000);
@@ -60,11 +60,11 @@ describe('snackbar countdown', () => {
 		expect(document.querySelector('.iam-countdown-ring')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
-	it('pauses while the pointer is on the bar and resumes with the time left', () => {
+	it('pauses while the pointer is on the bar and resumes with the time left', async () => {
 		const { onExpire } = start();
 		vi.advanceTimersByTime(2000);
 		bar()!.dispatchEvent(new Event('pointerenter'));
-		vi.advanceTimersByTime(60_000);
+		await vi.advanceTimersByTimeAsync(60_000); // async: the number is re-rendered in a microtask
 		expect(onExpire).not.toHaveBeenCalled();
 		expect(number()).toBe('4');
 		expect(bar()!.classList.contains('paused')).toBe(true);
@@ -92,7 +92,7 @@ describe('snackbar countdown', () => {
 
 	it('runs onExpire at once when the page is hidden, and only once', () => {
 		const { onExpire } = start();
-		window.dispatchEvent(new Event('pagehide'));
+		document.dispatchEvent(new Event('pagehide')); // in browsers the target of `pagehide` is the document
 		expect(onExpire).toHaveBeenCalledTimes(1);
 		vi.advanceTimersByTime(10_000);
 		expect(onExpire).toHaveBeenCalledTimes(1);

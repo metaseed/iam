@@ -9,7 +9,7 @@
 // `display: contents` so it does not take part in the layout. Keep the child empty: the svg is put into it.
 // The child is the element std-ui captured when this element connected (`@querySlotted`); it is not moved or replaced.
 import { attribute, css, querySlotted, state, tag, UIElement } from '@std-ui/core';
-import { svgIcon } from './icons.ts';
+import { svgIcon } from '../icons.ts';
 
 @tag('iam-icon-button')
 export class IamIconButton extends UIElement {
