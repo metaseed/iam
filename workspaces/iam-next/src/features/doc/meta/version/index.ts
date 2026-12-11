@@ -6,9 +6,9 @@ import './version.ts';
 export const version: Feature = {
 	name: 'version',
 	widgetTags: ['iam-version'],
-	widget: (article, { id, metaSignal, history }, before) => {
+	widget: (article, { id, metaSignal, history, openVersion }, before) => {
 		if (id === undefined || !metaSignal) return;
-		const w = render(t`<iam-version .meta=${metaSignal(id)} .history=${history}></iam-version>`, article, { before });
+		const w = render(t`<iam-version .meta=${metaSignal(id)} .history=${history} .openVersion=${openVersion}></iam-version>`, article, { before });
 		return () => w.dispose();
 	},
 };

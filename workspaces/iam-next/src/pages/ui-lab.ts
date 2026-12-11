@@ -130,6 +130,7 @@ export class UiLab extends UIElement {
 				<p>
 					<button type="button" @click=${() => snackbar('Saved', { variant: 'success' })}>Snackbar</button>
 					<button type="button" @click=${() => snackbar('Document deleted', { action: { label: 'Undo', run: () => snackbar('Restored') } })}>With action</button>
+					<button type="button" @click=${() => snackbar('Document deleted', { duration: 6000, showTimeout: true, action: { label: 'Undo', run: () => snackbar('Restored') } })}>With timeout line</button>
 					<button type="button" @click=${() => snackbar('Something failed', { variant: 'danger', duration: 0 })}>Sticky error</button>
 					<button type="button" class="danger" @click=${() => snackbar('Deleting "Demo doc"', { countdown: { seconds: 6, onExpire: () => snackbar('Deleted (demo)'), onCancel: () => snackbar('Cancelled') } })}>Delete with countdown</button>
 				</p>

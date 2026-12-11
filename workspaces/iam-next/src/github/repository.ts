@@ -197,6 +197,10 @@ export class Repository {
 	}
 
 	// https://docs.github.com/en/rest/commits/commits#list-commits
+	getCommit(sha: string, o: Opts = {}): Promise<Commit> {
+		return this.http.get('/repos/' + this.fullName + '/commits/' + encodeURIComponent(sha), o);
+	}
+
 	listCommits(options: ListCommitsOptions = {}, o: Opts = {}): Promise<Commit[]> {
 		const { since, until, ...rest } = options;
 		return this.http.get('/repos/' + this.fullName + '/commits', {

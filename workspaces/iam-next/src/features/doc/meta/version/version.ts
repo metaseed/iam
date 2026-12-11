@@ -1,50 +1,17 @@
 // Replaces `i-version`: when the doc was created and last updated, and a button that lists the commits of the doc
 // (the old bottom sheet). Each commit links to its page on GitHub; viewing an old version inside the app is not ported.
-import { computed, css, state, t, tag, UIElement } from '@std-ui/core';
+import { css, state, t, tag, UIElement } from '@std-ui/core';
 import type { DocMeta } from '../../../../cache/model.ts';
 import type { Commit } from '../../../../github/model.ts';
 import { bottomSheet } from '../../../../ui/overlay/native-dialog.ts';
+import { historyList } from './version-history.ts';
 
 const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-const fmtTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export function formatDate(date: Date | undefined): string {
 	return date && !Number.isNaN(date.getTime()) ? fmt.format(date) : '';
 }
 
-/** The app writes "<message>, change: <note>" for saves that have a change note; the rest are other commits. */
-export const isChangeCommit = (c: Commit): boolean => /, change:.*/.test(c.commit.message);
-
-/** The commit list shown in the sheet. Text goes in as text, never as html: commit messages are not trusted. */
-@tag('iam-version-history')
-export class VersionHistory extends UIElement {
-	/** The commits to list; set with a `.commits=` binding or the property. */
-	readonly commits = state<readonly Commit[]>([]);
-	/** Off: only the commits that carry a change note. */
-	readonly all = state(false);
-
-	protected override template() {
-		const shown = computed(() => (this.all.get() ? this.commits.get() : this.commits.get().filter(isChangeCommit)));
-		const row = (c: Commit) => {
-			const when = new Date(c.commit.committer.date);
-			const time = Number.isNaN(when.getTime()) ? '' : fmtTime.format(when);
-			return t`<li style="padding:var(--iam-space-2) 0">
-				<a href=${c.html_url} target="_blank" rel="noopener">${c.commit.message}</a>
-				<div style="color:var(--iam-on-surface-muted);font-size:var(--iam-font-size-small)">${`${time} ${c.commit.author.name}`.trim()}</div>
-			</li>`;
-		};
-		return () => t`
-			<label><input type="checkbox" .checked=${this.all.get()} @change=${(e: Event) => this.all.set((e.target as HTMLInputElement).checked)}> All commits</label>
-			<ul style="list-style:none;margin:0;padding:0">${shown.get().length ? shown.get().map(row) : 'No commits.'}</ul>`;
-	}
-}
-
-/** Builds the commit list shown in the sheet. */
-export function historyList(commits: readonly Commit[]): VersionHistory {
-	const el = document.createElement('iam-version-history') as VersionHistory;
-	el.commits.set(commits);
-	return el;
-}
 @tag('iam-version')
 export class Version extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
@@ -58,6 +25,9 @@ export class Version extends UIElement {
 	/** Loads the doc's commits; without it there is no history button. */
 	readonly history = state<(() => Promise<Commit[]>) | undefined>(undefined);
 
+	/** Shows the doc as of a commit; without it the commit links only open GitHub. */
+	readonly openVersion = state<((sha: string) => void) | undefined>(undefined);
+
 	#loading = state(false);
 	#failed = state(false);
 
@@ -67,7 +37,11 @@ export class Version extends UIElement {
 		this.#loading.set(true);
 		this.#failed.set(false);
 		try {
-			bottomSheet(historyList(await load()), 'History');
+			const open = this.openVersion.peek();
+			const sheet = bottomSheet(
+				historyList(await load(), open && ((sha) => { sheet.close(); open(sha); })),
+				'History',
+			);
 		} catch (e) {
 			console.warn('history', e);
 			this.#failed.set(true);

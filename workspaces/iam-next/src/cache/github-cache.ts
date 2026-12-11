@@ -344,6 +344,17 @@ export class GithubCache implements NextCache {
 		return url;
 	}
 
+	/** The text of a doc's file as of a commit (read-only; goes through the raw endpoint, which has no API limit). */
+	async readVersion(id: number, format: string, ref: string, signal?: AbortSignal): Promise<string> {
+		const repo = await this.#repo();
+		return (await repo.getContentsRaw(`${DOCUMENTS_FOLDER_NAME}/${id}.${format}`, ref, signal)).content;
+	}
+
+	/** One commit (message, date, author), for the banner of an old version. */
+	async readCommit(sha: string): Promise<Commit> {
+		return (await this.#repo()).getCommit(sha);
+	}
+
 	/** Commits that touched a doc's file, newest first. */
 	async history(id: number, format: string): Promise<Commit[]> {
 		const repo = await this.#repo();

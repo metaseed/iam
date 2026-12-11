@@ -19,7 +19,7 @@ export interface SnackbarCountdown {
 	onExpire: () => void | Promise<void>;
 	/** Runs when the user presses ✕. */
 	onCancel?: () => void;
-	/** Accessible name of the ✕ button. Default: "Cancel: <message>". */
+	/** aria-label: Accessible name of the ✕ button. Default: "Cancel: <message>". */
 	cancelLabel?: string;
 }
 
@@ -27,6 +27,8 @@ export interface SnackbarOptions {
 	variant?: 'neutral' | 'success' | 'danger';
 	/** ms before auto-dismiss; 0 keeps it until dismissed. Default 4000. Ignored with `countdown`. */
 	duration?: number;
+	/** Shows a thin, quiet line along the bottom edge that shrinks over `duration`. Default false. No effect when sticky or with `countdown`. */
+	showTimeout?: boolean;
 	action?: { label: string; run: () => void };
 	countdown?: SnackbarCountdown;
 }
@@ -49,6 +51,7 @@ export class SnackbarElement extends UIElement {
 	duration = 4000;
 	action?: SnackbarOptions['action'];
 	countdown?: SnackbarCountdown;
+	showTimeout = false;
 
 	/** Seconds left on the countdown, for the number. */
 	readonly #seconds = state(0);
@@ -59,7 +62,13 @@ export class SnackbarElement extends UIElement {
 		this.classList.add('iam-snackbar', this.variant);
 		this.setAttribute('role', this.variant === 'danger' ? 'alert' : 'status');
 		if (this.countdown) this.#startCountdown(this.countdown);
-		else if (this.duration > 0) this.#timer = setTimeout(() => this.remove(), this.duration);
+		else if (this.duration > 0) {
+			this.#timer = setTimeout(() => this.remove(), this.duration);
+			if (this.showTimeout) {
+				this.classList.add('timed');
+				this.style.setProperty('--iam-timeout-ms', `${this.duration}ms`);
+			}
+		}
 	}
 
 	protected override disconnect(): void {
@@ -84,7 +93,9 @@ export class SnackbarElement extends UIElement {
 		}
 		return () => t`<span>${message}</span>${action
 			? t`<button type="button" class="text" @click=${() => { action.run(); this.remove(); }}>${action.label}</button>`
-			: ''}`;
+			: ''}${this.duration <= 0
+			? t`<button type="button" class="text iam-snackbar-close" aria-label="Dismiss" @click=${() => this.remove()}>\u2715</button>`
+			: ''}${this.showTimeout && this.duration > 0 ? t`<span class="iam-snackbar-timeout" aria-hidden="true"></span>` : ''}`;
 	}
 
 	#settled = false;
@@ -196,10 +207,10 @@ function ensureStack(): HTMLElement {
 	return stack;
 }
 
-export function snackbar(message: string, { variant = 'neutral', duration = 4000, action, countdown }: SnackbarOptions = {}): void {
+export function snackbar(message: string, { variant = 'neutral', duration = 4000, action, countdown, showTimeout = false }: SnackbarOptions = {}): void {
 	const host = ensureStack();
 	const item = document.createElement('iam-snackbar') as SnackbarElement;
-	Object.assign(item, { message, variant, duration, action, countdown });
+	Object.assign(item, { message, variant, duration, action, countdown, showTimeout });
 	// close the empty stack once the message is gone (the element removes itself on dismiss)
 	new MutationObserver((_, obs) => {
 		if (item.isConnected) return;

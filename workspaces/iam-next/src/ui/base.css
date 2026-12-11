@@ -257,6 +257,20 @@
 	.iam-countdown-number { font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 	.iam-snackbar .iam-countdown-cancel { min-width: 2rem; padding: 0; border-radius: 50%; color: var(--iam-snackbar-on); }
 	@media (prefers-reduced-motion: reduce) { .iam-countdown-ring .bar { animation: none; } }
+	/* optional quiet timeout line: 2px along the bottom edge, low opacity, shrinks to the left over the duration */
+	.iam-snackbar.timed { position: relative; overflow: hidden; }
+	.iam-snackbar-timeout {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 2px;
+		background: currentColor;
+		opacity: 0.3;
+		transform-origin: left;
+		animation: iam-timeout var(--iam-timeout-ms, 4s) linear forwards;
+	}
+	@keyframes iam-timeout { to { transform: scaleX(0); } }
+	@media (prefers-reduced-motion: reduce) { .iam-snackbar-timeout { animation: none; } }
+	.iam-snackbar button.text.iam-snackbar-close { min-width: 2rem; padding: 0; border-radius: 50%; color: inherit; margin-inline-end: calc(var(--iam-space-2) - var(--iam-space-4)); } /* right gap = top gap */
 	.iam-snackbar.success { border-inline-start: 4px solid var(--iam-accent); }
 	.iam-snackbar button.text { min-height: 2rem; color: var(--iam-snackbar-action); font-weight: 500; }
 

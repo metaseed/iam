@@ -26,6 +26,8 @@ export interface DecorateContext {
 	loadMetas?: (ids: readonly number[]) => void;
 	/** Loads the commits of this doc for the version widget's history list. */
 	history?: () => Promise<Commit[]>;
+	/** Shows the doc as of a commit (its sha) in the doc page; absent where that makes no sense (the editor preview). */
+	openVersion?: (sha: string) => void;
 }
 
 /** `before` is where widgets go: all decorators render before the same node, so they end up in decorator order. */

@@ -16,6 +16,7 @@ import type { PullRefreshEvent } from '../ui/pull-refresh/index.ts';
 import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
+import type { Commit } from '../github/model.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { renderMarkdown } from '../markdown/render.ts';
 import { resource, type Resource } from '../lib/resource.ts';
@@ -40,6 +41,13 @@ export class DocView extends UIElement {
 	@searchParam('id') readonly docId?: string;
 	@searchParam('f') readonly format?: string;
 	@searchParam('src') readonly src?: string;
+	/** A commit sha: show the doc as of that commit (read-only) instead of the newest version. */
+	@searchParam('ver') readonly ver?: string;
+
+	/** The text of the doc at `ver`; the store keeps only the newest version. */
+	#versionText = state<string | undefined>(undefined);
+	/** The commit at `ver`, for the banner (best effort: the doc shows without it). */
+	#versionCommit = state<Commit | undefined>(undefined);
 
 	/** Only tracks loading and errors; the content itself comes from the store. */
 	#load?: Resource<true>;
@@ -48,17 +56,28 @@ export class DocView extends UIElement {
 
 	protected override connect(): void {
 		this.#load = resource(
-			() => (this.docId ? { id: Number(this.docId), format: this.format ?? 'md' } : undefined),
-			async ({ id, format }) => {
-				const { store, storeCache } = await getCaches(this.src);
+			() => (this.docId ? { id: Number(this.docId), format: this.format ?? 'md', ver: this.ver } : undefined),
+			async ({ id, format, ver }, signal) => {
+				const { store, storeCache, githubCache } = await getCaches(this.src);
 				this.#store.set(store);
 				store.currentId.set(id);
+				if (ver) {
+					this.#versionText.set(undefined);
+					this.#versionCommit.set(undefined);
+					void githubCache.readCommit(ver).then((c) => { if (this.ver === ver) this.#versionCommit.set(c); }, (e) => console.warn('commit', e));
+					this.#versionText.set(await githubCache.readVersion(id, format, ver, signal));
+					return true as const;
+				}
+				this.#versionText.set(undefined);
 				for await (const _ of storeCache.readContent(id, format)); // cached copy first, then a newer one
 				if (!store.getContent(id)) throw new Error(`Doc ${id} was not found.`);
 				return true as const;
 			},
 		);
-		this.#rendered = renderedDoc(() => this.#store.get()?.contents.getByKey(Number(this.docId))?.content, (source) => renderMarkdown(source, hostEnv(features, 'view')));
+		this.#rendered = renderedDoc(
+			() => (this.ver ? this.#versionText.get() : this.#store.get()?.contents.getByKey(Number(this.docId))?.content),
+			(source) => renderMarkdown(source, hostEnv(features, 'view')),
+		);
 	}
 
 	/** The rendered doc the widgets were inserted for, and the function that removes them again. */
@@ -74,7 +93,7 @@ export class DocView extends UIElement {
 		this.#undecorate?.();
 		this.#decoratedFor = value;
 		const tag = (name: string) => this.#store.get()?.tags.getByKey(name); // read in the widget's template: reactive
-		this.#undecorate = mountView(features, article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src, history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
+		this.#undecorate = mountView(features, article, { meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src, openVersion: (sha) => this.#navigate(docHref('doc', this.docId!, this.format ?? 'md', this.src, undefined, sha)), history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
 		 docMeta: (id) => this.#store.get()?.metas.getByKey(id),
 		 metaSignal: (id) => computed(() => this.#store.get()?.metas.getByKey(id)) }, (url) => this.#navigate(url));
 	}
@@ -117,6 +136,16 @@ export class DocView extends UIElement {
 		else location.assign(url);
 	}
 
+	/** "Saved <time> by <name>: <note>" for the banner; empty until the commit is known. */
+	#versionInfo(): string {
+		const c = this.#versionCommit.get();
+		if (!c) return '';
+		const when = new Date(c.commit.committer.date);
+		const time = Number.isNaN(when.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(when);
+		const note = /, change:\s*(.*)$/.exec(c.commit.message)?.[1] ?? c.commit.message;
+		return ` Saved ${time} by ${c.commit.author.name}: "${note}".`;
+	}
+
 	protected override template() {
 		return () => {
 			const load = this.#load;
@@ -127,10 +156,11 @@ export class DocView extends UIElement {
 			if (!value) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			return t`
 				<iam-doc-notice .store=${this.#store} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
+				${this.ver ? t`<p class="callout warning" role="status">You are viewing an old version (<code>${this.ver.slice(0, 7)}</code>), read-only.${this.#versionInfo()} <a href=${docHref('doc', this.docId, this.format ?? 'md', this.src)}>Back to the newest version</a></p>` : null}
 				<iam-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></iam-pull-refresh>
 				<div class="head">
 					<iam-icon-button class="refresh-btn" icon="refresh" label=${this.#refreshing.get() ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${this.#refreshing.get()} @click=${() => void this.#refresh()}></button></iam-icon-button>
-					${isSignedIn() ? t`<iam-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></iam-icon-button>` : null}
+					${isSignedIn() && !this.ver ? t`<iam-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></iam-icon-button>` : null}
 				</div>
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
