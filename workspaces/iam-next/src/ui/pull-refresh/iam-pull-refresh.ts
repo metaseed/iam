@@ -29,10 +29,8 @@ export class PullRefresh extends UIElement {
 	/** Indicator diameter (px). */
 	@attribute({ type: Number }) readonly size = state(42);
 
-	#stop?: () => void;
-
 	protected override connect(): void {
-		this.#stop = pullToRefresh(
+		this.onDisconnect(pullToRefresh(
 			() => {
 				const work: Promise<unknown>[] = [];
 				this.dispatchEvent(new CustomEvent('refresh', {
@@ -42,12 +40,7 @@ export class PullRefresh extends UIElement {
 				return Promise.all(work);
 			},
 			{ content: this.content.peek(), topBar: this.topBar.peek(), threshold: this.threshold.peek(), hold: this.hold.peek(), minShow: this.minShow.peek(), size: this.size.peek() },
-		);
-	}
-
-	protected override disconnect(): void {
-		this.#stop?.();
-		this.#stop = undefined;
+		));
 	}
 
 	protected override template() {

@@ -47,16 +47,9 @@ export class App extends UIElement {
 
 	protected override connect(): void {
 		this.classList.add('iam-ui');
-		this.#stop = prefetchOnIntent(this, routes, BASE);
+		this.onDisconnect(prefetchOnIntent(this, routes, BASE));
 		preloadOnIdle(routes);
 	}
-	#stop?: () => void;
-
-	protected override disconnect(): void {
-		this.#stop?.();
-		this.#stopHide?.();
-	}
-	#stopHide?: () => void;
 
 	@query<StdRouter>('std-router') routerEl!: StdRouter | null;
 	@query<HTMLElement>('.top-bar') topBar!: HTMLElement | null;
@@ -64,7 +57,7 @@ export class App extends UIElement {
 	protected override firstUpdated(): void {
 		// The router element reads its routes when it connects, before a template binding could set them, so the router is built here and handed over.
 		this.routerEl!.router = createRouter({ routes, base: BASE });
-		this.#stopHide = scrollHide(this.topBar!);
+		this.onDisconnect(scrollHide(this.topBar!));
 	}
 
 	/** The menu is a side panel built on each open; a click on a link closes it. */

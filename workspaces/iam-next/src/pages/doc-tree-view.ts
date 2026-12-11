@@ -27,11 +27,10 @@ export class DocTreeView extends UIElement {
 	readonly #trees = state<readonly { key: string; tree: DocTree }[] | undefined>(undefined);
 	#default = '';
 	#started = false;
-	#offKeys?: () => void;
 
 	protected override connect(): void {
 		this.classList.add('iam-ui');
-		this.#offKeys = treeKeys(this);
+		this.onDisconnect(treeKeys(this));
 		if (this.#started) return;
 		this.#started = true;
 		void getAllCaches().then((all) => {
@@ -40,10 +39,6 @@ export class DocTreeView extends UIElement {
 			this.#trees.set(trees);
 			for (const { tree } of trees) void tree.load();
 		}, (e) => console.error('doc tree: caches', e));
-	}
-
-	protected override disconnect(): void {
-		this.#offKeys?.();
 	}
 
 	#link(src: string, id: number, title: string, format = 'md') {
