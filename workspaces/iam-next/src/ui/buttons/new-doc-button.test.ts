@@ -21,27 +21,27 @@ afterEach(() => {
 });
 
 describe('<iam-new-doc-button>', () => {
-	it('links the button to a new doc in the default source', async () => {
+	it('links the button to a new doc and keeps the menu closed', async () => {
 		const el = await make(['u/a', 'u/b']);
 		expect(fab(el).getAttribute('href')).toBe('/edit?id=new&f=md');
 		expect(el.shadowRoot!.querySelector('.menu')).toBeNull();
 	});
 
-	it('opens the source menu on right click, default first and without src, others with src', async () => {
+	it('opens the source menu on click, default first and without src, others with src', async () => {
 		const el = await make(['u/a', 'u/b']);
-		const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+		const e = new MouseEvent('click', { bubbles: true, cancelable: true });
 		fab(el).dispatchEvent(e);
 		await tick();
 		expect(e.defaultPrevented).toBe(true);
 		const links = menuLinks(el);
-		expect(links.map((a) => a.textContent)).toEqual(['\u2713adefault', 'b']);
+		expect(links.map((a) => a.textContent)).toEqual(['adefault', 'b']);
 		expect(links[0]!.getAttribute('href')).toBe('/edit?id=new&f=md');
 		expect(links[1]!.getAttribute('href')).toBe('/edit?id=new&f=md&src=u%2Fb');
 	});
 
 	it('closes the menu on Escape', async () => {
 		const el = await make(['u/a', 'u/b']);
-		fab(el).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		fab(el).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 		await tick();
 		expect(menuLinks(el)).toHaveLength(2);
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -51,7 +51,7 @@ describe('<iam-new-doc-button>', () => {
 
 	it('has no menu with a single source', async () => {
 		const el = await make(['u/a']);
-		fab(el).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		fab(el).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 		await tick();
 		expect(menuLinks(el)).toHaveLength(0);
 	});
