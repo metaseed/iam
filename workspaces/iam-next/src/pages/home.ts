@@ -144,7 +144,7 @@ export class HomePage extends UIElement {
 	#card(list: MergedDocList, entry: MergedDoc) {
 		const { src, meta: doc } = entry;
 		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
-		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}><iam-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></iam-icon-button></iam-doc-card>`;
+		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}>${isSignedIn() ? t`<iam-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></iam-icon-button>` : null}</iam-doc-card>`;
 	}
 
 	protected override template() {

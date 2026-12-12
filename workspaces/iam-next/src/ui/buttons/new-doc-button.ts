@@ -19,7 +19,10 @@ export class NewDocButton extends UIElement {
 		}
 		.fab:hover { background: color-mix(in srgb, var(--iam-accent) 90%, var(--iam-on-accent)); }
 		.fab:focus-visible { outline: 2px solid var(--iam-focus); outline-offset: 2px; }
-		.fab svg { width: 1.75rem; height: 1.75rem; }
+		.fab svg { width: 1.75rem; height: 1.75rem; transition: transform 0.2s ease; }
+		/* menu open: the + turns into an x, and back when it closes */
+		.fab[aria-expanded='true'] svg { transform: rotate(45deg); }
+		@media (prefers-reduced-motion: reduce) { .fab svg { transition: none; } }
 		.scrim { position: fixed; inset: 0; z-index: 10; }
 		.menu {
 			position: fixed; right: 1.25rem; bottom: 5.5rem; z-index: 11; display: flex; flex-direction: column;
@@ -63,7 +66,7 @@ export class NewDocButton extends UIElement {
 				return t`<a class="fab" href=${docHref('edit', 'new', 'md')} aria-label="New doc" title="New doc">${icon}</a>`;
 			}
 			const label = 'New doc (choose the data source)';
-			return t`${this.#menu(sources)}<a class="fab" href=${docHref('edit', 'new', 'md')} role="button" aria-haspopup="menu" aria-label=${label} title=${label}
+			return t`${this.#menu(sources)}<a class="fab" href=${docHref('edit', 'new', 'md')} role="button" aria-haspopup="menu" aria-expanded=${String(this.#open.get())} aria-label=${label} title=${label}
 				@click=${(e: Event) => { e.preventDefault(); this.#open.update((open) => !open); }}>${icon}</a>`;
 		};
 	}

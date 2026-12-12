@@ -39,7 +39,7 @@ export async function getCaches(src?: string): Promise<Caches> {
 	const sources = await loadSources();
 	const wanted = src?.toLowerCase();
 	const source = wanted ? sources.find((s) => sourceKey(s) === wanted) : sources[0];
-	if (!source) throw new Error(`Unknown data source: ${src}`);
+	if (!source) throw new Error(src ? `Unknown or switched off data source: ${src}` : 'No data source is switched on (see the Me page)');
 	return open(source, sources[0]!);
 }
 

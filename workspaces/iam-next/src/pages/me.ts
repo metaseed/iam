@@ -3,7 +3,7 @@
 // after a change instead of patching them.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import '../ui/buttons/iam-icon-button.ts';
-import { addSource, diffRepoOverride, loadBaseConfig, loadConfig, loadSources, overrideForLogin, readDefaultSource, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDefaultSource, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
+import { addSource, diffRepoOverride, loadAllSources, loadBaseConfig, loadConfig, overrideForLogin, readDisabledSources, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDisabledSources, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
 import { verifyToken } from '../github/verify.ts';
@@ -27,13 +27,17 @@ export class MePage extends UIElement {
 		.account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--iam-space-3); }
 		.token { display: flex; flex-wrap: wrap; align-items: end; gap: var(--iam-space-3); }
 		.token label { flex: 1 1 16rem; }
-		.sources { display: grid; }
-		.sources label.pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--iam-space-2); color: inherit; font-size: 1rem; cursor: pointer; }
-		.sources label.pick input { width: 1.25rem; height: 1.25rem; margin: 0; padding: 0; accent-color: var(--iam-primary); }
-		.row-end { display: flex; align-items: center; gap: var(--iam-space-2); }
-		.source button.icon { background: transparent; }
-		.source button.icon.danger { color: var(--iam-error); }
-		.source { display: flex; align-items: center; justify-content: space-between; gap: var(--iam-space-3); padding-block: var(--iam-space-2); border-top: 1px solid var(--iam-divider); }
+		.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+		.table-wrap { overflow-x: auto; }
+		table.sources { width: 100%; border-collapse: collapse; }
+		.sources th { text-align: start; font-weight: 500; font-size: 0.875rem; color: var(--iam-on-surface-muted); padding: var(--iam-space-1) var(--iam-space-2); }
+		.sources td { padding: var(--iam-space-2); border-top: 1px solid var(--iam-divider); vertical-align: middle; }
+		.sources td.center, .sources th.center { text-align: center; }
+		.sources input[type='checkbox'], .sources input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; padding: 0; accent-color: var(--iam-primary); cursor: pointer; }
+		.sources tr.off code { opacity: 0.5; text-decoration: line-through; }
+		.row-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--iam-space-2); }
+		.sources button.icon { background: transparent; }
+		.sources button.icon.danger { color: var(--iam-error); }
 		details > summary { cursor: pointer; color: var(--iam-primary); min-height: var(--iam-touch); display: flex; align-items: center; }
 		details form { display: grid; gap: var(--iam-space-3); }
 	`];
@@ -60,7 +64,7 @@ export class MePage extends UIElement {
 	}
 
 	protected override connect(): void {
-		void loadSources().then((list) => { this.#sources.set(list); this.#repo.set(list[0] ? `${list[0].userName}/${list[0].dataRepoName}` : ''); }).catch(() => {});
+		void loadAllSources().then((list) => { this.#sources.set(list); this.#repo.set(list[0] ? `${list[0].userName}/${list[0].dataRepoName}` : ''); }).catch(() => {});
 		void loadBaseConfig().then(({ storage }) => this.#base.set(storage.github)).catch(() => {});
 		void loadConfig()
 			.then(({ storage, oauth }) => {
@@ -133,32 +137,45 @@ export class MePage extends UIElement {
 		return t`<div class="fields">${type}${field('User', 'userName')}${field('Repository', 'dataRepoName')}${field('Branch', 'branch')}</div>`;
 	}
 
-	/** Every source, the default first. Choosing a radio makes that source the default (new docs go there). */
+	/** Every source, the one of config.json first. A checkbox switches a source on or off (the first is always on). */
 	#repositories() {
 		const sources = this.#sources.get();
 		const fromFile = this.#fileKeys.get();
 		const extra = readSources();
+		const disabled = readDisabledSources();
 		const override = readRepoOverride();
 		const editKey = this.#editKey.get();
 		const editing = editKey ? sources.find((s) => sourceKey(s) === editKey) : undefined;
 		const row = (s: GithubRepoConfig, i: number) => {
 			const key = sourceKey(s);
 			const inFile = fromFile.has(key);
-			return t`<div class="source">
-				<label class="pick"><input type="radio" name="default" .checked=${i === 0} @change=${() => { writeDefaultSource(key); location.reload(); }} />
-					<span class="chip">GitHub</span> <code>${s.userName}/${s.dataRepoName}${s.branch ? `@${s.branch}` : ''}</code>${i === 0 ? t` <span class="chip">default</span>` : null}</label>
-				<span class="row-end">
-					${inFile ? t`<span class="hint">${override && i === sources.findIndex((x) => fromFile.has(sourceKey(x))) ? 'config.json, edited here' : 'config.json'}</span>` : null}
+			const name = `${s.userName}/${s.dataRepoName}`;
+			const off = disabled.has(key);
+			return t`<tr class=${off ? 'off' : ''}>
+				<td class="center"><input type="checkbox" aria-label=${`Use ${name}`} .checked=${!off} @change=${(e: Event) => {
+					const next = new Set(readDisabledSources());
+					if ((e.currentTarget as HTMLInputElement).checked) next.delete(key); else next.add(key);
+					writeDisabledSources(next);
+					location.reload();
+				}} /></td>
+				<td><span class="chip">GitHub</span> <code>${name}${s.branch ? `@${s.branch}` : ''}</code></td>
+				<td class="hint">${inFile ? (override && i === sources.findIndex((x) => fromFile.has(sourceKey(x))) ? 'config.json, edited here' : 'config.json') : 'this browser'}</td>
+				<td><span class="row-end">
+					<iam-icon-button icon="external" label=${`Open ${s.userName}/${s.dataRepoName} in a new tab`}><button type="button" @click=${() => window.open(`https://github.com/${s.userName}/${s.dataRepoName}${s.branch ? `/tree/${s.branch}` : ''}`, '_blank', 'noopener')}></button></iam-icon-button>
 					${!inFile || key === this.#configDefault.get() ? t`<iam-icon-button icon="edit" label=${`Edit ${s.userName}/${s.dataRepoName}`}><button type="button" @click=${() => this.#edit(key)}></button></iam-icon-button>` : null}
 					${inFile && override ? t`<iam-icon-button icon="undo" label="Reset to config.json"><button type="button" @click=${() => { writeRepoOverride(undefined); location.reload(); }}></button></iam-icon-button>` : null}
-					${inFile ? null : t`<iam-icon-button icon="trash" label=${`Remove ${s.userName}/${s.dataRepoName}`}><button type="button" class="danger" @click=${() => { writeSources(removeSource(extra, key)); if (readDefaultSource() === key) writeDefaultSource(undefined); location.reload(); }}></button></iam-icon-button>`}
-				</span>
-			</div>`;
+					${inFile ? null : t`<iam-icon-button icon="trash" label=${`Remove ${s.userName}/${s.dataRepoName}`}><button type="button" class="danger" @click=${() => { writeSources(removeSource(extra, key)); location.reload(); }}></button></iam-icon-button>`}
+				</span></td>
+			</tr>`;
 		};
 		return t`<section class="card">
 			<h2>Data repositories</h2>
-			<p class="hint">Docs of all repositories are shown in one list. New docs go to the default one.</p>
-			<div class="sources" role="radiogroup" aria-label="Default data repository">${sources.map(row)}</div>
+			<p class="hint">Docs of all repositories are shown in one list. Uncheck a repository to leave it out.</p>
+			${sources.length && sources.every((s) => disabled.has(sourceKey(s))) ? t`<p class="callout warning" role="status">No repository is in use, so there are no docs.</p>` : null}
+			<div class="table-wrap"><table class="sources">
+				<thead><tr><th class="center">Use</th><th>Repository</th><th>Source</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+				<tbody>${sources.map(row)}</tbody>
+			</table></div>
 			<details class="add" ?open=${this.#formOpen.get()} @toggle=${(e: Event) => { const open = (e.currentTarget as HTMLDetailsElement).open; this.#formOpen.set(open); if (!open) this.#editKey.set(undefined); }}>
 				<summary>${editing ? `Edit ${editing.userName}/${editing.dataRepoName}` : 'Add a repository'}</summary>
 				<form @submit=${(e: Event) => {
@@ -172,7 +189,6 @@ export class MePage extends UIElement {
 						// A config.json source can only be edited for the default one, as a browser-only override.
 						if (fromFile.has(old)) { const base = this.#base.peek(); writeRepoOverride(base ? diffRepoOverride(base, entered) : entered); }
 						else writeSources(replaceSource(extra, old, entered));
-						if (readDefaultSource() === old) writeDefaultSource(sourceKey(entered));
 					}
 					location.reload();
 				}}>

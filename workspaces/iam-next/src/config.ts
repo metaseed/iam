@@ -148,36 +148,46 @@ export function removeSource(list: GithubRepoConfig[], key: string): GithubRepoC
  * All sources in use, default first, without duplicates (by key). The first is the repository of `config.json` with the
  * Me page override applied (what the app used before there were several); the stored extra sources follow.
  */
-export function resolveSources(config: AppConfig, extra: GithubRepoConfig[] = [], defaultKey?: string): GithubRepoConfig[] {
+export function resolveSources(config: AppConfig, extra: GithubRepoConfig[] = []): GithubRepoConfig[] {
 	const seen = new Set<string>();
-	const all = [config.storage.github, ...(config.storage.sources ?? []), ...extra].filter((s) => {
+	return [config.storage.github, ...(config.storage.sources ?? []), ...extra].filter((s) => {
 		const k = sourceKey(s);
 		return seen.has(k) ? false : (seen.add(k), true);
 	});
-	// The default chosen on the Me page wins over the one of config.json; a key that is gone changes nothing.
-	const i = defaultKey ? all.findIndex((s) => sourceKey(s) === defaultKey.toLowerCase()) : -1;
-	return i > 0 ? [all[i]!, ...all.filter((_, j) => j !== i)] : all;
 }
 
-export const DEFAULT_SOURCE_KEY = 'iam.github.defaultSource';
+export const DISABLED_SOURCES_KEY = 'iam.github.disabledSources';
 
-/** The source chosen as default in this browser (`user/repo`), if any. */
-export function readDefaultSource(storage: Pick<Storage, 'getItem'> = localStorage): string | undefined {
+/** Keys (`user/repo`) of the sources switched off in this browser. */
+export function readDisabledSources(storage: Pick<Storage, 'getItem'> = localStorage): Set<string> {
 	try {
-		return storage.getItem(DEFAULT_SOURCE_KEY)?.trim().toLowerCase() || undefined;
+		const list = JSON.parse(storage.getItem(DISABLED_SOURCES_KEY) ?? '[]') as unknown;
+		return new Set(Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string').map((k) => k.toLowerCase()) : []);
 	} catch {
-		return undefined;
+		return new Set();
 	}
 }
 
-/** Remembers the choice; `undefined` goes back to the default of `config.json`. */
-export function writeDefaultSource(key: string | undefined, storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): void {
-	if (key) storage.setItem(DEFAULT_SOURCE_KEY, key.toLowerCase());
-	else storage.removeItem(DEFAULT_SOURCE_KEY);
+/** Stores the keys; an empty set removes the entry. */
+export function writeDisabledSources(keys: Iterable<string>, storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): void {
+	const list = [...new Set([...keys].map((k) => k.toLowerCase()))];
+	if (list.length) storage.setItem(DISABLED_SOURCES_KEY, JSON.stringify(list));
+	else storage.removeItem(DISABLED_SOURCES_KEY);
 }
 
+/** `sources` without the disabled ones; all can be off, then there is no source. */
+export function withoutDisabled(sources: GithubRepoConfig[], disabled: ReadonlySet<string>): GithubRepoConfig[] {
+	return sources.filter((s) => !disabled.has(sourceKey(s)));
+}
+
+/** Every source, disabled ones included (the Me page lists them all). */
+export async function loadAllSources(baseHref = import.meta.env.BASE_URL): Promise<GithubRepoConfig[]> {
+	return resolveSources(await loadConfig(baseHref), readSources());
+}
+
+/** The sources in use: all but the disabled ones. */
 export async function loadSources(baseHref = import.meta.env.BASE_URL): Promise<GithubRepoConfig[]> {
-	return resolveSources(await loadConfig(baseHref), readSources(), readDefaultSource());
+	return withoutDisabled(await loadAllSources(baseHref), readDisabledSources());
 }
 
 /** Turns the file into the app's shape: `github` sources only, the default first; the old `storage.github` still works. */

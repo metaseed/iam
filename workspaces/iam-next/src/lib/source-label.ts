@@ -12,7 +12,7 @@ export function sourceLabel(src?: string): string {
 	if (!asked) {
 		asked = true;
 		getSources().then(
-			(sources) => known.set({ first: sourceKey(sources[0]!), many: sources.length > 1 }),
+			(sources) => known.set({ first: sources[0] ? sourceKey(sources[0]) : '', many: sources.length > 1 }),
 			() => undefined,
 		);
 	}
