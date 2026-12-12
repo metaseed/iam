@@ -6,6 +6,7 @@
 // re-split, so adding a widget does not re-render the article.
 import type { ReadableSignal } from '@std-ui/core';
 import type { DocMeta } from '../cache/model.ts';
+import type { MergedSearch } from '../search/merged-search.ts';
 import type { Commit } from '../github/model.ts';
 import type { Tag } from '../store/doc-store.ts';
 import type { HeadMeta } from './render.ts';
@@ -24,6 +25,12 @@ export interface DecorateContext {
 	src?: string;
 	/** Loads the metas of docs the store may not have yet (sub pages); errors are the caller's to log. */
 	loadMetas?: (ids: readonly number[]) => void;
+	/** Editor only: adds a doc to the sub pages (rewrites the head meta of the text). Absent in the doc view. */
+	addSubPage?: (id: number) => void;
+	/** Editor only: removes a doc from the sub pages list (the doc itself stays). */
+	removeSubPage?: (id: number) => void;
+	/** Editor only: the search the add-subpage popup shows. */
+	docSearch?: () => MergedSearch;
 	/** Loads the commits of this doc for the version widget's history list. */
 	history?: () => Promise<Commit[]>;
 	/** Shows the doc as of a commit (its sha) in the doc page; absent where that makes no sense (the editor preview). */

@@ -62,7 +62,7 @@ export class FloatButton extends UIElement {
 					aria-expanded=${String(open)}
 					@click=${(e: Event) => {
 						e.stopPropagation();
-						this.open.set(!this.open.peek());
+						this.open.update((open) => !open);
 					}}
 				><span class="sr">${open ? 'Close actions' : 'Open actions'}</span><span aria-hidden="true">${open ? '×' : '+'}</span></button>`;
 		};

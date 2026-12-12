@@ -68,7 +68,7 @@ export function resource<K, V>(
 		value,
 		error,
 		loading,
-		reload: () => version.set(version.peek() + 1),
+		reload: () => version.update((n) => n + 1),
 		dispose: stop as () => void,
 	};
 }

@@ -14,5 +14,7 @@
 		transition: background-color var(--iam-duration);
 	}
 	.iam-ui :is(a, button).icon svg { width: 1.25rem; height: 1.25rem; }
+	/* destructive action: error color instead of primary */
+	.iam-ui :is(a, button).icon.icon-danger { color: var(--iam-error); }
 	.iam-ui a.icon:hover { background: var(--iam-divider); }
 }

@@ -12,6 +12,8 @@ export const icons: Record<string, string> = {
 	home: svg('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
 	edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
 	save: svg('<path d="M5 3h12l2 2v16H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>'),
+	back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+	forward: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
 	plus: svg('<path d="M12 5v14M5 12h14"/>'),
 	check: svg('<path d="M5 12l5 5L20 7"/>'),
 	copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>'),

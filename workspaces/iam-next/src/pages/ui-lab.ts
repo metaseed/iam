@@ -114,7 +114,7 @@ export class UiLab extends UIElement {
 				<iam-input id="title-input" label="Title" hint="Bound to a state() node" .value=${formBind(title)}></iam-input>
 				<p id="form-state">value: "${title.get()}" - valid: ${String(title.check.valid.get())} - touched: ${String(title.formUi.touched.get())}</p>
 				<p>
-					<button type="button" @click=${() => title.formUi.disabled.own.set(!title.formUi.disabled.own.peek())}>Toggle disabled</button>
+					<button type="button" @click=${() => title.formUi.disabled.own.update((disabled) => !disabled)}>Toggle disabled</button>
 					<button type="button" @click=${() => title.formUi.touchAll()}>Touch all (submit)</button>
 				</p>
 

@@ -2,7 +2,7 @@
 // UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>` for the menu), no Web Awesome here.
 import './ui/reading-progress.ts';
 import './ui/buttons/iam-icon-button.ts';
-import { css, t, tag, UIElement } from '@std-ui/core';
+import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet> (std-ui's package.json `sideEffects` keeps them in the build)
 import { scrollHide } from './lib/scroll-hide.ts';
@@ -39,8 +39,14 @@ export class App extends UIElement {
 			position: sticky; top: 0; z-index: 8;
 			display: flex; align-items: center; gap: var(--iam-space-2);
 			padding: var(--iam-space-1) var(--iam-space-2);
-			background: var(--iam-surface-2); border-bottom: 1px solid var(--iam-divider);
+			/* frosted glass: the page shows through; opaque while the pointer or the focus is in the bar */
+			background: color-mix(in srgb, var(--iam-surface-2) var(--iam-bar-opacity, 75%), transparent); border-bottom: 1px solid var(--iam-divider);
+			-webkit-backdrop-filter: blur(var(--iam-bar-blur, 12px)) saturate(1.4); backdrop-filter: blur(var(--iam-bar-blur, 12px)) saturate(1.4);
+			transition: background-color 0.15s;
 		}
+		.top-bar:hover, .top-bar:has(:focus-visible), :host(:has(.head:hover, .head :focus-visible)) .top-bar { background: var(--iam-surface-2); } /* .head: a page's actions, fixed over the bar */
+		@media (prefers-reduced-transparency: reduce) { .top-bar { background: var(--iam-surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+		@media (prefers-reduced-motion: reduce) { .top-bar { transition: none; } }
 		.top-bar .spacer { flex: 1; }
 		.top-bar .title { font-weight: 500; color: inherit; text-decoration: none; }
 	`;
@@ -54,7 +60,20 @@ export class App extends UIElement {
 	@query<StdRouter>('std-router') routerEl!: StdRouter | null;
 	@query<HTMLElement>('.top-bar') topBar!: HTMLElement | null;
 
+	/** There is an earlier entry of this app to go back to (a page opened directly has none). */
+	readonly #canBack = state(false);
+	/** After going back: there is a later entry to go forward to. */
+	readonly #canForward = state(false);
+
 	protected override firstUpdated(): void {
+		const nav = window.navigation;
+		const sync = (): void => {
+			this.#canBack.set(nav.canGoBack);
+			this.#canForward.set(nav.canGoForward);
+		};
+		sync();
+		nav.addEventListener('currententrychange', sync);
+		this.onDisconnect(() => nav.removeEventListener('currententrychange', sync));
 		// The router element reads its routes when it connects, before a template binding could set them, so the router is built here and handed over.
 		this.routerEl!.router = createRouter({ routes, base: BASE });
 		this.onDisconnect(scrollHide(this.topBar!));
@@ -92,6 +111,8 @@ export class App extends UIElement {
 			<header class="top-bar">
 				<iam-icon-button icon="menu" label="Open menu"><button type="button" id="menu" @click=${() => this.#openMenu()}></button></iam-icon-button>
 				<a class="title" href="/home" title="Go to home">IAM</a>
+				${this.#canBack.get() ? t`<iam-icon-button icon="back" label="Back"><button type="button" id="back" @click=${() => window.navigation.back()}></button></iam-icon-button>` : null}
+				${this.#canForward.get() ? t`<iam-icon-button icon="forward" label="Forward"><button type="button" id="forward" @click=${() => window.navigation.forward()}></button></iam-icon-button>` : null}
 				<span class="spacer"></span>
 				<iam-icon-button icon="search" label="Search"><a href="/search"></a></iam-icon-button>
 				<iam-icon-button icon=${THEME_ICON[choice]} label=${`Theme: ${choice}. Change theme`}><button type="button" id="theme" @click=${() => setTheme(NEXT_THEME[choice])}></button></iam-icon-button>
@@ -103,3 +124,4 @@ export class App extends UIElement {
 			</std-router>`;
 	}
 }
+

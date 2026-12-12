@@ -48,7 +48,7 @@ export class Toc extends UIElement {
 		button.heading { cursor: pointer; }
 
 		/* floating buttons */
-		.float { position: fixed; right: 2.5rem; bottom: 30px; z-index: 100; display: flex; flex-direction: column; }
+		.float { position: fixed; right: 1.5rem; bottom: 30px; z-index: 100; display: flex; flex-direction: column; }
 		.float button { color: #ffffffcc; background: #c1c1c1aa; border: 0; cursor: pointer; padding: var(--iam-space-2); }
 		.float button + button { border-top: 1px solid; height: 2.6rem; }
 

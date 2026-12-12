@@ -19,6 +19,9 @@ import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { features } from '../features/doc/index.ts';
 import { attach, attachEditor, enhance, featureStyles, hostEnv, widgetSelector, widgetsOf } from '../features/doc/feature.ts';
+import { createMergedSearch, type MergedSearch } from '../search/merged-search.ts';
+import { searchPart } from '../search/docs-search.ts';
+import { addSubPageToText, removeSubPageFromText } from '../markdown/subpage-text.ts';
 import { decorate } from '../markdown/decorate.ts';
 import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
 import { markdownStyles } from '../markdown/styles.ts';
@@ -75,7 +78,7 @@ export class DocEditView extends UIElement {
 				box-sizing: border-box;
 				height: calc(100dvh - var(--iam-bar-height, 3.5rem) - var(--iam-bar-offset, 0px));
 				transition: var(--iam-bar-layout-transition, none);
-				padding: 0.5rem;
+				padding: 0rem;
 				gap: 0.5rem;
 			}
 			/* page actions sit in the app's top bar (fixed over its right side, left of the theme button); only formatting stays in the panel */
@@ -157,6 +160,7 @@ export class DocEditView extends UIElement {
 	#caches?: Awaited<ReturnType<typeof getCaches>>;
 	#widgetKey?: string;
 	#undecorate?: () => void;
+	#docSearch?: MergedSearch;
 	#timer?: ReturnType<typeof setTimeout>;
 
 	protected override connect(): void {
@@ -236,7 +240,7 @@ export class DocEditView extends UIElement {
 	togglePreview(): void {
 		if (isHandset.peek()) return;
 		const splitter = this.splitter;
-		splitter?.collapsed.set(!splitter.collapsed.peek());
+		splitter?.collapsed.update((collapsed) => !collapsed);
 		if (splitter?.collapsed.peek()) this.editorEl?.view?.focus();
 	}
 
@@ -285,6 +289,9 @@ export class DocEditView extends UIElement {
 				docMeta: (n) => store.metas.getByKey(n),
 				metaSignal: (n) => computed(() => store.metas.getByKey(n)),
 				loadMetas: (ids) => void Promise.all(ids.map(async (n) => { try { for await (const _ of storeCache.readMeta(n)); } catch (e) { console.warn('sub page meta', n, e); } })),
+				addSubPage: (n) => this.#edit.peek()?.text.update((text) => addSubPageToText(text, n)),
+				removeSubPage: (n) => this.#edit.peek()?.text.update((text) => removeSubPageFromText(text, n)),
+				docSearch: () => (this.#docSearch ??= createMergedSearch([searchPart(caches)])),
 				history: id === undefined ? undefined : () => caches.githubCache.history(id, this.format ?? 'md'),
 			},
 			widgetsOf(features),
@@ -322,7 +329,7 @@ export class DocEditView extends UIElement {
 				const view = this.editorEl?.view;
 				if (this.#pane.peek() === 'edit' && !view?.state.selection.main.empty) return;
 				// either direction flips the pane, so repeated left swipes alternate editor and preview
-				this.#pane.set(this.#pane.peek() === 'edit' ? 'preview' : 'edit');
+				this.#pane.update((pane) => (pane === 'edit' ? 'preview' : 'edit'));
 			},
 			sideways,
 		);
@@ -400,13 +407,13 @@ export class DocEditView extends UIElement {
 				<div class="head">
 					<span class="save-split">
 						${this.#saveButton(edit)}
-						<iam-icon-button icon="chevron-down" label="Save with change note"><button type="button" class="note-toggle" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.set(!this.#noteOpen.get())}></button></iam-icon-button>
+						<iam-icon-button icon="chevron-down" label="Save with change note"><button type="button" class="note-toggle" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.update((open) => !open)}></button></iam-icon-button>
 					</span>
 					${doc ? t`<iam-icon-button icon="eye" label="View"><a href=${doc}></a></iam-icon-button>` : null}
 				</div>
 				<iam-popover .isOpen=${bind(this.#noteOpen)} ignore=".save-split">
 					<form @submit=${(e: Event) => { e.preventDefault(); this.#noteOpen.set(false); void this.#save(edit); }}>
-						<iam-input aria-label="Change note" .value=${formBind(edit.changeNote)} placeholder="Change note (optional), 'Save' button or 'Enter' key to save"></iam-input>
+						<iam-input aria-label="Note of the change" .value=${formBind(edit.changeNote)} placeholder="Note of the change(optional), 'Save' button or 'Enter' key to save"></iam-input>
 					</form>
 				</iam-popover>
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}

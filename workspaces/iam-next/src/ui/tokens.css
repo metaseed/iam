@@ -30,6 +30,11 @@
 		--iam-on-error: light-dark(#ffffff, #601410);
 		--iam-syntax-code: light-dark(#9c3d00, #ffb77c); /* code and raw html in the markdown editor, 4.5:1 on cards */
 		--iam-syntax-quote: light-dark(#2e6b2e, #9ad59a); /* quotes in the markdown editor, 4.5:1 on cards */
+		/* code token colors, each 4.5:1 or more on the card surface in both themes */
+		--iam-token-keyword: light-dark(#7b1fa2, #c678dd);
+		--iam-token-string: light-dark(#2e7d32, #6a9955);
+		--iam-token-number: light-dark(#a64b00, #d19a66);
+		--iam-token-function: light-dark(#1565c0, #4a8fe0);
 		--iam-warning: light-dark(#8a5300, #ffb74d); /* callout edge, 3:1 against the surfaces */
 		--iam-focus: light-dark(#3949ab, #aab4f5); /* focus ring, same hue as primary */
 		--iam-scrim: rgb(10 12 25 / 0.5); /* behind dialogs */
@@ -38,6 +43,8 @@
 		--iam-snackbar-action: light-dark(#00695c, #80cbc4); /* teal */
 
 		/* space and shape: 4px radius for buttons, cards, dialogs and inputs, chips are fully round */
+		--iam-bar-opacity: 26%; /* top bar background: lower is more see-through (100% = solid); the bar is solid on hover */
+		--iam-bar-blur: 2.8px; /* how much the content behind the top bar is blurred */
 		--iam-space-1: 0.25rem;
 		--iam-space-2: 0.5rem;
 		--iam-space-3: 0.75rem;
@@ -49,7 +56,7 @@
 
 		/* type: same stacks as the old app; body 18px / 28px */
 		--iam-font: Roboto, 'Helvetica Neue Light', 'Helvetica Neue', Helvetica, Arial, 'Lucida Grande', sans-serif;
-		--iam-font-code: 'Droid Sans Mono', monospace;
+		--iam-font-code: ui-monospace, 'Cascadia Mono', Consolas, 'Droid Sans Mono', 'DejaVu Sans Mono', Menlo, monospace;
 		--iam-font-size: 1.125rem;
 		--iam-line-height: 1.5556;
 		--iam-font-size-small: 0.875rem;

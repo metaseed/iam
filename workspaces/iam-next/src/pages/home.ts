@@ -17,6 +17,8 @@ import '../ui/buttons/iam-icon-button.ts';
 import { modal, panel } from '../ui/overlay/native-dialog.ts';
 import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import '../ui/buttons/new-doc-button.ts';
+import '../ui/doc-card.ts';
+import { sourceLabel } from '../lib/source-label.ts';
 import '../ui/pull-refresh/index.ts';
 import type { PullRefreshEvent } from '../ui/pull-refresh/index.ts';
 import { createDocList } from './doc-list.ts';
@@ -36,24 +38,6 @@ export class HomePage extends UIElement {
 			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
 			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
 			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
-			.doc-card { content-visibility: auto; contain-intrinsic-size: auto 6rem; position: relative; display: flex; gap: var(--iam-space-2); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
-			.doc-card.multi { padding-top: calc(var(--iam-space-3) + 0.5rem); }
-			.doc-card.multi .doc-id { top: var(--iam-space-2); line-height: 1.2; }
-			.doc-link { flex: 1; min-width: 0; display: flex; gap: var(--iam-space-3); align-items: flex-start; color: inherit; text-decoration: none; }
-			.doc-link:hover .doc-title { text-decoration: underline; }
-			/* top right: the id; with several sources one pill "repo · id", shown on hover or focus (always on touch) */
-			.doc-id { position: absolute; top: var(--iam-space-2); right: var(--iam-space-4); display: flex; align-items: center; gap: var(--iam-space-1); font-size: var(--iam-font-size-small); line-height: 1.4; color: var(--iam-on-surface-muted); pointer-events: none; }
-			.doc-src { padding: 0 var(--iam-space-2); border-radius: var(--iam-radius-full); background: color-mix(in srgb, var(--iam-surface-2) 88%, var(--iam-primary)); opacity: 0; transition: opacity 0.12s; }
-			.doc-card:hover .doc-src, .doc-card:focus-within .doc-src { opacity: 1; }
-			@media (hover: none) { .doc-src { opacity: 1; } }
-			@media (prefers-reduced-motion: reduce) { .doc-src { transition: none; } }
-			.doc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--iam-space-1); }
-			.doc-title { font-size: 1.375rem; font-weight: 400; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-inline-end: 2.5rem; }
-			.doc-summary { font-size: 1rem; line-height: 1.2; color: var(--iam-on-surface-muted); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-			.doc-image { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: var(--iam-radius-s); }
-			.doc-delete { align-self: flex-end; opacity: 0; color: var(--iam-on-surface-muted); }
-			.doc-card:hover .doc-delete, .doc-card:focus-within .doc-delete { opacity: 1; }
-			@media (hover: none) { .doc-delete { opacity: 1; } }
 			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--iam-space-4); }
 		`,
 	];
@@ -160,18 +144,7 @@ export class HomePage extends UIElement {
 	#card(list: MergedDocList, entry: MergedDoc) {
 		const { src, meta: doc } = entry;
 		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
-		return t`
-			<article class=${list.sources.length > 1 ? 'doc-card multi' : 'doc-card'}>
-				<a class="doc-link" href=${href}>
-					<span class="doc-info">
-						<strong class="doc-title">${doc.title}</strong>
-						<span class="doc-summary">${doc.summary}</span>
-					</span>
-					${doc.imageData ? t`<img class="doc-image" src=${doc.imageData} alt="" loading="lazy" decoding="async" @error=${(e: Event) => ((e.target as HTMLImageElement).hidden = true)} />` : null}
-				</a>
-				<span class="doc-id" aria-hidden="true">${list.sources.length > 1 ? t`<span class="doc-src">${src.split('/')[1] ?? src} · ${String(doc.id)}</span>` : t`<span>${String(doc.id)}</span>`}</span>
-				<iam-icon-button icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="doc-delete" @click=${() => this.#remove(list, entry)}></button></iam-icon-button>
-			</article>`;
+		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}><iam-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></iam-icon-button></iam-doc-card>`;
 	}
 
 	protected override template() {

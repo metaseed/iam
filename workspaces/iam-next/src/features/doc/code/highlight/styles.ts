@@ -10,15 +10,15 @@ export const styles = css`
 	.markdown-code .code-button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--iam-on-surface-muted); padding: .3rem; min-width: 0; min-height: 0; cursor: pointer; border-radius: 4px; }
 	.markdown-code .code-button svg { width: 20px; height: 20px; }
 	.markdown-code .code-button:hover { color: var(--iam-on-surface); }
-	.markdown-code pre { position: relative; margin: 0; padding: .6rem .8rem; overflow-x: auto; line-height: 1.5; background: var(--iam-surface-2); }
+	.markdown-code pre { position: relative; margin: 0; padding: .6rem .8rem; overflow-x: auto; line-height: 1.5; background: var(--iam-surface-2); font-family: var(--iam-font-code); }
 	.markdown-code pre code { padding: 0; background: none; white-space: pre; font-family: var(--iam-font-code); }
 	.markdown-code.code-wrapped pre code { white-space: pre-wrap; }
 	.markdown-code:fullscreen { overflow: auto; background: var(--iam-surface); }
 	.code-line-highlight { position: absolute; left: 0; right: 0; top: calc(.6rem + 1.5em * (var(--from) - 1)); height: calc(1.5em * var(--count)); background: color-mix(in srgb, var(--iam-warning) 18%, transparent); pointer-events: none; }
 	.token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--iam-on-surface-muted); }
-	.token.keyword, .token.atrule, .token.selector, .token.boolean { color: #c678dd; }
-	.token.string, .token.char, .token.attr-value, .token.regex { color: #6a9955; }
-	.token.number, .token.constant, .token.symbol, .token.property, .token.tag { color: #d19a66; }
-	.token.function, .token.class-name { color: #4a8fe0; }
+	.token.keyword, .token.atrule, .token.selector, .token.boolean { color: var(--iam-token-keyword); }
+	.token.string, .token.char, .token.attr-value, .token.regex { color: var(--iam-token-string); }
+	.token.number, .token.constant, .token.symbol, .token.property, .token.tag { color: var(--iam-token-number); }
+	.token.function, .token.class-name { color: var(--iam-token-function); }
 	.token.operator, .token.punctuation { color: var(--iam-on-surface-muted); }
 `;

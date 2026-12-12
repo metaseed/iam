@@ -64,7 +64,7 @@ export class NewDocButton extends UIElement {
 			}
 			const label = 'New doc (choose the data source)';
 			return t`${this.#menu(sources)}<a class="fab" href=${docHref('edit', 'new', 'md')} role="button" aria-haspopup="menu" aria-label=${label} title=${label}
-				@click=${(e: Event) => { e.preventDefault(); this.#open.set(!this.#open.get()); }}>${icon}</a>`;
+				@click=${(e: Event) => { e.preventDefault(); this.#open.update((open) => !open); }}>${icon}</a>`;
 		};
 	}
 }

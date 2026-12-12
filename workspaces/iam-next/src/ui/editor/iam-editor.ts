@@ -40,7 +40,7 @@ const theme = EditorView.theme({
 	// the ring is an overlay inside the box: `.cm-scroller` is positioned, so it (and its scrollbar) would paint over a plain outline
 	'&.cm-focused': { outline: 'none' },
 	'&.cm-focused::after': { content: '""', position: 'absolute', inset: '0', zIndex: '1', pointerEvents: 'none', border: '1px solid color-mix(in srgb, var(--iam-focus) 20%, transparent)' },
-	'.cm-scroller': { fontFamily: 'ui-monospace, Consolas, monospace', lineHeight: '1.5' },
+	'.cm-scroller': { fontFamily: 'var(--iam-font-code)', lineHeight: '1.5' },
 	'.cm-content': { caretColor: 'var(--iam-on-surface)', padding: '8px 0' },
 	'.cm-gutters': { backgroundColor: 'var(--iam-surface-2)', color: 'var(--iam-on-surface-muted)', border: 'none' },
 	'.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 12px' },
