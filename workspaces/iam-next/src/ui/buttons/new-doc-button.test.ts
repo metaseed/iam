@@ -34,7 +34,7 @@ describe('<iam-new-doc-button>', () => {
 		await tick();
 		expect(e.defaultPrevented).toBe(true);
 		const links = menuLinks(el);
-		expect(links.map((a) => a.textContent)).toEqual(['adefault', 'b']);
+		expect(links.map((a) => a.textContent)).toEqual(['\u2713adefault', 'b']);
 		expect(links[0]!.getAttribute('href')).toBe('/edit?id=new&f=md');
 		expect(links[1]!.getAttribute('href')).toBe('/edit?id=new&f=md&src=u%2Fb');
 	});
