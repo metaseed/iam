@@ -53,7 +53,7 @@ export class DocCard extends UIElement {
 					</a>
 					<slot name="footer"></slot>
 				</div>
-				<span class="id" aria-hidden="true">${srcLabel ? t`<span class="src">${srcLabel} · ${String(doc.id)}</span>` : t`<span>${String(doc.id)}</span>`}</span>
+				<span class="id" aria-hidden="true"><span class="src">${srcLabel ? `${srcLabel} · ${String(doc.id)}` : String(doc.id)}</span></span>
 				<span class="action"><slot name="action"></slot></span>`;
 		};
 	}
