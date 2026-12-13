@@ -9,6 +9,8 @@
 import { t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import '../buttons/iam-icon-button.ts';
+import { registerOverlayHost } from './overlay-host.ts';
+import { lockPageScroll, unlockPageScroll } from './scroll-lock.ts';
 
 export interface ConfirmOptions {
 	title?: string;
@@ -52,6 +54,8 @@ export class DialogElement extends UIElement {
 	readonly closed = new Promise<void>((resolve) => (this.#resolve = resolve));
 	#headingId = `dlg-${crypto.randomUUID()}`;
 	#opened = false;
+	#locked = false;
+	#unhost?: () => void;
 
 	@query<HTMLDialogElement>('dialog') dialogEl!: HTMLDialogElement | null;
 	@query<HTMLElement>('[data-body]') bodyEl!: HTMLElement | null;
@@ -94,13 +98,33 @@ export class DialogElement extends UIElement {
 		if (this.#opened || !dialog) return;
 		this.#opened = true;
 		this.bodyEl?.append(this.content);
+		this.#locked = true;
+		lockPageScroll();
 		dialog.showModal();
+		// messages (snackbars) go inside while this is open: the page behind a modal is inert. A panel's box is its inner div
+		if (this.kind !== 'busy') this.#unhost = registerOverlayHost((this.kind === 'panel' ? this.bodyEl : dialog) ?? dialog);
+	}
+
+	/** Gives back what an open dialog holds: the page's scrolling and the overlay host (before the element goes away). */
+	#release(): void {
+		this.#unhost?.();
+		this.#unhost = undefined;
+		if (this.#locked) {
+			this.#locked = false;
+			unlockPageScroll();
+		}
 	}
 
 	#onClose(): void {
+		this.#release();
 		this.accepted = this.dialogEl?.returnValue === 'true';
 		this.remove();
 		this.#resolve();
+	}
+
+	/** Removed from the page without closing (a route change): give the page its scrolling back. */
+	protected override disconnect(): void {
+		this.#release();
 	}
 
 	/** Closes the dialog; its `closed` promise resolves. */

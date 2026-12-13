@@ -130,11 +130,13 @@
 		box-shadow: var(--iam-shadow-24);
 	}
 	dialog.iam-dialog::backdrop { background: var(--iam-scrim); }
+	/* scrolling inside a dialog (or at its end) never moves the page behind it; `native-dialog.ts` also locks the page itself */
+	dialog.iam-dialog, dialog.iam-dialog * { overscroll-behavior: contain; }
 	dialog.iam-dialog > h2 { margin: 0 0 var(--iam-space-3); font-size: 1.25rem; }
 	dialog.iam-dialog > p { margin: 0 0 var(--iam-space-6); }
 	dialog.iam-busy { display: flex; align-items: center; gap: var(--iam-space-3); }
 	dialog.iam-busy:not([open]) { display: none; }
-	dialog.iam-modal { width: min(96vw, 72rem); max-width: none; min-height: min(85vh, 56rem); max-height: 95vh; padding: 0; overflow: auto; }
+	dialog.iam-modal { width: min(96vw, 72rem); max-width: none; min-height: min(80vh, 56rem); max-height: 90vh; padding: 0; overflow: auto; }
 	dialog.iam-modal > header { display: flex; align-items: center; justify-content: space-between; padding: var(--iam-space-2) var(--iam-space-2) 0 var(--iam-space-6); }
 	dialog.iam-modal > header > h2 { margin: 0; font-size: 1.25rem; }
 	dialog.iam-modal > div { padding: var(--iam-space-4) var(--iam-space-6) var(--iam-space-6); }
@@ -217,6 +219,8 @@
 		border: 0;
 		overflow: visible;
 	}
+	/* inside a dialog: a zero-height strip stuck to the bottom of the visible box, the messages grow upward from it */
+	.iam-snackbar-stack.in-dialog { position: sticky; bottom: var(--iam-space-3); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--iam-space-2); height: 0; width: auto; max-width: none; margin: 0 var(--iam-space-3); padding: 0; z-index: 1; overflow: visible; }
 	.iam-snackbar-stack:popover-open { display: grid; gap: var(--iam-space-2); }
 	.iam-snackbar {
 		display: flex;

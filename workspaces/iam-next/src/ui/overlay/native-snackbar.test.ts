@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snackbar } from './native-snackbar.ts';
+import { modal } from './native-dialog.ts';
 
 // jsdom has no Popover API
 beforeEach(() => {
@@ -96,5 +97,43 @@ describe('snackbar countdown', () => {
 		expect(onExpire).toHaveBeenCalledTimes(1);
 		vi.advanceTimersByTime(10_000);
 		expect(onExpire).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('snackbar inside a modal dialog', () => {
+	// jsdom has no showModal / close: a stand-in with the open flag and the `close` event
+	beforeEach(() => {
+		const proto = HTMLDialogElement.prototype;
+		proto.showModal = function (this: HTMLDialogElement) {
+			this.setAttribute('open', '');
+		};
+		proto.close = function (this: HTMLDialogElement) {
+			if (!this.hasAttribute('open')) return;
+			this.removeAttribute('open');
+			this.dispatchEvent(new Event('close'));
+		};
+	});
+	const stack = () => document.querySelector<HTMLElement>('.iam-snackbar-stack')!;
+
+	it('shows in the dialog (a modal makes the page behind it inert) and goes back to the page when it closes', async () => {
+		const sheet = modal(document.createElement('div'), 'Title');
+		await vi.advanceTimersByTimeAsync(100);
+		const dialog = document.querySelector('dialog')!;
+		snackbar('In the dialog', { duration: 0 });
+		expect(stack().parentElement).toBe(dialog);
+		expect(stack().classList.contains('in-dialog')).toBe(true);
+		expect(stack().hasAttribute('popover')).toBe(false);
+
+		sheet.close();
+		await vi.advanceTimersByTimeAsync(100);
+		expect(stack().parentElement).toBe(document.body);
+		expect(stack().classList.contains('in-dialog')).toBe(false);
+		expect(stack().getAttribute('popover')).toBe('manual');
+		expect(stack().textContent).toContain('In the dialog'); // the message came along
+	});
+
+	it('shows on the page when no dialog is open', () => {
+		snackbar('On the page', { duration: 0 });
+		expect(stack().parentElement).toBe(document.body);
 	});
 });

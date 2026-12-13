@@ -10,6 +10,7 @@ import type { MergedSearch } from '../search/merged-search.ts';
 import type { Commit } from '../github/model.ts';
 import type { Tag } from '../store/doc-store.ts';
 import type { HeadMeta } from './render.ts';
+import type { TagManagerActions } from '../tags/types.ts';
 
 export interface DecorateContext {
 	meta: HeadMeta;
@@ -29,6 +30,10 @@ export interface DecorateContext {
 	addSubPage?: (id: number) => void;
 	/** Editor only: removes a doc from the sub pages list (the doc itself stays). */
 	removeSubPage?: (id: number) => void;
+	/** Editor only: what the tag manager may do (list, add, edit, delete tags, the docs that have them). Absent in the doc view. */
+	tags?: TagManagerActions;
+	/** Editor only: removes a tag from the list. */
+	removeTag?: (name: string) => void;
 	/** Editor only: the search the add-subpage popup shows. */
 	docSearch?: () => MergedSearch;
 	/** Loads the commits of this doc for the version widget's history list. */

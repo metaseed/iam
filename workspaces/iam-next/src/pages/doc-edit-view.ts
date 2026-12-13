@@ -22,6 +22,9 @@ import { attach, attachEditor, enhance, featureStyles, hostEnv, widgetSelector, 
 import { createMergedSearch, type MergedSearch } from '../search/merged-search.ts';
 import { searchPart } from '../search/docs-search.ts';
 import { addSubPageToText, removeSubPageFromText } from '../markdown/subpage-text.ts';
+import { randomColor } from '../tags/tag-color.ts';
+import { createTagActions } from '../tags/tag-actions.ts';
+import { addTagToText, removeTagFromText } from '../tags/tag-text.ts';
 import { decorate } from '../markdown/decorate.ts';
 import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
 import { markdownStyles } from '../markdown/styles.ts';
@@ -56,6 +59,14 @@ const tools: Array<[string, string, (v: EditorView) => boolean]> = [
 	['code-block', 'Code block (Ctrl+Shift+C)', insertCodeBlock],
 	['link', 'Link (Ctrl+K)', insertLink],
 ];
+
+/** The last (newest) value an async generator yields: the cached copy comes first, then a newer one. */
+async function lastOf<T>(gen: AsyncGenerator<T>): Promise<T> {
+	let last: T | undefined;
+	for await (const v of gen) last = v;
+	if (last === undefined) throw new Error('Nothing was read.');
+	return last;
+}
 
 /** Pause after the last keystroke before the preview is rendered again. */
 const PREVIEW_DELAY = 300;
@@ -169,6 +180,8 @@ export class DocEditView extends UIElement {
 			async ({ id, format }) => {
 				const caches = (this.#caches = await getCaches(this.src));
 				const { store, storeCache } = caches;
+				// the repository's labels are the tags to pick from (and give the chips their colors)
+				void caches.githubCache.listLabels().catch((e) => console.warn('tags: labels', e));
 				let docId: number;
 				if (id === 'new') {
 					storeCache.createDraft();
@@ -236,8 +249,10 @@ export class DocEditView extends UIElement {
 	}
 
 	/** Alt+P: on a wide window collapses or shows the preview pane (the divider's collapse button, for the keyboard). */
-	@event(ListenOn.host, 'keydown.alt+p', {}, { prevent: true })
-	togglePreview(): void {
+	@event(ListenOn.host, 'keydown.alt+p')
+	togglePreview(e: KeyboardEvent): void {
+		// not the `prevent` filter: it runs before the key check and would block every key typed in the page (inputs of widgets)
+		e.preventDefault();
 		if (isHandset.peek()) return;
 		const splitter = this.splitter;
 		splitter?.collapsed.update((collapsed) => !collapsed);
@@ -279,6 +294,7 @@ export class DocEditView extends UIElement {
 		this.#undecorate?.();
 		const { store, storeCache } = caches;
 		const id = this.#edit.peek()?.isNew ? undefined : Number(this.docId);
+		const tagActions = createTagActions({ store, storeCache, githubCache: caches.githubCache, src: this.src });
 		this.#undecorate = decorate(
 			host,
 			{
@@ -289,6 +305,27 @@ export class DocEditView extends UIElement {
 				docMeta: (n) => store.metas.getByKey(n),
 				metaSignal: (n) => computed(() => store.metas.getByKey(n)),
 				loadMetas: (ids) => void Promise.all(ids.map(async (n) => { try { for await (const _ of storeCache.readMeta(n)); } catch (e) { console.warn('sub page meta', n, e); } })),
+				tags: {
+					allTags: tagActions.allTags,
+					editTag: tagActions.edit,
+					docsWithTag: (name) => tagActions.docsWithTag(name, id),
+					removeTagFromDoc: tagActions.removeFromDoc,
+					// this doc changes in the editor's text (saved with it); any other is saved on its own
+					addDocToTag: async (docId, name) => {
+						if (docId === id) this.#edit.peek()?.text.update((text) => addTagToText(text, name));
+						else return tagActions.addToDoc(docId, name);
+					},
+					deleteTag: async (name) => {
+						await tagActions.remove(name);
+						this.#edit.peek()?.text.update((text) => removeTagFromText(text, name));
+					},
+					addTag: async (name, newColor, newDescription) => {
+						this.#edit.peek()?.text.update((text) => addTagToText(text, name));
+						// a new name becomes a repository label with a random color, so it has one like every other tag
+						await tagActions.create(name, newColor ?? randomColor(), newDescription ?? '');
+					},
+				},
+				removeTag: (name) => this.#edit.peek()?.text.update((text) => removeTagFromText(text, name)),
 				addSubPage: (n) => this.#edit.peek()?.text.update((text) => addSubPageToText(text, n)),
 				removeSubPage: (n) => this.#edit.peek()?.text.update((text) => removeSubPageFromText(text, n)),
 				docSearch: () => (this.#docSearch ??= createMergedSearch([searchPart(caches)])),

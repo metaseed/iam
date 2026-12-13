@@ -1,16 +1,24 @@
 // Search page at `/search`: `?q=<text>` or typing searches the docs (on this device first, then GitHub);
 // `?tag=<name>` lists the docs with a tag (the link of a tag chip in a doc). The box and the results are `<iam-doc-search>`.
-import { effect, state, t, tag, UIElement } from '@std-ui/core';
+import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { searchParam } from '@std-ui/router';
 import { getAllCaches } from '../caches.ts';
 import { createMergedSearch, type MergedSearch } from '../search/merged-search.ts';
 import { searchPart } from '../search/docs-search.ts';
 import '../search/doc-search.ts';
 import { pageStyles } from '../ui/page-styles.ts';
+import '../ui/buttons/iam-icon-button.ts';
+import { openTagsDialog } from '../tags/tag-dialog.ts';
 
 @tag('iam-search')
 export class SearchPage extends UIElement {
-	static override styles = [pageStyles];
+	static override styles = [
+		pageStyles,
+		css`
+			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme), as on the home page */
+			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+		`,
+	];
 
 	@searchParam('q') readonly q?: string;
 	@searchParam('tag') readonly tagFilter?: string;
@@ -42,7 +50,18 @@ export class SearchPage extends UIElement {
 		void getAllCaches().then((all) => this.#watch(createMergedSearch(all.map(searchPart))), (e) => console.error('search: caches', e));
 	}
 
+	/** The tags manager with the tag of this page selected (its editor is open). */
+	#openTags(name: string): void {
+		void openTagsDialog({ select: name }).then((sheet) => {
+			this.#sheet = sheet;
+			void sheet.closed.then(() => { if (this.#sheet === sheet) this.#sheet = undefined; });
+		});
+	}
+
+	#sheet?: { close(): void };
+
 	protected override disconnect(): void {
+		this.#sheet?.close();
 		this.#stop?.();
 	}
 
@@ -51,7 +70,7 @@ export class SearchPage extends UIElement {
 			const search = this.#search.get();
 			if (!search) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const filter = this.tagFilter;
-			return t`<h1>${filter ? `Tag: ${filter}` : 'Search'}</h1><iam-doc-search .search=${search} .query=${this.q ?? ''} .hideInput=${!!filter}></iam-doc-search>`;
+			return t`${filter ? t`<div class="head"><iam-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags(filter)}></button></iam-icon-button></div>` : null}<h1>${filter ? `Tag: ${filter}` : 'Search'}</h1><iam-doc-search sticky .search=${search} .query=${this.q ?? ''} .hideInput=${!!filter}></iam-doc-search>`;
 		};
 	}
 }

@@ -1,10 +1,8 @@
 // Replaces `i-subpage` (view part): links to the sub pages of a doc, titled from the cache when the title is known.
 import { css, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import type { DocMeta } from '../../../../cache/model.ts';
-import { modal } from '../../../../ui/overlay/native-dialog.ts';
 import type { MergedSearch } from '../../../../search/merged-search.ts';
-import '../../../../search/doc-search.ts';
-import type { DocSearch } from '../../../../search/doc-search.ts';
+import { pickDoc } from '../../../../search/pick-doc.ts';
 import '../../../../ui/doc-card.ts';
 import { svgIcon } from '../../../../ui/icons.ts';
 import { sourceLabel } from '../../../../lib/source-label.ts';
@@ -43,14 +41,7 @@ export class SubPage extends UIElement {
 	docSearch?: () => MergedSearch;
 
 	#add(): void {
-		const box = document.createElement('iam-doc-search') as DocSearch;
-		box.style.minWidth = 'min(36rem, 85vw)';
-		box.search.set(this.docSearch?.());
-		const sheet = modal(box, 'Add subpage');
-		box.pick.set(({ item }) => {
-			this.addSubPage.peek()?.(item.id);
-			sheet.close();
-		});
+		pickDoc(this.docSearch?.(), 'Add subpage', (id) => this.addSubPage.peek()?.(id));
 	}
 
 	/** Source of the doc (`user/repo`); sub pages live in the same repository. Empty: the default source. */

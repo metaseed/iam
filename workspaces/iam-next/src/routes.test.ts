@@ -20,8 +20,8 @@ describe('route table', () => {
 		expect(leaf('/')?.redirect).toBe('/home');
 		expect(leaf('/no/such/page')?.element).toBe('iam-not-found');
 	});
-	it('keeps only home alive, and every page is lazy with a title', () => {
-		expect(routes.filter((r) => r.keepAlive).map((r) => r.path)).toEqual(['/home']);
+	it('keeps only home and search alive, and every page is lazy with a title', () => {
+		expect(routes.filter((r) => r.keepAlive).map((r) => r.path)).toEqual(['/home', '/search']);
 		for (const r of routes.filter((r) => r.element)) {
 			expect(r.lazy, r.path).toBeTypeOf('function');
 			expect(r.title, r.path).toBeTruthy();

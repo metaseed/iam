@@ -88,7 +88,7 @@ describe('panel / modal / busy', () => {
 		await flush();
 		expect(dialog()!.querySelector('h2')!.textContent).toBe('Title');
 		expect(dialog()!.getAttribute('aria-labelledby')).toBe(dialog()!.querySelector('h2')!.id);
-		button('\u2715').click();
+		document.querySelector<HTMLButtonElement>('iam-dialog iam-icon-button[label="Close"] button')!.click();
 		await sheet.closed;
 	});
 

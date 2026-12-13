@@ -411,6 +411,11 @@ export class GithubCache implements NextCache {
 		return result;
 	}
 
+	/** Forgets the remembered docs of a tag (a doc got or lost it), so the next read asks again. */
+	forgetTag(name: string): void {
+		this.#tagCache.delete(name);
+	}
+
 	#tagCache = new Map<string, { at: number; result: Promise<DocMeta[]> }>();
 	/** The search API refuses calls until this time (ms) after a 403/429; its reset header says when. */
 	#searchBlockedUntil = 0;

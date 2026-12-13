@@ -2,9 +2,8 @@
 // editor: typing is kept in the store after a short pause (the store level then writes it to IndexedDB, so a closed
 // tab loses nothing), and "Save" pushes the doc to GitHub right away with the change note.
 import { computed, state } from '@std-ui/core';
-import { getFirstPicture, getSummary, getTitle } from '../cache/doc-meta.ts';
+import { metaForText } from '../markdown/meta-for-text.ts';
 import type { DocContent, DocMeta } from '../cache/model.ts';
-import { splitHeadMeta } from '../markdown/render.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
 import type { DocStore } from '../store/doc-store.ts';
 import type { StoreCache } from '../store/store-cache.ts';
@@ -18,19 +17,7 @@ export interface DocEditOptions {
 	stashDelay?: number;
 }
 
-/** Meta for edited text: title, summary, picture and head-meta fields come from the text, the rest stays. */
-export function metaForText(old: DocMeta, text: string): DocMeta {
-	const head = splitHeadMeta(text).meta;
-	return {
-		...old,
-		title: getTitle(text) || old.title,
-		summary: getSummary(text),
-		imageData: getFirstPicture(text),
-		version: head.version ?? old.version,
-		subPage: head.subPage ?? old.subPage,
-		enable: head.enable ?? old.enable,
-	};
-}
+export { metaForText };
 
 export function createDocEdit({ store, storeCache, id, stashDelay = 1000 }: DocEditOptions) {
 	const isNew = id === NEW_DOC_ID;

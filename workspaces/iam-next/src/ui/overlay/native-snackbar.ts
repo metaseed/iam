@@ -11,6 +11,7 @@
 
 import { state, t, tag, UIElement } from '@std-ui/core';
 import { event, ListenOn } from '@std-ui/ext';
+import { onOverlayHostChange, topOverlayHost } from './overlay-host.ts';
 
 export interface SnackbarCountdown {
 	/** Seconds to wait before `onExpire`. */
@@ -197,15 +198,36 @@ export class SnackbarElement extends UIElement {
 }
 let stack: HTMLElement | undefined;
 
+/** The stack is where the messages are: the page, or while a modal is open that modal's overlay host (see `overlay-host.ts`). */
 function ensureStack(): HTMLElement {
-	if (!stack || !stack.isConnected) {
+	// (a stack that left the page inside a removed host is not made new: it holds the messages, and is re-homed below)
+	if (!stack || (!stack.isConnected && !stack.parentElement)) {
 		stack = document.createElement('div');
 		stack.className = 'iam-snackbar-stack iam-ui';
-		stack.popover = 'manual'; // not light-dismissed, we close it when it is empty
+		stack.setAttribute('popover', 'manual'); // not light-dismissed, we close it when it is empty
 		document.body.append(stack);
+	}
+	const host = topOverlayHost();
+	const home = host ?? document.body;
+	if (stack.parentElement !== home) {
+		const wasOpen = popoverOpen(stack);
+		if (wasOpen) stack.hidePopover();
+		const inHost = !!host;
+		// inside a host it is a plain strip in the host's box, not a popover over the whole page
+		stack.classList.toggle('in-dialog', inHost);
+		if (inHost) stack.removeAttribute('popover');
+		else stack.setAttribute('popover', 'manual');
+		home.append(stack);
+		// back on the page it is a popover again, shown when it holds messages (they came along from the host)
+		if (!inHost && (wasOpen || stack.childElementCount) && !popoverOpen(stack)) stack.showPopover?.();
 	}
 	return stack;
 }
+
+// a host opened or closed: the messages follow (a closing dialog is removed right after, with whatever is inside it)
+onOverlayHostChange(() => {
+	if (stack) ensureStack();
+});
 
 export function snackbar(message: string, { variant = 'neutral', duration = 4000, action, countdown, showTimeout = false }: SnackbarOptions = {}): void {
 	const host = ensureStack();
@@ -218,5 +240,5 @@ export function snackbar(message: string, { variant = 'neutral', duration = 4000
 		if (!host.childElementCount && popoverOpen(host)) host.hidePopover();
 	}).observe(host, { childList: true });
 	host.append(item);
-	if (!popoverOpen(host)) host.showPopover?.();
+	if (!host.classList.contains('in-dialog') && !popoverOpen(host)) host.showPopover?.();
 }

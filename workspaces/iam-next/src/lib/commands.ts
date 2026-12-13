@@ -55,7 +55,9 @@ export function stepOf(e: KeyboardEvent): string {
 	return [...mods, key].join('+');
 }
 
-function isEditable(target: EventTarget | null): boolean {
+function isEditable(event: Event): boolean {
+	// inside a shadow root `event.target` is the host element, so look at the real first target
+	const target = event.composedPath()[0] ?? event.target;
 	if (!(target instanceof HTMLElement)) return false;
 	return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
@@ -86,7 +88,7 @@ export function createCommands(
 		const step = stepOf(e);
 		if (!step) return;
 		const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
-		if (!hasModifier && isEditable(e.target)) return;
+		if (!hasModifier && isEditable(e)) return;
 
 		buffer = [...buffer, step].slice(-maxSteps);
 		clearTimeout(timer);

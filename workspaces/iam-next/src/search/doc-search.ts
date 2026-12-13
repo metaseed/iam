@@ -30,6 +30,14 @@ export class DocSearch extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
 		:host { display: block; }
+		/* in a dialog: the box and status stay, only the result list scrolls */
+		:host([scroll]) { display: flex; flex-direction: column; max-height: calc(90vh - 9rem); }
+		/* flex items do not collapse margins: the input's bottom margin and the status's top margin would add up */
+		:host([scroll]) input[type='search'] { margin-bottom: 0; }
+		/* page scrolling, the box stays under the app's top bar (its shadow covers the gap below, so results do not show through) */
+		:host([sticky]) input[type='search'] { position: sticky; top: calc(var(--iam-bar-height, 3.5rem) + var(--iam-bar-offset, 0px)); z-index: 1; box-shadow: 0 var(--iam-space-4) 0 var(--iam-surface); }
+		:host([scroll]) .status { margin: var(--iam-space-2) 0; }
+		:host([scroll]) ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px var(--iam-space-1) var(--iam-space-2); }
 		input[type='search'] { width: 100%; box-sizing: border-box; margin-bottom: var(--iam-space-4); font: inherit; padding: var(--iam-space-2); color: inherit; background: var(--iam-surface-2); border: 1px solid var(--iam-outline); border-radius: var(--iam-radius-s); }
 		ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--iam-space-3); }
 		article { display: grid; gap: var(--iam-space-1); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }

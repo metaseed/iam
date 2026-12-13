@@ -14,9 +14,11 @@ import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import '../ui/buttons/iam-icon-button.ts';
-import { modal, panel } from '../ui/overlay/native-dialog.ts';
+import { panel } from '../ui/overlay/native-dialog.ts';
 import { snackbar } from '../ui/overlay/native-snackbar.ts';
+import { undoable } from '../ui/overlay/undoable.ts';
 import '../ui/buttons/new-doc-button.ts';
+import { openTagsDialog } from '../tags/tag-dialog.ts';
 import '../ui/doc-card.ts';
 import { sourceLabel } from '../lib/source-label.ts';
 import '../ui/pull-refresh/index.ts';
@@ -56,12 +58,7 @@ export class HomePage extends UIElement {
 	}
 
 	#openTags(): void {
-		void import('./tags-cloud.ts').then(() => {
-			const cloud = document.createElement('iam-tags-cloud');
-			const sheet = modal(cloud, 'Tags');
-			this.#track(sheet);
-			cloud.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
-		});
+		void openTagsDialog().then((sheet) => this.#track(sheet));
 	}
 
 	/** Open tree/tags sheets: home is keep-alive, so they must be closed by hand when the page is left. */
@@ -119,27 +116,21 @@ export class HomePage extends UIElement {
 	/** Deleting asks nothing: the doc leaves the list at once and is really deleted when the 6 s countdown ends. */
 	#remove(list: MergedDocList, { src, meta: doc }: MergedDoc): void {
 		const ref = docRef(src, doc.id);
-		this.#setPending(ref, true);
-		snackbar(`Deleting "${doc.title}"`, {
-			countdown: {
-				seconds: 6,
-				cancelLabel: `Cancel deleting ${doc.title}`,
-				onCancel: () => this.#setPending(ref, false),
-				onExpire: async () => {
-					try {
-						await list.remove(src, doc.id);
-						this.#setPending(ref, false);
-						snackbar('Doc deleted.');
-					} catch (e) {
-						console.error('delete doc', doc.id, e);
-						this.#setPending(ref, false);
-						snackbar(`Could not delete the doc: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Deleting needs a signed-in user.'}`, { variant: 'danger' });
-					}
-				},
+		undoable(`Deleting "${doc.title}"`, {
+			seconds: 6,
+			cancelLabel: `Cancel deleting ${doc.title}`,
+			hide: () => this.#setPending(ref, true),
+			restore: () => this.#setPending(ref, false),
+			commit: async () => {
+				await list.remove(src, doc.id);
+				snackbar('Doc deleted.');
+			},
+			onError: (e) => {
+				console.error('delete doc', doc.id, e);
+				snackbar(`Could not delete the doc: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Deleting needs a signed-in user.'}`, { variant: 'danger' });
 			},
 		});
 	}
-
 	/** The source is named in links only when it is not the default one. */
 	#card(list: MergedDocList, entry: MergedDoc) {
 		const { src, meta: doc } = entry;
