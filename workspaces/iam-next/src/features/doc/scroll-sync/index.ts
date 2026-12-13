@@ -2,7 +2,7 @@
 // toggle on the divider. Off by default; the choice is remembered on this device. Everything of the feature is in this folder.
 import type { UiSplitterScrollSync } from '@std-ui/components';
 import type { Feature } from '../feature.ts';
-import { syncScroll } from './scroll-sync.ts';
+import { scrollMapping } from './scroll-sync.ts';
 
 const KEY = 'iam.editor.linkedScroll';
 
@@ -16,18 +16,16 @@ const write = (on: boolean): void => {
 export const scrollSync: Feature = {
 	name: 'scroll-sync',
 	editor: ({ host, view, blocks, lines }) => {
-		let linked = read();
-		// The toggle sits on the divider of the `<ui-splitter>` that holds both panes.
+		// The toggle sits on the divider of the `<ui-splitter>` that holds both panes; while it is on it links the scrolling.
 		const toggle = host.closest('ui-splitter')?.querySelector<UiSplitterScrollSync>('ui-splitter-scroll-sync');
-		toggle?.synced.set(linked);
-		const onLink = (e: Event): void => {
-			linked = (e as CustomEvent<boolean>).detail;
-			write(linked);
-		};
+		const onLink = (e: Event): void => write((e as CustomEvent<boolean>).detail);
 		toggle?.addEventListener('ui-splitter-scroll-sync', onLink);
-		const stop = syncScroll({ view, preview: host, blocks: () => ({ lines: lines(), elements: blocks.elements() }), enabled: () => linked });
+		if (toggle) {
+			toggle.link = () => scrollMapping({ view, preview: host, blocks: () => ({ lines: lines(), elements: blocks.elements() }) });
+			toggle.synced.set(read()); // after `link`, so the first link already uses it
+		}
 		return () => {
-			stop();
+			if (toggle) toggle.link = undefined;
 			toggle?.removeEventListener('ui-splitter-scroll-sync', onLink);
 		};
 	},
