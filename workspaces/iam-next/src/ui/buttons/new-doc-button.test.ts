@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import './new-doc-button.ts';
 import type { NewDocButton } from './new-doc-button.ts';
 
@@ -9,50 +9,51 @@ async function make(sources: string[]): Promise<NewDocButton> {
 	document.body.append(el);
 	el.sources.set(sources);
 	await tick();
+	await tick();
 	return el;
 }
 
-const fab = (el: NewDocButton) => el.shadowRoot!.querySelector<HTMLAnchorElement>('.fab')!;
-const menuLinks = (el: NewDocButton) => [...el.shadowRoot!.querySelectorAll<HTMLAnchorElement>('.menu a')];
+const float = (el: NewDocButton) => el.shadowRoot!.querySelector('ui-float-button')!;
+const fab = (el: NewDocButton) => float(el).shadowRoot!.querySelector<HTMLElement>('.fab')!;
+const menuLinks = (el: NewDocButton) => [...float(el).querySelectorAll<HTMLAnchorElement>('.menu a')];
 
 afterEach(() => {
 	document.body.innerHTML = '';
-	vi.useRealTimers();
 });
 
 describe('<iam-new-doc-button>', () => {
-	it('links the button to a new doc and keeps the menu closed', async () => {
-		const el = await make(['u/a', 'u/b']);
+	it('is a plain link to a new doc with a single source', async () => {
+		const el = await make(['u/a']);
+		expect(fab(el).tagName).toBe('A');
 		expect(fab(el).getAttribute('href')).toBe('/edit?id=new&f=md');
-		expect(el.shadowRoot!.querySelector('.menu')).toBeNull();
+		expect(menuLinks(el)).toHaveLength(0);
 	});
 
-	it('opens the source menu on click, default first and without src, others with src', async () => {
+	it('with several sources the button opens the menu: default first and without src, others with src', async () => {
 		const el = await make(['u/a', 'u/b']);
-		const e = new MouseEvent('click', { bubbles: true, cancelable: true });
-		fab(el).dispatchEvent(e);
+		expect(fab(el).tagName).toBe('BUTTON');
+		expect(float(el).open.get()).toBe(false);
+		fab(el).click();
 		await tick();
-		expect(e.defaultPrevented).toBe(true);
+		expect(float(el).open.get()).toBe(true);
 		const links = menuLinks(el);
 		expect(links.map((a) => a.textContent)).toEqual(['adefault', 'b']);
 		expect(links[0]!.getAttribute('href')).toBe('/edit?id=new&f=md');
 		expect(links[1]!.getAttribute('href')).toBe('/edit?id=new&f=md&src=u%2Fb');
 	});
 
-	it('closes the menu on Escape', async () => {
+	it('closes the menu on Escape and when a source is picked', async () => {
 		const el = await make(['u/a', 'u/b']);
-		fab(el).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+		fab(el).click();
 		await tick();
-		expect(menuLinks(el)).toHaveLength(2);
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 		await tick();
-		expect(menuLinks(el)).toHaveLength(0);
-	});
-
-	it('has no menu with a single source', async () => {
-		const el = await make(['u/a']);
-		fab(el).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+		expect(float(el).open.get()).toBe(false);
+		fab(el).click();
 		await tick();
-		expect(menuLinks(el)).toHaveLength(0);
+		menuLinks(el)[1]!.addEventListener('click', (e) => e.preventDefault());
+		menuLinks(el)[1]!.click();
+		await tick();
+		expect(float(el).open.get()).toBe(false);
 	});
 });
