@@ -8,6 +8,7 @@ import { searchPart } from '../search/docs-search.ts';
 import '../search/doc-search.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import '@std-ui/components';
+import '../ui/icons.ts';
 import { openTagsDialog } from '../tags/tag-dialog.ts';
 
 @tag('iam-search')

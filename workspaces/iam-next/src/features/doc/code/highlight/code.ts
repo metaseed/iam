@@ -29,6 +29,7 @@ import 'prismjs/components/prism-vim';
 import 'prismjs/components/prism-yaml';
 import type { MarkdownIt } from 'markdown-it';
 import { svgIcon } from '@std-ui/components';
+import '../../../../ui/icons.ts';
 
 const NUMBERS_KEY = 'iam.code.lineNumbers';
 const readNumbers = (): boolean => {

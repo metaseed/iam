@@ -1,6 +1,7 @@
 // App shell: top bar (menu, title, search, me, theme), side menu, routed page, reading progress.
 // UI: the in-house layer (`@std-ui/components` tokens and base styles, native `<dialog>` for the menu), no Web Awesome here.
 import { panel, svgIcon, type NavItem } from '@std-ui/components';
+import './ui/icons.ts';
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet> (std-ui's package.json `sideEffects` keeps them in the build)

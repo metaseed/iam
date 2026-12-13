@@ -14,6 +14,7 @@ import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import { panel, snackbar, undoable, type PullRefreshEvent } from '@std-ui/components';
+import '../ui/icons.ts';
 import '../ui/buttons/new-doc-button.ts';
 import { openTagsDialog } from '../tags/tag-dialog.ts';
 import '../ui/doc-card.ts';

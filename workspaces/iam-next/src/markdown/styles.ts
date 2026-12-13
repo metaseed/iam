@@ -38,6 +38,8 @@ export const markdownStyles = css`
 	img { max-width: 100%; }
 	img:not([height]) { height: auto; }
 	.task-list-item { list-style: none; margin-inline-start: -20px; }
+	/* base.css styles '.ui-root label' as a form-field label (grid, small, muted): keep the task text inline, like the item text */
+	.task-list-item > label.task-list-item-label { display: inline; font-size: inherit; color: inherit; }
 	input.task-list-item-checkbox[checked] + .task-list-item-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ui-error) 60%, transparent); }
 	div.warning { border-inline-start: 4px solid var(--ui-warning); background: var(--ui-surface-2); padding: .5rem 1rem; margin-block: 1rem; border-radius: var(--ui-radius-s); }
 `;

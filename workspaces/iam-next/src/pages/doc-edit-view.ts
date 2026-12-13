@@ -4,6 +4,7 @@
 import { redo, undo } from '@codemirror/commands';
 import { bind, computed, css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { isHandset, snackbar, svgIcon, type UiSplitter } from '@std-ui/components';
+import '../ui/icons.ts';
 import { event, formBind, ListenOn, query, queryAll } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
