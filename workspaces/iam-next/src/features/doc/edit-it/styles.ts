@@ -6,7 +6,7 @@ export const styles = css`
 	.edit-it { display: none; vertical-align: middle; margin-inline-start: .25rem; color: var(--ui-on-surface-muted); visibility: hidden; cursor: pointer; }
 	.edit-it svg { width: 1.25rem; height: 1.25rem; }
 	.editable .edit-it { display: inline-flex; }
-	.editable :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt):hover:not(:has(li:hover)) > .edit-it, .edit-it:focus-visible { visibility: visible; }
+	.editable :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt):hover:not(:has(li:hover)) > .edit-it, .editable tr:hover > :first-child > .edit-it, .edit-it:focus-visible { visibility: visible; }
 	.edit-it:hover { color: var(--ui-primary); }
 	.markdown-code .edit-it { margin: 0; visibility: visible; }
 `;

@@ -1,5 +1,5 @@
 // The pencils in the html. With `env.editIt` set, a pencil `<a class="edit-it" data-line="n">` is put after the text of
-// each paragraph, heading and list item, and in the toolbar of each code block (all fences are marked with `data-line`).
+// each paragraph, heading, list item and table row (in its first cell), and in the toolbar of each code block (all fences are marked with `data-line`).
 // `n` is the 1-based source line (head meta included) for `'absolute'`; for `'relative'` (the editor preview) it is
 // `+k`, the lines from the start of the top-level block, so a block's html does not change when lines above it move.
 import type { MarkdownIt } from 'markdown-it';
@@ -15,11 +15,18 @@ export function editItMarkdown(md: MarkdownIt): void {
 		if (!env.editIt) return;
 		const skip = env.skip;
 		let base = 0;
+		let row: number | undefined; // source line of the table row whose first cell has not got its pencil yet
 		const line = (n: number) => (env.editIt === 'relative' ? `+${Math.max(0, n - base)}` : String((skip && n >= skip.at ? n + skip.count : n) + 1));
 		state.tokens.forEach((token, i) => {
 			if (token.level === 0 && token.nesting >= 0 && token.map) base = token.map[0];
 			if (token.type === 'fence' && token.map) token.attrSet('data-line', line(token.map[0]));
+			if (token.type === 'tr_open' && token.map) row = token.map[0];
 			const before = state.tokens[i - 1]?.type;
+			if (token.type === 'inline' && row !== undefined && (before === 'th_open' || before === 'td_open')) {
+				token.children?.push(Object.assign(new state.Token('html_inline', '', 0), { content: pencil(line(row)) }));
+				row = undefined;
+				return;
+			}
 			if (token.type !== 'inline' || !token.map || (before !== 'paragraph_open' && before !== 'heading_open')) return;
 			token.children?.push(Object.assign(new state.Token('html_inline', '', 0), { content: pencil(line(token.map[0])) }));
 		});
