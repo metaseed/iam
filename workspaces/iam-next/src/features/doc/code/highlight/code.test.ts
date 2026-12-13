@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderMarkdown } from '../../../../markdown/render.ts';
-import { codeActions, parseLineRanges } from './code.ts';
+import { codeActions, parseLineRanges, wrapLines } from './code.ts';
 
 const html = (s: string) => renderMarkdown(s).html;
 
@@ -51,5 +51,33 @@ describe('codeActions', () => {
 		off();
 		root.querySelector<HTMLElement>('[data-code-action="wrap"]')!.click();
 		expect(block.classList.contains('code-wrapped')).toBe(true);
+	});
+});
+
+describe('line numbers', () => {
+	it('wraps every line in a span, keeps the text, and re-opens a token that spans lines', () => {
+		const out = wrapLines('a\n<span class="token comment">/* x\ny */</span>\nb');
+		expect(out).toBe('<span class="code-line">a\n</span><span class="code-line"><span class="token comment">/* x</span>\n</span><span class="code-line"><span class="token comment">y */</span>\n</span><span class="code-line">b</span>');
+		const el = document.createElement('div');
+		el.innerHTML = out;
+		expect(el.textContent).toBe('a\n/* x\ny */\nb');
+		expect(el.querySelectorAll('.code-line')).toHaveLength(4);
+	});
+	it('numbers are on by default; the button turns them off for the page and the choice is remembered', () => {
+		localStorage.clear();
+		const root = document.createElement('div');
+		root.innerHTML = html('```js\nlet a;\nlet b;\n```');
+		expect(root.querySelectorAll('.code-line')).toHaveLength(2);
+		expect(root.querySelector('code')!.textContent).toBe('let a;\nlet b;');
+		const off = codeActions(root);
+		expect(root.classList.contains('code-no-numbers')).toBe(false);
+		root.querySelector<HTMLElement>('[data-code-action="numbers"]')!.click();
+		expect(root.classList.contains('code-no-numbers')).toBe(true);
+		off();
+		const again = document.createElement('div');
+		again.innerHTML = root.innerHTML;
+		codeActions(again);
+		expect(again.classList.contains('code-no-numbers')).toBe(true); // remembered
+		localStorage.clear();
 	});
 });

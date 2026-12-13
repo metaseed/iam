@@ -13,6 +13,12 @@ export const styles = css`
 	.markdown-code pre { position: relative; margin: 0; padding: .6rem .8rem; overflow-x: auto; line-height: 1.5; background: var(--ui-surface-2); font-family: var(--ui-font-code); }
 	.markdown-code pre code { padding: 0; background: none; white-space: pre; font-family: var(--ui-font-code); }
 	.markdown-code.code-wrapped pre code { white-space: pre-wrap; }
+	/* line numbers: a counter per block, so a wrapped line is numbered once; the root class \`code-no-numbers\` turns them off */
+	.markdown-code code { counter-reset: code-line; }
+	.markdown-code .code-line { display: block; position: relative; min-height: 1.5em; padding-inline-start: calc(var(--digits, 1) * 1ch + 1.4em); }
+	.markdown-code .code-line::before { counter-increment: code-line; content: counter(code-line); position: absolute; inset-block: 0; inset-inline-start: 0; box-sizing: content-box; width: calc(var(--digits, 1) * 1ch); padding-inline-end: .6em; text-align: end; color: var(--ui-on-surface-muted); border-inline-end: 1px solid var(--ui-divider); user-select: none; }
+	.code-no-numbers .markdown-code .code-line { padding-inline-start: 0; }
+	.code-no-numbers .markdown-code .code-line::before { display: none; }
 	.markdown-code:fullscreen { overflow: auto; background: var(--ui-surface); }
 	.code-line-highlight { position: absolute; left: 0; right: 0; top: calc(.6rem + 1.5em * (var(--from) - 1)); height: calc(1.5em * var(--count)); background: color-mix(in srgb, var(--ui-warning) 18%, transparent); pointer-events: none; }
 	.token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--ui-on-surface-muted); }
