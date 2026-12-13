@@ -27,7 +27,7 @@ import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-vim';
 import 'prismjs/components/prism-yaml';
 import type { MarkdownIt } from 'markdown-it';
-import { svgIcon } from '../../../../ui/icons';
+import { svgIcon } from '@std-ui/components';
 
 const LINES = /\s*\{([\d\s,-]+)\}\s*$/;
 

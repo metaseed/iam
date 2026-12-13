@@ -2,7 +2,7 @@
 // descriptions come from the repository's labels (the store's tags); a tag the store does not know is shown plain.
 // In the editor preview (`addTag` set) each chip has a remove button and a "+ Tag" button that grows into a
 // find-or-create input; the list of tags and the tag editor under it are `<iam-tag-manager>` (see `tag-manager.ts`).
-import { svgIcon } from '../../../../ui/icons.ts';
+import { svgIcon } from '@std-ui/components';
 import { css, map, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
 import type { Tag } from '../../../../store/doc-store.ts';
@@ -22,21 +22,21 @@ export class Tags extends UIElement {
 		tagChipStyles,
 		css`
 			:host { display: block; }
-			nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--iam-space-2); }
-			.chip .icon { margin-left: var(--iam-space-1); width: 1.25rem; height: 1.25rem; }
-			.chip .icon + .icon { margin-left: var(--iam-space-1); }
+			nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+			.chip .icon { margin-left: var(--ui-space-1); width: 1.25rem; height: 1.25rem; }
+			.chip .icon + .icon { margin-left: var(--ui-space-1); }
 			/* the last button sits in the middle of the chip's round end (the chip's right padding is taken back) */
-			.chip .icon:last-child { margin-right: calc(0.25rem - var(--iam-space-3)); }
-			iam-tag-manager { margin-top: var(--iam-space-2); }
+			.chip .icon:last-child { margin-right: calc(0.25rem - var(--ui-space-3)); }
+			iam-tag-manager { margin-top: var(--ui-space-2); }
 			.adder { display: inline-flex; align-items: center; }
-			.add { border: 1px dashed var(--iam-outline); border-radius: var(--iam-radius-full); background: none; padding: 0 var(--iam-space-3); font-size: var(--iam-font-size-small); color: var(--iam-on-surface-muted); cursor: pointer;
+			.add { border: 1px dashed var(--ui-outline); border-radius: var(--ui-radius-full); background: none; padding: 0 var(--ui-space-3); font-size: var(--ui-font-size-small); color: var(--ui-on-surface-muted); cursor: pointer;
 				max-width: 8rem; white-space: nowrap; overflow: hidden; transition: max-width .25s ease, opacity .15s ease, padding .25s ease, border-width .25s ease; }
 			.adder[data-open='true'] .add { max-width: 0; padding-inline: 0; border-width: 0; opacity: 0; pointer-events: none; }
-			.field { display: inline-flex; align-items: center; max-width: 0; opacity: 0; visibility: hidden; overflow: hidden; border: 1px solid var(--iam-outline); border-radius: var(--iam-radius-full);
+			.field { display: inline-flex; align-items: center; max-width: 0; opacity: 0; visibility: hidden; overflow: hidden; border: 1px solid var(--ui-outline); border-radius: var(--ui-radius-full);
 				transition: max-width .25s ease, opacity .2s ease, visibility 0s .25s; }
 			.adder[data-open='true'] .field { max-width: 20rem; opacity: 1; visibility: visible; transition-delay: 0s; }
-			.field input { flex: 1; min-width: 0; width: 12rem; border: 0; outline: 0; background: none; font: inherit; font-size: var(--iam-font-size-small); color: inherit; padding: 0 var(--iam-space-3); }
-			.field:focus-within { border-color: var(--iam-primary, currentColor); }
+			.field input { flex: 1; min-width: 0; width: 12rem; border: 0; outline: 0; background: none; font: inherit; font-size: var(--ui-font-size-small); color: inherit; padding: 0 var(--ui-space-3); }
+			.field:focus-within { border-color: var(--ui-primary, currentColor); }
 			.field .icon { margin-right: 2px; }
 			@media (prefers-reduced-motion: reduce) { .add, .field { transition: none; } }
 		`,

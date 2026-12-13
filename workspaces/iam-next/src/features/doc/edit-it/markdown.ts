@@ -3,7 +3,7 @@
 // `n` is the 1-based source line (head meta included) for `'absolute'`; for `'relative'` (the editor preview) it is
 // `+k`, the lines from the start of the top-level block, so a block's html does not change when lines above it move.
 import type { MarkdownIt } from 'markdown-it';
-import { svgIcon } from '../../../ui/icons.ts';
+import { svgIcon } from '@std-ui/components';
 import type { RenderEnv } from '../feature.ts';
 
 const pencil = (line: string, extra = '', title = 'Edit') =>

@@ -1,6 +1,6 @@
 // Opens the tags manager in a modal dialog (loaded on first use). The same call serves the home page and the pages
 // about one tag: `select` opens that tag's editor, a link clicked inside closes the dialog.
-import { modal } from '../ui/overlay/native-dialog.ts';
+import { modal } from '@std-ui/components';
 
 type Sheet = ReturnType<typeof modal>;
 

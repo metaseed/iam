@@ -1,17 +1,12 @@
 // App shell: top bar (menu, title, search, me, theme), side menu, routed page, reading progress.
-// UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>` for the menu), no Web Awesome here.
-import './ui/reading-progress.ts';
-import './ui/buttons/iam-icon-button.ts';
+// UI: the in-house layer (`@std-ui/components` tokens and base styles, native `<dialog>` for the menu), no Web Awesome here.
+import { panel, svgIcon, type NavItem } from '@std-ui/components';
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet> (std-ui's package.json `sideEffects` keeps them in the build)
 import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
-import { svgIcon } from './ui/icons.ts';
-import { panel } from './ui/overlay/native-dialog.ts';
-import type { NavItem } from './ui/nav/bottom-nav.ts';
-import { setTheme, theme } from './ui/theme.ts';
 
 /** Main destinations: the side menu (Search is also an icon in the top bar). */
 export const mainNav: readonly NavItem[] = [
@@ -20,15 +15,13 @@ export const mainNav: readonly NavItem[] = [
 	{ href: '/search', label: 'Search', glyph: '⌕' },
 	{ href: '/me', label: 'Me', glyph: '☺' },
 ];
-const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/ui-lab', label: 'UI lab' }];
+const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/ui-lab', label: 'App lab' }];
 
 const MENU_ICON: Record<string, string> = { '/home': 'home', '/explore': 'explore', '/search': 'search', '/me': 'user', '/message': 'message', '/ui-lab': 'flask' };
 
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-const NEXT_THEME = { light: 'dark', dark: 'light' } as const;
-const THEME_ICON = { light: 'sun', dark: 'moon' } as const;
 
 @tag('iam-app')
 export class App extends UIElement {
@@ -37,22 +30,22 @@ export class App extends UIElement {
 		main { display: block; }
 		.top-bar {
 			position: sticky; top: 0; z-index: 8;
-			display: flex; align-items: center; gap: var(--iam-space-2);
-			padding: var(--iam-space-1) var(--iam-space-2);
+			display: flex; align-items: center; gap: var(--ui-space-2);
+			padding: var(--ui-space-1) var(--ui-space-2);
 			/* frosted glass: the page shows through; opaque while the pointer or the focus is in the bar */
-			background: color-mix(in srgb, var(--iam-surface-2) var(--iam-bar-opacity, 75%), transparent); border-bottom: 1px solid var(--iam-divider);
+			background: color-mix(in srgb, var(--ui-surface-2) var(--iam-bar-opacity, 75%), transparent); border-bottom: 1px solid var(--ui-divider);
 			-webkit-backdrop-filter: blur(var(--iam-bar-blur, 12px)) saturate(1.4); backdrop-filter: blur(var(--iam-bar-blur, 12px)) saturate(1.4);
 			transition: background-color 0.15s;
 		}
-		.top-bar:hover, .top-bar:has(:focus-visible), :host(:has(.head:hover, .head :focus-visible)) .top-bar { background: var(--iam-surface-2); } /* .head: a page's actions, fixed over the bar */
-		@media (prefers-reduced-transparency: reduce) { .top-bar { background: var(--iam-surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+		.top-bar:hover, .top-bar:has(:focus-visible), :host(:has(.head:hover, .head :focus-visible)) .top-bar { background: var(--ui-surface-2); } /* .head: a page's actions, fixed over the bar */
+		@media (prefers-reduced-transparency: reduce) { .top-bar { background: var(--ui-surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 		@media (prefers-reduced-motion: reduce) { .top-bar { transition: none; } }
 		.top-bar .spacer { flex: 1; }
 		.top-bar .title { font-weight: 500; color: inherit; text-decoration: none; }
 	`;
 
 	protected override connect(): void {
-		this.classList.add('iam-ui');
+		this.classList.add('ui-root');
 		this.onDisconnect(prefetchOnIntent(this, routes, BASE));
 		preloadOnIdle(routes);
 	}
@@ -102,25 +95,21 @@ export class App extends UIElement {
 	}
 
 	protected override template() {
-		// Icon follows the applied theme (system preference until the user toggles); a toggle pins the opposite one.
-		return () => this.#view(theme.get());
-	}
-
-	#view(choice: 'light' | 'dark') {
-		return t`
+		// The theme toggle is a package element: its icon follows the applied theme.
+		return () => t`
 			<header class="top-bar">
-				<iam-icon-button icon="menu" label="Open menu"><button type="button" id="menu" @click=${() => this.#openMenu()}></button></iam-icon-button>
+				<ui-icon-button icon="menu" label="Open menu"><button type="button" id="menu" @click=${() => this.#openMenu()}></button></ui-icon-button>
 				<a class="title" href="/home" title="Go to home">IAM</a>
-				${this.#canBack.get() ? t`<iam-icon-button icon="back" label="Back"><button type="button" id="back" @click=${() => window.navigation.back()}></button></iam-icon-button>` : null}
-				${this.#canForward.get() ? t`<iam-icon-button icon="forward" label="Forward"><button type="button" id="forward" @click=${() => window.navigation.forward()}></button></iam-icon-button>` : null}
+				${this.#canBack.get() ? t`<ui-icon-button icon="back" label="Back"><button type="button" id="back" @click=${() => window.navigation.back()}></button></ui-icon-button>` : null}
+				${this.#canForward.get() ? t`<ui-icon-button icon="forward" label="Forward"><button type="button" id="forward" @click=${() => window.navigation.forward()}></button></ui-icon-button>` : null}
 				<span class="spacer"></span>
-				<iam-icon-button icon="search" label="Search"><a href="/search"></a></iam-icon-button>
-				<iam-icon-button icon=${THEME_ICON[choice]} label=${`Theme: ${choice}. Change theme`}><button type="button" id="theme" @click=${() => setTheme(NEXT_THEME[choice])}></button></iam-icon-button>
+				<ui-icon-button icon="search" label="Search"><a href="/search"></a></ui-icon-button>
+				<ui-theme-toggle label="Change theme"></ui-theme-toggle>
 			</header>
 
 			<std-router>
 				<main><std-outlet></std-outlet></main>
-				<iam-reading-progress></iam-reading-progress>
+				<ui-reading-progress></ui-reading-progress>
 			</std-router>`;
 	}
 }

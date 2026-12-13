@@ -38,18 +38,18 @@ export function activeHeading(tops: ReadonlyMap<string, number>, ids: readonly s
 export class Toc extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
-		:host { display: block; font-size: var(--iam-font-size-small); }
+		:host { display: block; font-size: var(--ui-font-size-small); }
 		/* embedded list (narrow screens) */
-		nav.embedded { border-inline-start: 2px solid var(--iam-divider); padding-inline-start: var(--iam-space-3); }
-		nav.embedded a { display: block; padding: 2px 0; color: var(--iam-on-surface-muted); text-decoration: none; }
-		nav.embedded a[aria-current='location'] { color: var(--iam-primary); font-weight: 500; }
+		nav.embedded { border-inline-start: 2px solid var(--ui-divider); padding-inline-start: var(--ui-space-3); }
+		nav.embedded a { display: block; padding: 2px 0; color: var(--ui-on-surface-muted); text-decoration: none; }
+		nav.embedded a[aria-current='location'] { color: var(--ui-primary); font-weight: 500; }
 		nav.embedded a:hover { text-decoration: underline; }
-		.heading { display: flex; align-items: center; gap: var(--iam-space-2); margin: 0 0 var(--iam-space-1); font-weight: 500; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+		.heading { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-1); font-weight: 500; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
 		button.heading { cursor: pointer; }
 
 		/* floating buttons */
 		.float { position: fixed; right: 1.5rem; bottom: 30px; z-index: 100; display: flex; flex-direction: column; }
-		.float button { color: #ffffffcc; background: #c1c1c1aa; border: 0; cursor: pointer; padding: var(--iam-space-2); }
+		.float button { color: #ffffffcc; background: #c1c1c1aa; border: 0; cursor: pointer; padding: var(--ui-space-2); }
 		.float button + button { border-top: 1px solid; height: 2.6rem; }
 
 		/* the panel: below the top bar, and it moves with it while the bar hides */
@@ -59,25 +59,25 @@ export class Toc extends UIElement {
 			transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none);
 			width: 22%; min-width: 180px; max-width: min(90vw, 20rem);
 			max-height: calc(100dvh - var(--iam-bar-height, 3.5rem) - 2rem); overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
-			background: var(--iam-surface-2); color: var(--iam-on-surface); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2);
-			padding: var(--iam-space-3) var(--iam-space-2) var(--iam-space-3) var(--iam-space-3);
+			background: var(--ui-surface-2); color: var(--ui-on-surface); border-radius: var(--ui-radius-m); box-shadow: var(--ui-shadow-2);
+			padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
 		}
 		.panel::-webkit-scrollbar { display: none; }
 		.panel ul { list-style: none; margin: 0; padding: 0; }
 		.panel li { position: relative; box-sizing: border-box; margin: 0; padding: 3px 0 3px 12px; font-size: 14px; line-height: 24px; letter-spacing: 0.3px; }
 		/* the rail, and a dot on the heading being read */
-		.panel li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--iam-divider); }
+		.panel li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--ui-divider); }
 		.panel li:first-child::before { top: 13px; }
 		.panel li:last-child::before { bottom: calc(100% - 14px); }
-		.panel li a { display: block; font-size: 12px; color: var(--iam-on-surface-muted); text-decoration: none; overflow-wrap: anywhere; }
-		.panel li a:hover { color: var(--iam-primary); }
+		.panel li a { display: block; font-size: 12px; color: var(--ui-on-surface-muted); text-decoration: none; overflow-wrap: anywhere; }
+		.panel li a:hover { color: var(--ui-primary); }
 		.panel li:not(.active) a:hover::before,
-		.panel li.active a::before { content: ''; position: absolute; left: -3px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--iam-divider); }
-		.panel li.active a { color: var(--iam-primary); font-weight: 500; }
-		.panel li.active a::before { background: var(--iam-primary); }
+		.panel li.active a::before { content: ''; position: absolute; left: -3px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-divider); }
+		.panel li.active a { color: var(--ui-primary); font-weight: 500; }
+		.panel li.active a::before { background: var(--ui-primary); }
 		/* the title (h1) is bigger and underlined by a short rule */
 		.panel li.h1 a { font-size: 115%; }
-		.panel li.h1::after { content: ''; display: block; height: 1px; width: 40%; margin: 7px 0 4px; background: var(--iam-divider); }
+		.panel li.h1::after { content: ''; display: block; height: 1px; width: 40%; margin: 7px 0 4px; background: var(--ui-divider); }
 		@media print { .float, .panel { display: none; } }
 	`;
 

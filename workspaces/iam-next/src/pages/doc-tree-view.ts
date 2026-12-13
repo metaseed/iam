@@ -1,10 +1,10 @@
 // The doc tree in the home page side panel (replaces `ms-doc-tree`): the sub pages of a root doc as a tree of nested
-// native `<details>` (styles in `ui/base.css`, keys in `ui/nav/tree.ts`), each node a link to its doc. Children are read
+// native `<details>` (styles in `@std-ui/components` base.css, keys from its `treeKeys`), each node a link to its doc. Children are read
 // when a node is first opened. No Web Awesome.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
-import { treeKeys } from '../ui/nav/tree.ts';
+import { treeKeys } from '@std-ui/components';
 import { createDocTree, type DocTree } from './doc-tree.ts';
 
 /** The doc whose sub pages form the tree (as the old app). */
@@ -14,11 +14,11 @@ export const TREE_ROOT_ID = 1;
 export class DocTreeView extends UIElement {
 	static override styles = css`
 		:host { display: block; }
-		.root { display: block; margin-bottom: var(--iam-space-3); font-weight: 500; }
+		.root { display: block; margin-bottom: var(--ui-space-3); font-weight: 500; }
 		.root a { color: inherit; }
-		.source { margin: var(--iam-space-4) 0 var(--iam-space-2); font-size: var(--iam-font-size-small); font-weight: 500; color: var(--iam-on-surface-muted); }
+		.source { margin: var(--ui-space-4) 0 var(--ui-space-2); font-size: var(--ui-font-size-small); font-weight: 500; color: var(--ui-on-surface-muted); }
 		.source:first-child { margin-top: 0; }
-		.tree .loading { padding: 0 var(--iam-space-2); color: var(--iam-on-surface-muted); }
+		.tree .loading { padding: 0 var(--ui-space-2); color: var(--ui-on-surface-muted); }
 		.tree a { color: inherit; text-decoration: none; }
 		.tree a:hover { text-decoration: underline; }
 	`;
@@ -29,7 +29,7 @@ export class DocTreeView extends UIElement {
 	#started = false;
 
 	protected override connect(): void {
-		this.classList.add('iam-ui');
+		this.classList.add('ui-root');
 		this.onDisconnect(treeKeys(this));
 		if (this.#started) return;
 		this.#started = true;

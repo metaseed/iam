@@ -72,19 +72,19 @@ export class VersionHistory extends UIElement {
 	static override styles = css`
 		:host { display: block; }
 		/* stays at the top of the scrolling sheet; the negative offset cancels the sheet's padding so rows don't show above it */
-		header { position: sticky; top: calc(-1 * var(--iam-space-4)); z-index: 1; margin-top: calc(-1 * var(--iam-space-4)); padding-top: var(--iam-space-4); background: var(--iam-surface-2); display: flex; flex-direction: column; gap: var(--iam-space-2); padding-bottom: var(--iam-space-2); border-bottom: 1px solid var(--iam-on-surface-muted); }
-		.title { display: flex; align-items: baseline; gap: var(--iam-space-4); }
-		.latest { font-size: var(--iam-font-size-small); }
+		header { position: sticky; top: calc(-1 * var(--ui-space-4)); z-index: 1; margin-top: calc(-1 * var(--ui-space-4)); padding-top: var(--ui-space-4); background: var(--ui-surface-2); display: flex; flex-direction: column; gap: var(--ui-space-2); padding-bottom: var(--ui-space-2); border-bottom: 1px solid var(--ui-on-surface-muted); }
+		.title { display: flex; align-items: baseline; gap: var(--ui-space-4); }
+		.latest { font-size: var(--ui-font-size-small); }
 		h3 { margin: 0; font-size: 1.1em; }
-		.toggle { display: flex; align-items: center; gap: var(--iam-space-2); cursor: pointer; font-size: var(--iam-font-size-small); }
+		.toggle { display: flex; align-items: center; gap: var(--ui-space-2); cursor: pointer; font-size: var(--ui-font-size-small); }
 		.toggle input { margin: 0; flex: none; }
 		ul { list-style: none; margin: 0; padding: 0; }
-		li { padding: var(--iam-space-2) var(--iam-space-2); }
-		li.current { background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 4px 0 0 0 var(--iam-primary, currentColor); font-weight: 600; }
-		.row { display: flex; align-items: baseline; gap: var(--iam-space-2); }
+		li { padding: var(--ui-space-2) var(--ui-space-2); }
+		li.current { background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 4px 0 0 0 var(--ui-primary, currentColor); font-weight: 600; }
+		.row { display: flex; align-items: baseline; gap: var(--ui-space-2); }
 		.msg { flex: 1; min-width: 0; word-break: break-word; }
-		.diff { flex: none; font-size: var(--iam-font-size-small); padding: 0 var(--iam-space-2); border: 1px solid currentColor; border-radius: 4px; text-decoration: none; }
-		.meta { color: var(--iam-on-surface-muted); font-size: var(--iam-font-size-small); }
+		.diff { flex: none; font-size: var(--ui-font-size-small); padding: 0 var(--ui-space-2); border: 1px solid currentColor; border-radius: 4px; text-decoration: none; }
+		.meta { color: var(--ui-on-surface-muted); font-size: var(--ui-font-size-small); }
 	`;
 }
 

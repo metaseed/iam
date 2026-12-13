@@ -2,9 +2,7 @@
 // puts the tag on another doc (found with the shared doc search). Taking a tag out waits for a countdown notification
 // that can cancel it. What it does with the repository comes in through `actions`.
 import { css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
-import { svgIcon } from '../ui/icons.ts';
-import { snackbar } from '../ui/overlay/native-snackbar.ts';
-import { undoable } from '../ui/overlay/undoable.ts';
+import { snackbar, svgIcon, undoable } from '@std-ui/components';
 import type { MergedSearch } from '../search/merged-search.ts';
 import { pickDoc } from '../search/pick-doc.ts';
 import { tagChipStyles } from './tag-styles.ts';
@@ -17,14 +15,14 @@ export class TagDocs extends UIElement {
 		tagChipStyles,
 		css`
 			:host { display: block; }
-			.docs { display: grid; gap: var(--iam-space-1); font-size: var(--iam-font-size-small); }
-			.hint { color: var(--iam-on-surface-muted); }
-			.head { display: flex; align-items: center; justify-content: space-between; gap: var(--iam-space-2); }
+			.docs { display: grid; gap: var(--ui-space-1); font-size: var(--ui-font-size-small); }
+			.hint { color: var(--ui-on-surface-muted); }
+			.head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
 			ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 9rem; overflow-y: auto; }
 			/* in the manager dialog there is room: the list takes the height the dialog has left */
 			.roomy ul { max-height: max(9rem, calc(min(95vh, 56rem) - 20rem)); }
-			li { display: flex; align-items: center; justify-content: space-between; gap: var(--iam-space-2); padding-left: var(--iam-space-2); border-radius: 6px; }
-			li:hover { background: color-mix(in srgb, var(--iam-on-surface) 8%, transparent); }
+			li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); padding-left: var(--ui-space-2); border-radius: 6px; }
+			li:hover { background: color-mix(in srgb, var(--ui-on-surface) 8%, transparent); }
 			a { color: inherit; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 		`,
 	];

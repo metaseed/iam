@@ -3,7 +3,7 @@
 // The tags cloud opens in a modal and the doc tree in a side panel (both loaded on first use). Not yet ported:
 // pull-to-refresh by touch (a button for now).
 //
-// UI: the in-house layer (`ui/tokens.css`, `ui/base.css`, native `<dialog>`), no Web Awesome in this page. The card
+// UI: the in-house layer (`@std-ui/components` tokens and base styles, native `<dialog>`), no Web Awesome in this page. The card
 // follows the old `doc-item.component.scss`: max 400px wide, title 22px (3 lines), summary 16px (6 lines), the id small
 // and grey in the top right corner, the delete button shown on hover.
 import { css, t, tag, state, UIElement } from '@std-ui/core';
@@ -13,16 +13,11 @@ import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import '../ui/buttons/iam-icon-button.ts';
-import { panel } from '../ui/overlay/native-dialog.ts';
-import { snackbar } from '../ui/overlay/native-snackbar.ts';
-import { undoable } from '../ui/overlay/undoable.ts';
+import { panel, snackbar, undoable, type PullRefreshEvent } from '@std-ui/components';
 import '../ui/buttons/new-doc-button.ts';
 import { openTagsDialog } from '../tags/tag-dialog.ts';
 import '../ui/doc-card.ts';
 import { sourceLabel } from '../lib/source-label.ts';
-import '../ui/pull-refresh/index.ts';
-import type { PullRefreshEvent } from '../ui/pull-refresh/index.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 
@@ -35,12 +30,12 @@ export class HomePage extends UIElement {
 		css`
 			:host { max-width: 90rem; }
 			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme) */
-			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
-			/* touch screens refresh by pulling down (ui/pull-refresh/); the button is for mouse and keyboard */
+			.head { position: fixed; top: 0; right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--ui-touch) + 2 * var(--ui-space-1)); }
+			/* touch screens refresh by pulling down (<ui-pull-refresh>); the button is for mouse and keyboard */
 			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
-			.head button.icon:disabled svg { animation: iam-spin 0.8s linear infinite; }
-			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--iam-space-4); margin-block: var(--iam-space-4); }
-			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--iam-space-4); }
+			.head button.icon:disabled svg { animation: ui-spin 0.8s linear infinite; }
+			.doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-4); margin-block: var(--ui-space-4); }
+			.list-end { display: flex; justify-content: center; min-height: 3rem; padding: var(--ui-space-4); }
 		`,
 	];
 
@@ -75,7 +70,7 @@ export class HomePage extends UIElement {
 	/** The constructor-level one-time setup lives in `connect` guarded by `#started`: connect runs again on every return. */
 
 	protected override connect(): void {
-		this.classList.add('iam-ui');
+		this.classList.add('ui-root');
 		if (this.#started) return;
 		this.#started = true;
 		void getAllCaches().then((all) => {
@@ -135,7 +130,7 @@ export class HomePage extends UIElement {
 	#card(list: MergedDocList, entry: MergedDoc) {
 		const { src, meta: doc } = entry;
 		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
-		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}>${isSignedIn() ? t`<iam-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></iam-icon-button>` : null}</iam-doc-card>`;
+		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}>${isSignedIn() ? t`<ui-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></ui-icon-button>` : null}</iam-doc-card>`;
 	}
 
 	protected override template() {
@@ -147,11 +142,11 @@ export class HomePage extends UIElement {
 			const failed = list.error.get();
 			const failedSources = list.failed.get();
 			return t`
-				<iam-pull-refresh @refresh=${(e: PullRefreshEvent) => { if (!list.loading.peek()) e.detail.wait(list.refresh()); }}></iam-pull-refresh>
+				<ui-pull-refresh @refresh=${(e: PullRefreshEvent) => { if (!list.loading.peek()) e.detail.wait(list.refresh()); }}></ui-pull-refresh>
 				<div class="head">
-					<iam-icon-button icon="tree" label="Doc tree"><button type="button" @click=${() => this.#openTree()}></button></iam-icon-button>
-					<iam-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags()}></button></iam-icon-button>
-					<iam-icon-button class="refresh-btn" icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></iam-icon-button>
+					<ui-icon-button icon="tree" label="Doc tree"><button type="button" @click=${() => this.#openTree()}></button></ui-icon-button>
+					<ui-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags()}></button></ui-icon-button>
+					<ui-icon-button class="refresh-btn" icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></ui-icon-button>
 				</div>
 				<h1>Home</h1>
 				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}

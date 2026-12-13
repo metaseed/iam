@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { activeIndex } from './scroll.ts';
 import { base64ToText, copyText } from './copier.ts';
 import { createCommands, normalizeCombo, stepOf, type Command } from './commands.ts';
-import { mergeErrors } from '../ui/iam-input.ts';
-import { readingPercent } from '../ui/reading-progress.ts';
+import { mergeErrors, readingPercent } from '@std-ui/components';
 
 describe('activeIndex (scroll spy)', () => {
 	const tops = [0, 100, 300, 600];

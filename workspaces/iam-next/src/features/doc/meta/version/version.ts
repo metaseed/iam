@@ -3,7 +3,7 @@
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import type { DocMeta } from '../../../../cache/model.ts';
 import type { Commit } from '../../../../github/model.ts';
-import { bottomSheet } from '../../../../ui/overlay/native-dialog.ts';
+import { bottomSheet } from '@std-ui/components';
 import { historyList } from './version-history.ts';
 
 const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -26,7 +26,7 @@ export function parseAuthor(author: string | undefined): { name: string; email?:
 export class Version extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
 	static override styles = css`
-		:host { display: block; color: var(--iam-on-surface-muted); font-size: var(--iam-font-size-small); }
+		:host { display: block; color: var(--ui-on-surface-muted); font-size: var(--ui-font-size-small); }
 		a { color: inherit; }
 		button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 	`;

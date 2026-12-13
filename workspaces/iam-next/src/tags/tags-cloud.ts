@@ -33,7 +33,7 @@ interface Source {
 export class TagsCloud extends UIElement {
 	static override styles = css`
 		:host { display: block; }
-		.source { margin: var(--iam-space-4) 0 var(--iam-space-2); font-size: var(--iam-font-size-small); font-weight: 500; color: var(--iam-on-surface-muted); }
+		.source { margin: var(--ui-space-4) 0 var(--ui-space-2); font-size: var(--ui-font-size-small); font-weight: 500; color: var(--ui-on-surface-muted); }
 		.source:first-child { margin-top: 0; }
 	`;
 

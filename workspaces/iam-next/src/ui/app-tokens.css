@@ -1,0 +1,17 @@
+/* iam-next's own tokens, on top of the `@std-ui/components` design tokens (`--ui-*`). Same rules: `light-dark(light, dark)`
+   pairs, checked for contrast by `node scripts/contrast.mjs`. */
+@layer iam-tokens {
+	:root {
+		/* markdown editor and code blocks, each 4.5:1 or more on the card surface in both themes */
+		--iam-syntax-code: light-dark(#9c3d00, #ffb77c); /* code and raw html in the markdown editor */
+		--iam-syntax-quote: light-dark(#2e6b2e, #9ad59a); /* quotes in the markdown editor */
+		--iam-token-keyword: light-dark(#7b1fa2, #c678dd);
+		--iam-token-string: light-dark(#2e7d32, #6a9955);
+		--iam-token-number: light-dark(#a64b00, #d19a66);
+		--iam-token-function: light-dark(#1565c0, #4a8fe0);
+
+		/* top bar look */
+		--iam-bar-opacity: 26%; /* lower is more see-through (100% = solid); the bar is solid on hover */
+		--iam-bar-blur: 2.8px; /* how much the content behind the top bar is blurred */
+	}
+}

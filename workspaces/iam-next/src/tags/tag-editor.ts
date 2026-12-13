@@ -4,7 +4,7 @@
 // Whatever is put inside it (the docs that have the tag) shows under the line.
 import { css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { isColor, randomColor } from './tag-color.ts';
-import { svgIcon } from '../ui/icons.ts';
+import { svgIcon } from '@std-ui/components';
 import { tagChipStyles } from './tag-styles.ts';
 import type { TagManagerActions } from './types.ts';
 
@@ -37,20 +37,20 @@ export class TagEditor extends UIElement {
 		tagChipStyles,
 		css`
 			:host { display: block; }
-			.editor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--iam-space-2); padding: var(--iam-space-2); margin-top: var(--iam-space-2); border: 1px solid var(--iam-outline); border-radius: 12px; }
-			.field-name, .desc { height: 2rem; box-sizing: border-box; border: 1px solid var(--iam-outline); border-radius: 8px; padding: 0 var(--iam-space-2); background: none; font: inherit; font-size: var(--iam-font-size-small); color: inherit; outline: 0; min-width: 0; }
+			.editor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2); margin-top: var(--ui-space-2); border: 1px solid var(--ui-outline); border-radius: 12px; }
+			.field-name, .desc { height: 2rem; box-sizing: border-box; border: 1px solid var(--ui-outline); border-radius: 8px; padding: 0 var(--ui-space-2); background: none; font: inherit; font-size: var(--ui-font-size-small); color: inherit; outline: 0; min-width: 0; }
 			.field-name { width: 9rem; }
 			.desc { flex: 1 1 8rem; }
-			.field-name:focus, .desc:focus, .hex-box:focus-within { border-color: var(--iam-primary, currentColor); }
-			.field-name[aria-invalid='true'] { border-color: var(--iam-error, red); }
-			.hex-box { display: flex; align-items: center; gap: var(--iam-space-1); width: 8rem; height: 2rem; box-sizing: border-box; overflow: hidden; border: 1px solid var(--iam-outline); border-radius: 8px; padding-right: var(--iam-space-1); }
-			.hex-box[data-invalid] { border-color: var(--iam-error, red); }
+			.field-name:focus, .desc:focus, .hex-box:focus-within { border-color: var(--ui-primary, currentColor); }
+			.field-name[aria-invalid='true'] { border-color: var(--ui-error, red); }
+			.hex-box { display: flex; align-items: center; gap: var(--ui-space-1); width: 8rem; height: 2rem; box-sizing: border-box; overflow: hidden; border: 1px solid var(--ui-outline); border-radius: 8px; padding-right: var(--ui-space-1); }
+			.hex-box[data-invalid] { border-color: var(--ui-error, red); }
 			.hash { position: relative; align-self: stretch; flex: none; display: grid; place-items: center; aspect-ratio: 1; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.6); cursor: pointer; line-height: 1; }
 			.hash input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-			.hex { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0; font: inherit; font-family: monospace; font-size: var(--iam-font-size-small); color: inherit; }
+			.hex { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0; font: inherit; font-family: monospace; font-size: var(--ui-font-size-small); color: inherit; }
 			.ops { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
-			.ops .ok { color: var(--iam-primary, #36c); }
-			.ops .danger { color: var(--iam-error, #d33); }
+			.ops .ok { color: var(--ui-primary, #36c); }
+			.ops .danger { color: var(--ui-error, #d33); }
 			slot { display: block; flex: 1 0 100%; }
 		`,
 	];

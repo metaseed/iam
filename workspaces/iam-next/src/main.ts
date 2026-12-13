@@ -1,8 +1,9 @@
-import './ui/tokens.css';
-import './ui/base.css';
+import '@std-ui/components/tokens.css';
+import '@std-ui/components/base.css';
+import './ui/app-tokens.css';
 import './app.ts';
 import { registerServiceWorker } from './pwa.ts';
-import { initTheme } from './ui/theme.ts';
+import { initTheme } from '@std-ui/components';
 
-initTheme();
+initTheme({ storageKey: 'iam.theme' }); // the key the app has always used, so saved choices survive
 void registerServiceWorker();

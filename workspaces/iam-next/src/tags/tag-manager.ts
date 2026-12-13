@@ -13,9 +13,8 @@
 import { css, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { labelColor, randomColor } from './tag-color.ts';
 import type { Tag } from '../store/doc-store.ts';
-import { svgIcon } from '../ui/icons.ts';
+import { confirm, svgIcon } from '@std-ui/components';
 import type { MergedSearch } from '../search/merged-search.ts';
-import { confirm } from '../ui/overlay/native-dialog.ts';
 import { tagChipStyles } from './tag-styles.ts';
 import { matchTags, type TagMatches } from './tag-filter.ts';
 import type { TagManagerActions } from './types.ts';
@@ -36,21 +35,21 @@ export class TagManager extends UIElement {
 		tagChipStyles,
 		css`
 			:host { display: block; }
-			.search { display: flex; align-items: center; margin-bottom: var(--iam-space-2); }
-			.search label { display: flex; align-items: center; flex: 1; max-width: 22rem; height: 2rem; box-sizing: border-box; border: 1px solid var(--iam-outline); border-radius: var(--iam-radius-full); }
-			.search label:focus-within { border-color: var(--iam-primary, currentColor); }
-			.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: var(--iam-font-size-small); color: inherit; padding: 0 var(--iam-space-3); }
+			.search { display: flex; align-items: center; margin-bottom: var(--ui-space-2); }
+			.search label { display: flex; align-items: center; flex: 1; max-width: 22rem; height: 2rem; box-sizing: border-box; border: 1px solid var(--ui-outline); border-radius: var(--ui-radius-full); }
+			.search label:focus-within { border-color: var(--ui-primary, currentColor); }
+			.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: var(--ui-font-size-small); color: inherit; padding: 0 var(--ui-space-3); }
 			/* the list scrolls after 5 rows of chips */
-			.options { --row: 1.75rem; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: var(--iam-space-2); max-height: calc(5 * var(--row) + 4 * var(--iam-space-2) + 4px); overflow-y: auto; padding: 2px; overscroll-behavior: contain; }
+			.options { --row: 1.75rem; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: var(--ui-space-2); max-height: calc(5 * var(--row) + 4 * var(--ui-space-2) + 4px); overflow-y: auto; padding: 2px; overscroll-behavior: contain; }
 			.options .chip { box-sizing: border-box; min-height: var(--row); }
-			.empty { color: var(--iam-on-surface-muted); font-size: var(--iam-font-size-small); }
+			.empty { color: var(--ui-on-surface-muted); font-size: var(--ui-font-size-small); }
 			.item { gap: 2px; padding-right: 2px; }
-			.item .name { all: unset; cursor: pointer; padding-right: var(--iam-space-1); }
+			.item .name { all: unset; cursor: pointer; padding-right: var(--ui-space-1); }
 			.item .name:focus-visible { text-decoration: underline; }
 			.item .icon { width: 1.25rem; height: 1.25rem; color: inherit; opacity: .6; }
 			.item .icon:hover, .item .icon:focus-visible { opacity: 1; }
 			.item .icon svg { width: .8rem; height: .8rem; }
-			.manage .item { padding-right: var(--iam-space-3); }
+			.manage .item { padding-right: var(--ui-space-3); }
 			.item[aria-pressed='true'] { font-weight: 700; box-shadow: 0 2px 5px color-mix(in srgb, var(--tag-color, #000) 55%, transparent); transform: translateY(-1px); }
 		`,
 	];

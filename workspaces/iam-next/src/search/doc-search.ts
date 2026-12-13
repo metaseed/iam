@@ -35,19 +35,19 @@ export class DocSearch extends UIElement {
 		/* flex items do not collapse margins: the input's bottom margin and the status's top margin would add up */
 		:host([scroll]) input[type='search'] { margin-bottom: 0; }
 		/* page scrolling, the box stays under the app's top bar (its shadow covers the gap below, so results do not show through) */
-		:host([sticky]) input[type='search'] { position: sticky; top: calc(var(--iam-bar-height, 3.5rem) + var(--iam-bar-offset, 0px)); z-index: 1; box-shadow: 0 var(--iam-space-4) 0 var(--iam-surface); }
-		:host([scroll]) .status { margin: var(--iam-space-2) 0; }
-		:host([scroll]) ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px var(--iam-space-1) var(--iam-space-2); }
-		input[type='search'] { width: 100%; box-sizing: border-box; margin-bottom: var(--iam-space-4); font: inherit; padding: var(--iam-space-2); color: inherit; background: var(--iam-surface-2); border: 1px solid var(--iam-outline); border-radius: var(--iam-radius-s); }
-		ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--iam-space-3); }
-		article { display: grid; gap: var(--iam-space-1); padding: var(--iam-space-3) var(--iam-space-4); background: var(--iam-surface-2); border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-2); }
+		:host([sticky]) input[type='search'] { position: sticky; top: calc(var(--iam-bar-height, 3.5rem) + var(--iam-bar-offset, 0px)); z-index: 1; box-shadow: 0 var(--ui-space-4) 0 var(--ui-surface); }
+		:host([scroll]) .status { margin: var(--ui-space-2) 0; }
+		:host([scroll]) ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px var(--ui-space-1) var(--ui-space-2); }
+		input[type='search'] { width: 100%; box-sizing: border-box; margin-bottom: var(--ui-space-4); font: inherit; padding: var(--ui-space-2); color: inherit; background: var(--ui-surface-2); border: 1px solid var(--ui-outline); border-radius: var(--ui-radius-s); }
+		ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-3); }
+		article { display: grid; gap: var(--ui-space-1); padding: var(--ui-space-3) var(--ui-space-4); background: var(--ui-surface-2); border-radius: var(--ui-radius-m); box-shadow: var(--ui-shadow-2); }
 		a.title, button.title { font: inherit; font-weight: 500; color: inherit; text-align: start; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
-		.title:hover { color: var(--iam-primary); }
-		.info { color: var(--iam-on-surface-muted); font-size: var(--iam-font-size-small); }
+		.title:hover { color: var(--ui-primary); }
+		.info { color: var(--ui-on-surface-muted); font-size: var(--ui-font-size-small); }
 		.fragment { margin: 0; overflow-wrap: anywhere; }
-		em { font-style: normal; background: color-mix(in srgb, var(--iam-warning) 30%, transparent); }
-		.status { color: var(--iam-on-surface-muted); }
-		.warning { color: var(--iam-warning); }
+		em { font-style: normal; background: color-mix(in srgb, var(--ui-warning) 30%, transparent); }
+		.status { color: var(--ui-on-surface-muted); }
+		.warning { color: var(--ui-warning); }
 	`;
 
 	/** The search to show (state, so the box draws when a page sets it after the element exists). */

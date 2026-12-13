@@ -1,13 +1,13 @@
 // Styles of rendered markdown (typography, lists, tables, images; each feature adds its own, see eatures/). Shared by the doc view and,
 // later, the editor preview: put it in the `static styles` of whatever element holds the rendered html (light DOM, so
-// std-ui scopes the sheet to that element's tag with `@scope`). Colours are the iam tokens (`ui/tokens.css`).
+// std-ui scopes the sheet to that element's tag with `@scope`). Colours are the design tokens (`--ui-*` from `@std-ui/components`, `--iam-*` from `ui/app-tokens.css`).
 // Typography follows the old app (`styles/_typography-variables.scss`, `0-base/_typography.scss`): body 18px / 28px,
 // h1 28px, h2 24px, h3 20px, h4 19px, numbered h2-h5 (1., 1.1., ...), italic blockquote with a dark rule.
 import { css } from '@std-ui/core';
 
 export const markdownStyles = css`
 	/* typography */
-	article { line-height: var(--iam-line-height); overflow-wrap: anywhere; }
+	article { line-height: var(--ui-line-height); overflow-wrap: anywhere; }
 	h1, h2, h3, h4, h5, h6 { font-weight: 500; line-height: 1.3; margin: 1.5em 0 .5em; }
 	h1 { font-size: 1.75rem; counter-reset: the-h2; margin-top: .5em; }
 	h2 { font-size: 1.5rem; counter-reset: the-h3; text-transform: capitalize; }
@@ -20,24 +20,24 @@ export const markdownStyles = css`
 	h5::before { counter-increment: the-h5; content: counter(the-h2) '.' counter(the-h3) '.' counter(the-h4) '.' counter(the-h5) '. '; }
 	p, ul, ol, dl, table, blockquote { margin-block: 0 1em; }
 	ul, ol { padding-inline-start: 1.75em; }
-	a { color: var(--iam-primary); }
-	blockquote { margin-inline: 0; padding-inline-start: 20px; border-inline-start: 3px solid var(--iam-on-surface); color: var(--iam-on-surface-muted); font-style: italic; }
-	hr { height: .2em; margin: 24px 0; padding: 0; border: 0; background: var(--iam-divider); }
+	a { color: var(--ui-primary); }
+	blockquote { margin-inline: 0; padding-inline-start: 20px; border-inline-start: 3px solid var(--ui-on-surface); color: var(--ui-on-surface-muted); font-style: italic; }
+	hr { height: .2em; margin: 24px 0; padding: 0; border: 0; background: var(--ui-divider); }
 	table { border-collapse: collapse; display: block; max-width: 100%; overflow-x: auto; }
-	th, td { padding: .4em .8em; border: 1px solid var(--iam-divider); }
-	th { background: var(--iam-surface-2); font-weight: 500; }
-	code { font-family: var(--iam-font-code); font-size: .875rem; padding: .1em .3em; border-radius: var(--iam-radius-s); background: var(--iam-divider); white-space: pre-wrap; }
-	kbd { display: inline-block; padding: 3px 5px; font-size: 11px; line-height: 10px; vertical-align: middle; color: var(--iam-on-surface); background: var(--iam-surface-2); border: 1px solid var(--iam-outline); border-bottom-width: 2px; border-radius: 3px; }
-	mark { background: color-mix(in srgb, var(--iam-warning) 30%, transparent); color: inherit; }
+	th, td { padding: .4em .8em; border: 1px solid var(--ui-divider); }
+	th { background: var(--ui-surface-2); font-weight: 500; }
+	code { font-family: var(--ui-font-code); font-size: .875rem; padding: .1em .3em; border-radius: var(--ui-radius-s); background: var(--ui-divider); white-space: pre-wrap; }
+	kbd { display: inline-block; padding: 3px 5px; font-size: 11px; line-height: 10px; vertical-align: middle; color: var(--ui-on-surface); background: var(--ui-surface-2); border: 1px solid var(--ui-outline); border-bottom-width: 2px; border-radius: 3px; }
+	mark { background: color-mix(in srgb, var(--ui-warning) 30%, transparent); color: inherit; }
 	ins::before { content: '\\21b1'; font-size: .8rem; }
 	ins::after { content: '\\21b0'; font-size: .8rem; }
 
 	/* heading deep links (old markdown-it-anchor permalink) */
-	.deep-link { margin-left: .35em; color: var(--iam-on-surface-muted); text-decoration: none; visibility: hidden; }
+	.deep-link { margin-left: .35em; color: var(--ui-on-surface-muted); text-decoration: none; visibility: hidden; }
 	:is(h1, h2, h3, h4, h5, h6):hover > .deep-link, .deep-link:focus-visible { visibility: visible; }
 	img { max-width: 100%; }
 	img:not([height]) { height: auto; }
 	.task-list-item { list-style: none; margin-inline-start: -20px; }
-	input.task-list-item-checkbox[checked] + .task-list-item-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--iam-error) 60%, transparent); }
-	div.warning { border-inline-start: 4px solid var(--iam-warning); background: var(--iam-surface-2); padding: .5rem 1rem; margin-block: 1rem; border-radius: var(--iam-radius-s); }
+	input.task-list-item-checkbox[checked] + .task-list-item-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ui-error) 60%, transparent); }
+	div.warning { border-inline-start: 4px solid var(--ui-warning); background: var(--ui-surface-2); padding: .5rem 1rem; margin-block: 1rem; border-radius: var(--ui-radius-s); }
 `;

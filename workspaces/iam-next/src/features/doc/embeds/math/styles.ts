@@ -4,5 +4,5 @@ import { css } from '@std-ui/core';
 export const styles = css`
 	.math-block { overflow-x: auto; text-align: center; }
 	.math-block > .iam-math { display: block; }
-	.math-error { color: var(--iam-error); font-family: monospace; }
+	.math-error { color: var(--ui-error); font-family: monospace; }
 `;

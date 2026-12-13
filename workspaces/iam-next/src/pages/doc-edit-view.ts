@@ -3,7 +3,7 @@
 // so only changed blocks are replaced) and the save button.
 import { redo, undo } from '@codemirror/commands';
 import { bind, computed, css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
-import { svgIcon } from '../ui/icons.ts';
+import { isHandset, snackbar, svgIcon, type UiSplitter } from '@std-ui/components';
 import { event, formBind, ListenOn, query, queryAll } from '@std-ui/ext';
 import { searchParam, type StdRouter } from '@std-ui/router';
 import { getCaches } from '../caches.ts';
@@ -35,13 +35,6 @@ import { bindEditorHotkeys } from '../ui/editor/editor-hotkeys.ts';
 import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap } from '../ui/editor/editor-commands.ts';
 import '../ui/editor/iam-editor.ts';
 import type { IamEditor } from '../ui/editor/iam-editor.ts';
-import '../ui/buttons/iam-icon-button.ts';
-import '../ui/iam-input.ts';
-import '../ui/overlay/iam-popover.ts';
-import '../ui/splitter/index.ts';
-import type { IamSplitter } from '../ui/splitter/index.ts';
-import { isHandset } from '../ui/media.ts';
-import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
 
 /** Toolbar buttons: icon name (or plain text when there is no icon), accessible name (with the shortcut), command. */
@@ -81,8 +74,8 @@ export class DocEditView extends UIElement {
 			/* when the top bar hides (--iam-bar-offset < 0) the page moves up under it and grows by the same amount */
 			:host {
 				/* the app's top bar: its height, and the gap on its right (left of the theme button) where the page actions sit */
-				--head-height: calc(var(--iam-touch) + 2 * var(--iam-space-1));
-				--head-right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2));
+				--head-height: calc(var(--ui-touch) + 2 * var(--ui-space-1));
+				--head-right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2));
 				display: flex;
 				flex-direction: column;
 				margin-top: var(--iam-bar-offset, 0px);
@@ -107,7 +100,7 @@ export class DocEditView extends UIElement {
 			}
 			.head button.save { position: relative; }
 			.head .save-split { display: inline-flex; align-items: center; }
-			.head button.note-toggle { width: var(--iam-touch); margin-left: -0.75rem; padding: 0; }
+			.head button.note-toggle { width: var(--ui-touch); margin-left: -0.75rem; padding: 0; }
 			.head button.note-toggle svg { width: 1rem; height: 1rem; }
 			.head button.note-toggle[aria-pressed='true'] svg { transform: rotate(180deg); }
 			/* save status dot: red = only in memory, blue = on this device, spinner = sending to GitHub */
@@ -120,10 +113,10 @@ export class DocEditView extends UIElement {
 				width: 0.55rem;
 				height: 0.55rem;
 				border-radius: 50%;
-				box-shadow: 0 0 0 2px var(--iam-surface);
+				box-shadow: 0 0 0 2px var(--ui-surface);
 			}
-			.head button.save[data-dot='memory']::after { background: var(--iam-error); }
-			.head button.save[data-dot='device']::after { background: var(--iam-primary); }
+			.head button.save[data-dot='memory']::after { background: var(--ui-error); }
+			.head button.save[data-dot='device']::after { background: var(--ui-primary); }
 			.head button.save[data-dot='syncing']::after {
 				content: '';
 				position: absolute;
@@ -133,25 +126,25 @@ export class DocEditView extends UIElement {
 				height: 0.8rem;
 				box-sizing: border-box;
 				border-radius: 50%;
-				border: 2px solid var(--iam-divider);
-				border-top-color: var(--iam-primary);
+				border: 2px solid var(--ui-divider);
+				border-top-color: var(--ui-primary);
 				animation: iam-save-spin 1.8s linear infinite;
 			}
 			@keyframes iam-save-spin { to { transform: rotate(360deg); } }
 			/* change note popup under the save button */
-			iam-popover { --popover-top: var(--head-height); --popover-right: var(--head-right); --popover-width: 30rem; }
-			iam-popover iam-input { display: block; }
+			ui-popover { --ui-popover-offset: var(--iam-bar-offset, 0px); --ui-popover-transition: var(--iam-bar-transition, none); --ui-popover-top: var(--head-height); --ui-popover-right: var(--head-right); --ui-popover-width: 30rem; }
+			ui-popover ui-input { display: block; }
 			/* undo/redo stay pinned at the left; only the formatting tools scroll */
 			.toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
 			.toolbar .tools { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
 			.toolbar .divider { flex: none; width: 1px; height: 1.25rem; margin-inline: 0.25rem; background: var(--iam-border, currentColor); opacity: 0.3; }
 			.toolbar button { min-width: 2rem; padding-inline: 0.5rem; flex: none; border-color: transparent; background: transparent; box-shadow: none; }
-			.toolbar button:hover { background: var(--iam-surface-2); }
+			.toolbar button:hover { background: var(--ui-surface-2); }
 			.toolbar button svg { width: 1.125rem; height: 1.125rem; }
-			iam-splitter { flex: 1; min-height: 0; }
+			ui-splitter { flex: 1; min-height: 0; }
 			/* handsets show one pane at a time (the preview stays in the DOM so it keeps rendering) */
-			iam-splitter[hide-preview][vertical], iam-splitter[hide-editor][vertical] { grid-template-rows: minmax(0, 1fr); }
-			iam-splitter[hide-preview] > .preview, iam-splitter[hide-editor] > .pane, iam-splitter[hide-preview] > .iam-splitter-divider, iam-splitter[hide-editor] > .iam-splitter-divider { display: none; }
+			ui-splitter[hide-preview][vertical], ui-splitter[hide-editor][vertical] { grid-template-rows: minmax(0, 1fr); }
+			ui-splitter[hide-preview] > .preview, ui-splitter[hide-editor] > .pane, ui-splitter[hide-preview] > .ui-splitter-divider, ui-splitter[hide-editor] > .ui-splitter-divider { display: none; }
 			.pane { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 			iam-editor { display: block; flex: 1; min-height: 0; }
 			.preview { padding: 0 1rem; }
@@ -213,7 +206,7 @@ export class DocEditView extends UIElement {
 		if (this.#previewOn || !host) return;
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
-		this.#stops.push(this.#swipePanes(host.closest('iam-splitter') ?? host));
+		this.#stops.push(this.#swipePanes(host.closest('ui-splitter') ?? host));
 		this.#stops.push(attach(features, { host, kind: 'preview', doc: { meta: {} }, navigate: (url) => this.#navigate(url) }));
 		this.#stops.push(() => this.#undecorate?.());
 		const editorView = this.editorEl?.view;
@@ -358,7 +351,7 @@ export class DocEditView extends UIElement {
 	 * tables, formulas) and not while text is selected in the editor, so those gestures keep their own meaning.
 	 */
 	#swipePanes(el: HTMLElement): () => void {
-		const sideways = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.toolbar, pre, table, .katex-display, .iam-splitter-divider');
+		const sideways = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.toolbar, pre, table, .katex-display, .ui-splitter-divider');
 		return onSwipe(
 			el,
 			() => {
@@ -375,7 +368,7 @@ export class DocEditView extends UIElement {
 	@queryAll<HTMLHeadingElement>('h1,h2,h3,h4,h5,h6', { root: (h) => (h as { previewEl?: HTMLElement | null }).previewEl }) headingEls!: NodeListOf<HTMLHeadingElement>;
 	@query<HTMLElement>('.preview') previewEl!: HTMLElement | null;
 	@query<IamEditor>('iam-editor') editorEl!: IamEditor | null;
-	@query<IamSplitter>('iam-splitter') splitter!: IamSplitter | null;
+	@query<UiSplitter>('ui-splitter') splitter!: UiSplitter | null;
 
 	/** Handsets: which pane is shown. */
 	#pane = state<'edit' | 'preview'>('edit');
@@ -428,7 +421,7 @@ export class DocEditView extends UIElement {
 		const device = !!store?.isDbDirty.get();
 		const dot = syncing ? 'syncing' : memory ? 'memory' : device ? 'device' : 'saved';
 		const info = { syncing: 'Saving to GitHub...', memory: 'Changes not saved yet (auto-saves to this device in a few seconds)', device: 'Saved on this device, not yet on GitHub (auto-sync every few minutes, or press Save)', saved: 'Save' }[dot];
-		return t`<iam-icon-button icon="save" label=${info}><button type="button" class="save" data-dot=${dot} ?disabled=${edit.saving.get()} @click=${() => { this.#noteOpen.set(false); void this.#save(edit); }}></button></iam-icon-button>`;
+		return t`<ui-icon-button icon="save" label=${info}><button type="button" class="save" data-dot=${dot} ?disabled=${edit.saving.get()} @click=${() => { this.#noteOpen.set(false); void this.#save(edit); }}></button></ui-icon-button>`;
 	}
 
 	protected override template() {
@@ -444,19 +437,19 @@ export class DocEditView extends UIElement {
 				<div class="head">
 					<span class="save-split">
 						${this.#saveButton(edit)}
-						<iam-icon-button icon="chevron-down" label="Save with change note"><button type="button" class="note-toggle" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.update((open) => !open)}></button></iam-icon-button>
+						<ui-icon-button icon="chevron-down" label="Save with change note"><button type="button" class="note-toggle" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.update((open) => !open)}></button></ui-icon-button>
 					</span>
-					${doc ? t`<iam-icon-button icon="eye" label="View"><a href=${doc}></a></iam-icon-button>` : null}
+					${doc ? t`<ui-icon-button icon="eye" label="View"><a href=${doc}></a></ui-icon-button>` : null}
 				</div>
-				<iam-popover .isOpen=${bind(this.#noteOpen)} ignore=".save-split">
+				<ui-popover .isOpen=${bind(this.#noteOpen)} ignore=".save-split">
 					<form @submit=${(e: Event) => { e.preventDefault(); this.#noteOpen.set(false); void this.#save(edit); }}>
-						<iam-input aria-label="Note of the change" .value=${formBind(edit.changeNote)} placeholder="Note of the change(optional), 'Save' button or 'Enter' key to save"></iam-input>
+						<ui-input aria-label="Note of the change" .value=${formBind(edit.changeNote)} placeholder="Note of the change(optional), 'Save' button or 'Enter' key to save"></ui-input>
 					</form>
-				</iam-popover>
+				</ui-popover>
 				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
-				<iam-splitter position="50" ?vertical=${isHandset.get()} ?hide-preview=${isHandset.get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset.get() && this.#pane.get() === 'preview'}>
-					<iam-splitter-scroll-sync slot="divider"></iam-splitter-scroll-sync>
-					<iam-splitter-collapse slot="divider-end"></iam-splitter-collapse>
+				<ui-splitter position="50" ?vertical=${isHandset.get()} ?hide-preview=${isHandset.get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset.get() && this.#pane.get() === 'preview'}>
+					<ui-splitter-scroll-sync slot="divider"></ui-splitter-scroll-sync>
+					<ui-splitter-collapse slot="divider-end"></ui-splitter-collapse>
 					<div class="pane" slot="start">
 						<div class="toolbar" role="toolbar" aria-label="Formatting">
 							<button type="button" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" ?disabled=${!this.#canHistory.get().undo} @mousedown=${(e: Event) => e.preventDefault()} @click=${() => this.#history(undo)}>${unsafeHtml(svgIcon('undo'))}</button>
@@ -471,7 +464,7 @@ export class DocEditView extends UIElement {
 						<iam-editor .value=${formBind(edit.text)} @history-change=${(e: CustomEvent<{ undo: boolean; redo: boolean }>) => this.#canHistory.set(e.detail)} @iam-image-files=${(e: CustomEvent<File[]>) => void this.#uploadImages(edit, e.detail)}></iam-editor>
 					</div>
 					<article class="preview editable"></article>
-				</iam-splitter>`;
+				</ui-splitter>`;
 		};
 	}
 }

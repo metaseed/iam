@@ -9,11 +9,8 @@ import { getCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError, errorDetail } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import '../ui/buttons/iam-icon-button.ts';
+import { snackbar, type PullRefreshEvent } from '@std-ui/components';
 import './doc-notice.ts';
-import '../ui/pull-refresh/index.ts';
-import type { PullRefreshEvent } from '../ui/pull-refresh/index.ts';
-import { snackbar } from '../ui/overlay/native-snackbar.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
 import type { Commit } from '../github/model.ts';
@@ -35,7 +32,7 @@ export class DocView extends UIElement {
 			.head button.icon:disabled svg { animation: spin 0.8s linear infinite; }
 			@keyframes spin { to { transform: rotate(360deg); } }
 			/* page actions sit in the app's top bar (fixed over its right side, left of the search, me and theme icons), as in the editor */
-			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			.head { position: fixed; top: 0; right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; height: calc(var(--ui-touch) + 2 * var(--ui-space-1)); }
 		`,
 	];
 
@@ -180,10 +177,10 @@ export class DocView extends UIElement {
 			return t`
 				<iam-doc-notice .store=${this.#store} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
 				${this.ver ? oldVersionBanner(this.ver, this.docId) : null}
-				<iam-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></iam-pull-refresh>
+				<ui-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></ui-pull-refresh>
 				<div class="head">
-					<iam-icon-button class="refresh-btn" icon="refresh" label=${this.#refreshing.get() ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${this.#refreshing.get()} @click=${() => void this.#refresh()}></button></iam-icon-button>
-					${isSignedIn() && !this.ver ? t`<iam-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></iam-icon-button>` : null}
+					<ui-icon-button class="refresh-btn" icon="refresh" label=${this.#refreshing.get() ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${this.#refreshing.get()} @click=${() => void this.#refresh()}></button></ui-icon-button>
+					${isSignedIn() && !this.ver ? t`<ui-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></ui-icon-button>` : null}
 				</div>
 				<article>${unsafeHtml(value.html)}</article>`;
 		};

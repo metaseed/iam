@@ -3,7 +3,7 @@
 //
 //   t`<iam-editor .value=${formBind(form.content)}></iam-editor>`
 //
-// `value` is a signal-valued property, as on `<iam-input>`: `formBind` reads it, calls `.set()` on it and listens for
+// `value` is a signal-valued property, as on `<ui-input>`: `formBind` reads it, calls `.set()` on it and listens for
 // `value-change`. Setting `value` from outside replaces the document without echoing a change back. Colours come from
 // the iam tokens, so both themes work without a CodeMirror theme switch. The editor is created on connect and destroyed
 // on disconnect (keep-alive pages reconnect it with the current value).
@@ -21,31 +21,31 @@ import { markdownKeymap } from './editor-commands.ts';
 /** Marks transactions that come from the model, so they are not reported back as user edits. */
 const external = Annotation.define<boolean>();
 
-/** Markdown colours from the iam tokens (`ui/tokens.css`), so both themes work and the pairs are contrast checked. */
+/** Markdown colours from the design tokens (`@std-ui/components` `--ui-*`, `ui/app-tokens.css` `--iam-*`), so both themes work and the pairs are contrast checked. */
 export const markdownHighlight = HighlightStyle.define([
-	{ tag: [tags.heading1, tags.heading2, tags.heading3, tags.heading4, tags.heading5, tags.heading6], color: 'var(--iam-primary)', fontWeight: 'bold' },
+	{ tag: [tags.heading1, tags.heading2, tags.heading3, tags.heading4, tags.heading5, tags.heading6], color: 'var(--ui-primary)', fontWeight: 'bold' },
 	{ tag: tags.strong, fontWeight: 'bold' },
 	{ tag: tags.emphasis, fontStyle: 'italic' },
-	{ tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--iam-on-surface-muted)' },
-	{ tag: [tags.link, tags.url], color: 'var(--iam-accent)' },
+	{ tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--ui-on-surface-muted)' },
+	{ tag: [tags.link, tags.url], color: 'var(--ui-accent)' },
 	{ tag: tags.url, textDecoration: 'underline' },
 	{ tag: tags.monospace, color: 'var(--iam-syntax-code)' },
 	{ tag: tags.quote, color: 'var(--iam-syntax-quote)', fontStyle: 'italic' },
-	{ tag: [tags.processingInstruction, tags.contentSeparator, tags.meta], color: 'var(--iam-on-surface-muted)' },
+	{ tag: [tags.processingInstruction, tags.contentSeparator, tags.meta], color: 'var(--ui-on-surface-muted)' },
 	{ tag: [tags.comment, tags.angleBracket, tags.tagName, tags.attributeName], color: 'var(--iam-syntax-code)' },
 ]);
 
 const theme = EditorView.theme({
-	'&': { color: 'var(--iam-on-surface)', backgroundColor: 'var(--iam-surface-2)', fontSize: '16px', height: '100%' },
+	'&': { color: 'var(--ui-on-surface)', backgroundColor: 'var(--ui-surface-2)', fontSize: '16px', height: '100%' },
 	// the ring is an overlay inside the box: `.cm-scroller` is positioned, so it (and its scrollbar) would paint over a plain outline
 	'&.cm-focused': { outline: 'none' },
-	'&.cm-focused::after': { content: '""', position: 'absolute', inset: '0', zIndex: '1', pointerEvents: 'none', border: '1px solid color-mix(in srgb, var(--iam-focus) 20%, transparent)' },
-	'.cm-scroller': { fontFamily: 'var(--iam-font-code)', lineHeight: '1.5' },
-	'.cm-content': { caretColor: 'var(--iam-on-surface)', padding: '8px 0' },
-	'.cm-gutters': { backgroundColor: 'var(--iam-surface-2)', color: 'var(--iam-on-surface-muted)', border: 'none' },
+	'&.cm-focused::after': { content: '""', position: 'absolute', inset: '0', zIndex: '1', pointerEvents: 'none', border: '1px solid color-mix(in srgb, var(--ui-focus) 20%, transparent)' },
+	'.cm-scroller': { fontFamily: 'var(--ui-font-code)', lineHeight: '1.5' },
+	'.cm-content': { caretColor: 'var(--ui-on-surface)', padding: '8px 0' },
+	'.cm-gutters': { backgroundColor: 'var(--ui-surface-2)', color: 'var(--ui-on-surface-muted)', border: 'none' },
 	'.cm-lineNumbers .cm-gutterElement': { padding: '0 8px 0 12px' },
-	'.cm-cursor': { borderLeftColor: 'var(--iam-on-surface)' },
-	'.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--iam-primary) 30%, transparent)' },
+	'.cm-cursor': { borderLeftColor: 'var(--ui-on-surface)' },
+	'.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--ui-primary) 30%, transparent)' },
 });
 
 @tag('iam-editor')

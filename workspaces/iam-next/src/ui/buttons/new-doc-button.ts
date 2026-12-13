@@ -5,7 +5,7 @@
 import { css, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { event, ListenOn } from '@std-ui/ext';
 import { docHref } from '../../lib/doc-link.ts';
-import { svgIcon } from '../icons.ts';
+import { svgIcon } from '@std-ui/components';
 
 @tag('iam-new-doc-button')
 export class NewDocButton extends UIElement {
@@ -15,10 +15,10 @@ export class NewDocButton extends UIElement {
 			position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 10;
 			display: inline-flex; align-items: center; justify-content: center;
 			width: 3.5rem; height: 3.5rem; border-radius: 50%; text-decoration: none;
-			color: var(--iam-on-accent); background: var(--iam-accent); box-shadow: var(--iam-shadow-24);
+			color: var(--ui-on-accent); background: var(--ui-accent); box-shadow: var(--ui-shadow-24);
 		}
-		.fab:hover { background: color-mix(in srgb, var(--iam-accent) 90%, var(--iam-on-accent)); }
-		.fab:focus-visible { outline: 2px solid var(--iam-focus); outline-offset: 2px; }
+		.fab:hover { background: color-mix(in srgb, var(--ui-accent) 90%, var(--ui-on-accent)); }
+		.fab:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 		.fab svg { width: 1.75rem; height: 1.75rem; transition: transform 0.2s ease; }
 		/* menu open: the + turns into an x, and back when it closes */
 		.fab[aria-expanded='true'] svg { transform: rotate(45deg); }
@@ -26,12 +26,12 @@ export class NewDocButton extends UIElement {
 		.scrim { position: fixed; inset: 0; z-index: 10; }
 		.menu {
 			position: fixed; right: 1.25rem; bottom: 5.5rem; z-index: 11; display: flex; flex-direction: column;
-			min-width: 10rem; padding: var(--iam-space-1); background: var(--iam-surface-2);
-			border-radius: var(--iam-radius-m); box-shadow: var(--iam-shadow-24);
+			min-width: 10rem; padding: var(--ui-space-1); background: var(--ui-surface-2);
+			border-radius: var(--ui-radius-m); box-shadow: var(--ui-shadow-24);
 		}
-		.menu a { display: flex; justify-content: space-between; gap: var(--iam-space-4); padding: var(--iam-space-2) var(--iam-space-3); border-radius: var(--iam-radius-s); color: inherit; text-decoration: none; }
-		.menu a:hover, .menu a:focus-visible { background: color-mix(in srgb, var(--iam-primary) 14%, transparent); }
-		.menu small { color: var(--iam-on-surface-muted); }
+		.menu a { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-s); color: inherit; text-decoration: none; }
+		.menu a:hover, .menu a:focus-visible { background: color-mix(in srgb, var(--ui-primary) 14%, transparent); }
+		.menu small { color: var(--ui-on-surface-muted); }
 	`;
 
 	/** Sources as `user/repo`, the default first; set with a `.sources=` binding. */

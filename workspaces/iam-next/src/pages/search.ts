@@ -7,7 +7,7 @@ import { createMergedSearch, type MergedSearch } from '../search/merged-search.t
 import { searchPart } from '../search/docs-search.ts';
 import '../search/doc-search.ts';
 import { pageStyles } from '../ui/page-styles.ts';
-import '../ui/buttons/iam-icon-button.ts';
+import '@std-ui/components';
 import { openTagsDialog } from '../tags/tag-dialog.ts';
 
 @tag('iam-search')
@@ -16,7 +16,7 @@ export class SearchPage extends UIElement {
 		pageStyles,
 		css`
 			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme), as on the home page */
-			.head { position: fixed; top: 0; right: calc(2 * var(--iam-touch) + 3 * var(--iam-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--iam-touch) + 2 * var(--iam-space-1)); }
+			.head { position: fixed; top: 0; right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--ui-touch) + 2 * var(--ui-space-1)); }
 		`,
 	];
 
@@ -70,7 +70,7 @@ export class SearchPage extends UIElement {
 			const search = this.#search.get();
 			if (!search) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const filter = this.tagFilter;
-			return t`${filter ? t`<div class="head"><iam-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags(filter)}></button></iam-icon-button></div>` : null}<h1>${filter ? `Tag: ${filter}` : 'Search'}</h1><iam-doc-search sticky .search=${search} .query=${this.q ?? ''} .hideInput=${!!filter}></iam-doc-search>`;
+			return t`${filter ? t`<div class="head"><ui-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags(filter)}></button></ui-icon-button></div>` : null}<h1>${filter ? `Tag: ${filter}` : 'Search'}</h1><iam-doc-search sticky .search=${search} .query=${this.q ?? ''} .hideInput=${!!filter}></iam-doc-search>`;
 		};
 	}
 }

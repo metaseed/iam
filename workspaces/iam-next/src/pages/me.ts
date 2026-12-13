@@ -2,7 +2,7 @@
 // read-only through the public raw endpoint. The caches were created for the old credentials, so the page reloads
 // after a change instead of patching them.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
-import '../ui/buttons/iam-icon-button.ts';
+import '@std-ui/components';
 import { addSource, diffRepoOverride, loadAllSources, loadBaseConfig, loadConfig, overrideForLogin, readDisabledSources, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDisabledSources, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
 import { credentials, signIn, signOut } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
@@ -13,33 +13,33 @@ import { pageStyles } from '../ui/page-styles.ts';
 @tag('iam-me')
 export class MePage extends UIElement {
 	static override styles = [pageStyles, css`
-		:host h1 { margin-block: 0 var(--iam-space-4); }
-		section.card { margin-block: 0 var(--iam-space-4); display: grid; gap: var(--iam-space-3); }
+		:host h1 { margin-block: 0 var(--ui-space-4); }
+		section.card { margin-block: 0 var(--ui-space-4); display: grid; gap: var(--ui-space-3); }
 		section.card > h2 { margin: 0; font-size: 1.25rem; }
 		section.card p { margin: 0; }
-		.hint { color: var(--iam-on-surface-muted); font-size: 0.875rem; }
-		.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--iam-space-3); }
+		.hint { color: var(--ui-on-surface-muted); font-size: 0.875rem; }
+		.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--ui-space-3); }
 		.fields > label { min-width: 0; }
 		.fields :is(input, select) { width: 100%; box-sizing: border-box; }
-		.repo { display: grid; gap: var(--iam-space-3); }
-		.repo-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--iam-space-2); }
-		.actions { display: flex; gap: var(--iam-space-2); }
-		.account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--iam-space-3); }
-		.token { display: flex; flex-wrap: wrap; align-items: end; gap: var(--iam-space-3); }
+		.repo { display: grid; gap: var(--ui-space-3); }
+		.repo-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+		.actions { display: flex; gap: var(--ui-space-2); }
+		.account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); }
+		.token { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ui-space-3); }
 		.token label { flex: 1 1 16rem; }
 		.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 		.table-wrap { overflow-x: auto; }
 		table.sources { width: 100%; border-collapse: collapse; }
-		.sources th { text-align: start; font-weight: 500; font-size: 0.875rem; color: var(--iam-on-surface-muted); padding: var(--iam-space-1) var(--iam-space-2); }
-		.sources td { padding: var(--iam-space-2); border-top: 1px solid var(--iam-divider); vertical-align: middle; }
+		.sources th { text-align: start; font-weight: 500; font-size: 0.875rem; color: var(--ui-on-surface-muted); padding: var(--ui-space-1) var(--ui-space-2); }
+		.sources td { padding: var(--ui-space-2); border-top: 1px solid var(--ui-divider); vertical-align: middle; }
 		.sources td.center, .sources th.center { text-align: center; }
-		.sources input[type='checkbox'], .sources input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; padding: 0; accent-color: var(--iam-primary); cursor: pointer; }
+		.sources input[type='checkbox'], .sources input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; padding: 0; accent-color: var(--ui-primary); cursor: pointer; }
 		.sources tr.off code { opacity: 0.5; text-decoration: line-through; }
-		.row-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--iam-space-2); }
+		.row-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); }
 		.sources button.icon { background: transparent; }
-		.sources button.icon.danger { color: var(--iam-error); }
-		details > summary { cursor: pointer; color: var(--iam-primary); min-height: var(--iam-touch); display: flex; align-items: center; }
-		details form { display: grid; gap: var(--iam-space-3); }
+		.sources button.icon.danger { color: var(--ui-error); }
+		details > summary { cursor: pointer; color: var(--ui-primary); min-height: var(--ui-touch); display: flex; align-items: center; }
+		details form { display: grid; gap: var(--ui-space-3); }
 	`];
 
 	readonly #token = state('');
@@ -161,10 +161,10 @@ export class MePage extends UIElement {
 				<td><span class="chip">GitHub</span> <code>${name}${s.branch ? `@${s.branch}` : ''}</code></td>
 				<td class="hint">${inFile ? (override && i === sources.findIndex((x) => fromFile.has(sourceKey(x))) ? 'config.json, edited here' : 'config.json') : 'this browser'}</td>
 				<td><span class="row-end">
-					<iam-icon-button icon="external" label=${`Open ${s.userName}/${s.dataRepoName} in a new tab`}><button type="button" @click=${() => window.open(`https://github.com/${s.userName}/${s.dataRepoName}${s.branch ? `/tree/${s.branch}` : ''}`, '_blank', 'noopener')}></button></iam-icon-button>
-					${!inFile || key === this.#configDefault.get() ? t`<iam-icon-button icon="edit" label=${`Edit ${s.userName}/${s.dataRepoName}`}><button type="button" @click=${() => this.#edit(key)}></button></iam-icon-button>` : null}
-					${inFile && override ? t`<iam-icon-button icon="undo" label="Reset to config.json"><button type="button" @click=${() => { writeRepoOverride(undefined); location.reload(); }}></button></iam-icon-button>` : null}
-					${inFile ? null : t`<iam-icon-button icon="trash" label=${`Remove ${s.userName}/${s.dataRepoName}`}><button type="button" class="danger" @click=${() => { writeSources(removeSource(extra, key)); location.reload(); }}></button></iam-icon-button>`}
+					<ui-icon-button icon="external" label=${`Open ${s.userName}/${s.dataRepoName} in a new tab`}><button type="button" @click=${() => window.open(`https://github.com/${s.userName}/${s.dataRepoName}${s.branch ? `/tree/${s.branch}` : ''}`, '_blank', 'noopener')}></button></ui-icon-button>
+					${!inFile || key === this.#configDefault.get() ? t`<ui-icon-button icon="edit" label=${`Edit ${s.userName}/${s.dataRepoName}`}><button type="button" @click=${() => this.#edit(key)}></button></ui-icon-button>` : null}
+					${inFile && override ? t`<ui-icon-button icon="undo" label="Reset to config.json"><button type="button" @click=${() => { writeRepoOverride(undefined); location.reload(); }}></button></ui-icon-button>` : null}
+					${inFile ? null : t`<ui-icon-button icon="trash" label=${`Remove ${s.userName}/${s.dataRepoName}`}><button type="button" class="danger" @click=${() => { writeSources(removeSource(extra, key)); location.reload(); }}></button></ui-icon-button>`}
 				</span></td>
 			</tr>`;
 		};

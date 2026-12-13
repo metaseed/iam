@@ -4,7 +4,7 @@ import type { DocMeta } from '../../../../cache/model.ts';
 import type { MergedSearch } from '../../../../search/merged-search.ts';
 import { pickDoc } from '../../../../search/pick-doc.ts';
 import '../../../../ui/doc-card.ts';
-import { svgIcon } from '../../../../ui/icons.ts';
+import { svgIcon } from '@std-ui/components';
 import { sourceLabel } from '../../../../lib/source-label.ts';
 import { docHref } from '../../../../lib/doc-link.ts';
 
@@ -14,13 +14,13 @@ export class SubPage extends UIElement {
 	static override styles = css`
 		:host { display: block; }
 		details { background: transparent; }
-		summary { cursor: pointer; font-size: 1.125rem; padding: var(--iam-space-2) 0; display: flex; align-items: center; gap: var(--iam-space-2); }
-		summary .add { display: inline-flex; align-items: center; justify-content: center; width: var(--iam-touch); height: var(--iam-touch); padding: 0; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 50%; color: var(--iam-primary); }
-		summary .add:hover { background: var(--iam-divider); }
+		summary { cursor: pointer; font-size: 1.125rem; padding: var(--ui-space-2) 0; display: flex; align-items: center; gap: var(--ui-space-2); }
+		summary .add { display: inline-flex; align-items: center; justify-content: center; width: var(--ui-touch); height: var(--ui-touch); padding: 0; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 50%; color: var(--ui-primary); }
+		summary .add:hover { background: var(--ui-divider); }
 		summary .add svg { width: 1.25rem; height: 1.25rem; }
-		.remove { font: inherit; cursor: pointer; background: none; border: 0; color: inherit; padding: var(--iam-space-1) var(--iam-space-2); border-radius: var(--iam-radius-s); }
-		.remove:hover { background: color-mix(in srgb, var(--iam-on-surface) 12%, transparent); }
-		.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--iam-space-4); padding-bottom: var(--iam-space-2); }
+		.remove { font: inherit; cursor: pointer; background: none; border: 0; color: inherit; padding: var(--ui-space-1) var(--ui-space-2); border-radius: var(--ui-radius-s); }
+		.remove:hover { background: color-mix(in srgb, var(--ui-on-surface) 12%, transparent); }
+		.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-4); padding-bottom: var(--ui-space-2); }
 	`;
 
 	/** Ids of the sub pages; set with a `.ids=` binding. */

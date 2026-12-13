@@ -9,7 +9,7 @@ import type { TagDoc } from './types.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
-import { snackbar } from '../ui/overlay/native-snackbar.ts';
+import { snackbar } from '@std-ui/components';
 import { metaForText } from '../markdown/meta-for-text.ts';
 import { addTagToText, removeTagFromText } from './tag-text.ts';
 
