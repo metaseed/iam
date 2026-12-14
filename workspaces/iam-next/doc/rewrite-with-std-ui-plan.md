@@ -363,6 +363,7 @@ features/doc/
 - Accessibility pass, bundle-size budget, cross-browser check (Navigation API shim on Safari).
 - Decide how std-ui is consumed for release (publish, link, or vendor); relative paths are for development.
 - Run old and new in parallel under different base paths, then switch over, keeping the Angular app for a rollback window.
+- Release model, GitHub App auth, GitLab and other sources, automated upgrades, and community/commercial direction: see [release-and-distribution-plan.md](./release-and-distribution-plan.md).
 
 Estimated total remaining: about 14-17 weeks for one developer. Adopting Web Awesome removes most of the component work from Phase 1.
 
