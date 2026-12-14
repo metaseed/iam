@@ -106,7 +106,7 @@ export class DbAutoSaver {
 	}
 
 	async #saveOne({ id, changeLog, iamInstanceId }: DirtyDocument): Promise<void> {
-		this.store.upsertStatus({ isSyncing: true }, id);
+		this.store.sync.syncStarted(id);
 		let doc: Doc;
 		try {
 			doc = await retry(() => this.db.syncToNext(id, changeLog), {
@@ -114,7 +114,7 @@ export class DbAutoSaver {
 				interval: intervals.linear(this.options.retryIntervalMs ?? 2000),
 			});
 		} catch (e) {
-			this.store.upsertStatus({ isSyncing: false }, id);
+			this.store.sync.syncFailed(id);
 			throw e;
 		}
 		log.info('saved doc to the network', doc.meta.id);
@@ -129,7 +129,7 @@ export class DbAutoSaver {
 	 */
 	#applyToStore({ doc, iamInstanceId }: SavedMessage): void {
 		const id = doc.meta.id;
-		this.store.upsertStatus({ isDbDirty: false, isSyncing: false }, id);
+		this.store.sync.syncedFromDb(id);
 		this.store.metas.upsert(doc.meta);
 		const inStore = this.store.getContent(id);
 		if (iamInstanceId === this.store.instanceId && inStore) {

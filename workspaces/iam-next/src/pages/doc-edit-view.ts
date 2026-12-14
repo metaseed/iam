@@ -2,15 +2,17 @@
 // The editing logic is in `doc-edit.ts`; this element wires `<iam-editor>`, the preview (`renderBlocks` + `blockView`,
 // so only changed blocks are replaced) and the save button.
 import { redo, undo } from '@codemirror/commands';
-import { bind, computed, css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
+import { bind, css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { isHandset, snackbar, svgIcon, type UiSplitter } from '@std-ui/components';
 import '../ui/icons.ts';
 import { event, formBind, ListenOn, query, queryAll } from '@std-ui/ext';
-import { searchParam, type StdRouter } from '@std-ui/router';
-import { getCaches } from '../caches.ts';
+import { searchParam } from '@std-ui/router';
+import { repos } from '../services/repos.ts';
+import { nav } from '../services/nav.ts';
 import { docHref } from '../lib/doc-link.ts';
+import { EditSession } from '../session/edit-session.ts';
 import { describeError } from '../lib/errors.ts';
-import { isSignedIn } from '../github/auth.ts';
+import { signedIn } from '../github/auth.ts';
 import { fileToBase64, imageFiles, imageMarkdown } from '../lib/upload.ts';
 import { resizeImage } from '../lib/resize.ts';
 import { guardUnsaved } from '../lib/leave.ts';
@@ -20,23 +22,16 @@ import { resource, type Resource } from '../lib/resource.ts';
 import { blockView, type BlockView } from '../markdown/block-view.ts';
 import { features } from '../features/doc/index.ts';
 import { attach, attachEditor, enhance, featureStyles, hostEnv, widgetSelector, widgetsOf } from '../features/doc/feature.ts';
-import { createMergedSearch, type MergedSearch } from '../search/merged-search.ts';
-import { searchPart } from '../search/docs-search.ts';
-import { addSubPageToText, removeSubPageFromText } from '../markdown/subpage-text.ts';
-import { randomColor } from '../tags/tag-color.ts';
-import { createTagActions } from '../tags/tag-actions.ts';
-import { addTagToText, removeTagFromText } from '../tags/tag-text.ts';
 import { decorate } from '../markdown/decorate.ts';
 import { renderBlocks, type HeadMeta } from '../markdown/render.ts';
 import { markdownStyles } from '../markdown/styles.ts';
-import { NEW_DOC_ID } from '../store/const.ts';
 import type { EditorView } from '@codemirror/view';
 import { loadConfig } from '../config.ts';
 import { bindEditorHotkeys } from '../ui/editor/editor-hotkeys.ts';
 import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap } from '../ui/editor/editor-commands.ts';
 import '../ui/editor/iam-editor.ts';
 import type { IamEditor } from '../ui/editor/iam-editor.ts';
-import { createDocEdit, type DocEdit } from './doc-edit.ts';
+import type { DocEdit } from '../session/doc-edit.ts';
 import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 /** Toolbar buttons: icon name (or plain text when there is no icon), accessible name (with the shortcut), command. */
@@ -164,37 +159,24 @@ export class DocEditView extends UIElement {
 	#preview?: BlockView;
 	#previewOn = false;
 	#lines: number[] = [];
-	#caches?: Awaited<ReturnType<typeof getCaches>>;
 	#widgetKey?: string;
 	#undecorate?: () => void;
-	#docSearch?: MergedSearch;
+	/** The doc being edited: its text, save state and everything widgets read about it. */
+	#session?: EditSession;
 	#timer?: ReturnType<typeof setTimeout>;
 
 	protected override connect(): void {
 		this.#load = resource(
 			() => (this.docId ? { id: this.docId, format: this.format ?? 'md' } : undefined),
 			async ({ id, format }) => {
-				const caches = (this.#caches = await getCaches(this.src));
-				const { store, storeCache } = caches;
-				// the repository's labels are the tags to pick from (and give the chips their colors)
-				void caches.githubCache.listLabels().catch((e) => console.warn('tags: labels', e));
-				let docId: number;
-				if (id === 'new') {
-					storeCache.createDraft();
-					docId = NEW_DOC_ID;
-				} else {
-					docId = Number(id);
-					store.currentId.set(docId);
-					for await (const _ of storeCache.readContent(docId, format)); // cached copy first, then a newer one
-					if (!store.getContent(docId)) throw new Error(`Doc ${docId} was not found.`);
-				}
-				const edit = createDocEdit({ store, storeCache, id: docId });
-				this.#edit.set(edit);
-				return edit;
+				const repo = await repos.get(this.src);
+				const session = await EditSession.open({ repo, navigate: nav.go }, { id, format, src: this.src });
+				this.#session = session;
+				this.#edit.set(session.edit);
+				return session.edit;
 			},
 		);
-
-		const router = (this.closest('std-router') as StdRouter | null)?.router;
+		const router = nav.router;
 		if (router) this.#stops.push(guardUnsaved(router, () => this.#edit.peek()?.needsGuard.peek() ?? false));
 		// Handsets show one pane at a time (`hide-editor` / `hide-preview`), so a preview collapsed on a wide screen comes back.
 		this.effect(() => {
@@ -210,7 +192,7 @@ export class DocEditView extends UIElement {
 		this.#previewOn = true;
 		const view = (this.#preview = blockView(host));
 		this.#stops.push(this.#swipePanes(host.closest('ui-splitter') ?? host));
-		this.#stops.push(attach(features, { host, kind: 'preview', doc: { meta: {} }, navigate: (url) => this.#navigate(url) }));
+		this.#stops.push(attach(features, { host, kind: 'preview', doc: { meta: {} }, navigate: nav.go }));
 		this.#stops.push(() => this.#undecorate?.());
 		const editorView = this.editorEl?.view;
 		if (editorView) {
@@ -260,12 +242,6 @@ export class DocEditView extends UIElement {
 		if (isHandset.peek() && this.#pane.peek() !== 'edit') this.#pane.set('edit');
 	}
 
-	/** Goes to an app url through the router (for the features). */
-	#navigate(url: string): void {
-		const router = (this.closest('std-router') as StdRouter | null)?.router;
-		if (router) router.navigate(url);
-		else location.assign(url);
-	}
 	/** The `hotkeys` of `config.json` that name an editor command (Heading, ...), active while the editor has the focus. */
 	async #bindHotkeys(): Promise<void> {
 		const { hotkeys } = await loadConfig().catch(() => ({ hotkeys: {} as Record<string, string[]> }));
@@ -278,8 +254,6 @@ export class DocEditView extends UIElement {
 	 * only when what they show changed (the head meta or the headings), not on every keystroke, so the toc keeps its state.
 	 */
 	#refreshWidgets(host: HTMLElement, meta: HeadMeta): void {
-		const caches = this.#caches;
-		if (!caches) return;
 		const widgetSel = widgetSelector(features);
 		const headings = [...this.headingEls]
 			.filter((h) => !widgetSel || !h.closest(widgetSel))
@@ -288,45 +262,9 @@ export class DocEditView extends UIElement {
 		if (key === this.#widgetKey) return;
 		this.#widgetKey = key;
 		this.#undecorate?.();
-		const { store, storeCache } = caches;
-		const id = this.#edit.peek()?.isNew ? undefined : Number(this.docId);
-		const tagActions = createTagActions({ store, storeCache, githubCache: caches.githubCache, src: this.src });
-		this.#undecorate = decorate(
-			host,
-			{
-				meta,
-				id,
-				format: this.format ?? 'md',
-				tag: (name) => store.tags.getByKey(name),
-				docMeta: (n) => store.metas.getByKey(n),
-				metaSignal: (n) => computed(() => store.metas.getByKey(n)),
-				loadMetas: (ids) => void Promise.all(ids.map(async (n) => { try { for await (const _ of storeCache.readMeta(n)); } catch (e) { console.warn('sub page meta', n, e); } })),
-				tags: {
-					allTags: tagActions.allTags,
-					editTag: tagActions.edit,
-					docsWithTag: (name) => tagActions.docsWithTag(name, id),
-					removeTagFromDoc: tagActions.removeFromDoc,
-					// this doc changes in the editor's text (saved with it); any other is saved on its own
-					addDocToTag: async (docId, name) => {
-						if (docId === id) this.#edit.peek()?.text.update((text) => addTagToText(text, name));
-						else return tagActions.addToDoc(docId, name);
-					},
-					deleteTag: async (name) => {
-						await tagActions.remove(name);
-						this.#edit.peek()?.text.update((text) => removeTagFromText(text, name));
-					},
-					addTag: async (name, newColor, newDescription) => {
-						this.#edit.peek()?.text.update((text) => addTagToText(text, name));
-						// a new name becomes a repository label with a random color, so it has one like every other tag
-						await tagActions.create(name, newColor ?? randomColor(), newDescription ?? '');
-					},
-				},
-				removeTag: (name) => this.#edit.peek()?.text.update((text) => removeTagFromText(text, name)),
-				addSubPage: (n) => this.#edit.peek()?.text.update((text) => addSubPageToText(text, n)),
-				removeSubPage: (n) => this.#edit.peek()?.text.update((text) => removeSubPageFromText(text, n)),
-				docSearch: () => (this.#docSearch ??= createMergedSearch([searchPart(caches)])),
-				history: id === undefined ? undefined : () => caches.githubCache.history(id, this.format ?? 'md'),
-			},
+		const session = this.#session;
+		if (!session) return;
+		this.#undecorate = decorate(host, { meta, session },
 			widgetsOf(features),
 		);
 	}
@@ -394,14 +332,13 @@ export class DocEditView extends UIElement {
 		for (const file of files) {
 			try {
 				snackbar(`Uploading ${file.name}...`);
-				const { githubCache } = await getCaches(this.src);
-				const url = await githubCache.uploadFile(id, 'image', file.name, await fileToBase64(await resizeImage(file)));
+				const url = await (await repos.get(this.src)).uploadImage(id, file.name, await fileToBase64(await resizeImage(file)));
 				const view = this.editorEl?.view;
 				view?.dispatch(view.state.replaceSelection(imageMarkdown(file.name, url)));
 				view?.focus();
 			} catch (e) {
 				console.error('image upload failed', e);
-				snackbar(`Could not upload ${file.name}: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Uploading needs a signed-in user.'}`, { variant: 'danger' });
+				snackbar(`Could not upload ${file.name}: ${describeError(e, { signedIn: signedIn.get() })}${signedIn.get() ? '' : ' Uploading needs a signed-in user.'}`, { variant: 'danger' });
 			}
 		}
 	}
@@ -413,15 +350,15 @@ export class DocEditView extends UIElement {
 			return;
 		}
 		snackbar('Saved.');
-		if (edit.isNew) (this.closest('std-router') as StdRouter | null)?.router.navigate(docHref('edit', id, 'md', this.src), { replace: true });
+		if (edit.isNew) nav.go(docHref('edit', id, 'md', this.src), { replace: true });
 	}
 
 	/** Save button with a status dot: red = only in memory, blue = on this device but not on GitHub, spinner = sending to GitHub. */
 	#saveButton(edit: DocEdit) {
-		const store = this.#caches?.store;
-		const syncing = edit.saving.get() || !!store?.isSyncing.get();
-		const memory = edit.pending.get() || !!store?.isStoreDirty.get() || (edit.isNew && edit.unsaved.get());
-		const device = !!store?.isDbDirty.get();
+		const status = this.#session?.status.get();
+		const syncing = edit.saving.get() || !!status?.isSyncing;
+		const memory = edit.pending.get() || !!status?.isStoreDirty || (edit.isNew && edit.unsaved.get());
+		const device = !!status?.isDbDirty;
 		const dot = syncing ? 'syncing' : memory ? 'memory' : device ? 'device' : 'saved';
 		const info = { syncing: 'Saving to GitHub...', memory: 'Changes not saved yet (auto-saves to this device in a few seconds)', device: 'Saved on this device, not yet on GitHub (auto-sync every few minutes, or press Save)', saved: 'Save' }[dot];
 		return t`<ui-icon-button icon="save" label=${info}><button type="button" class="save" data-dot=${dot} ?disabled=${edit.saving.get()} @click=${() => { this.#noteOpen.set(false); void this.#save(edit); }}></button></ui-icon-button>`;
@@ -433,7 +370,7 @@ export class DocEditView extends UIElement {
 			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
 			if (!load) return;
 			const edit = this.#edit.get();
-			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
+			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: signedIn.get() })}</p>`;
 			if (!edit) return pageSkeleton();
 			const doc = edit.isNew ? '' : docHref('doc', this.docId, this.format ?? 'md', this.src);
 			return t`
@@ -449,7 +386,7 @@ export class DocEditView extends UIElement {
 						<ui-input aria-label="Note of the change" .value=${formBind(edit.changeNote)} placeholder="Note of the change(optional), 'Save' button or 'Enter' key to save"></ui-input>
 					</form>
 				</ui-popover>
-				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: isSignedIn() })}</p>` : null}
+				${edit.error.get() ? t`<p class="callout danger" role="alert">${describeError(edit.error.get(), { signedIn: signedIn.get() })}</p>` : null}
 				<ui-splitter position="50" ?vertical=${isHandset.get()} ?hide-preview=${isHandset.get() && this.#pane.get() === 'edit'} ?hide-editor=${isHandset.get() && this.#pane.get() === 'preview'}>
 					<ui-splitter-scroll-sync slot="divider"></ui-splitter-scroll-sync>
 					<ui-splitter-collapse slot="divider-end"></ui-splitter-collapse>

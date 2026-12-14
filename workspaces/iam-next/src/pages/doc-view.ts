@@ -1,15 +1,18 @@
 // Doc view at `/doc?id=<n>&f=md`: reads through the caches (store -> IndexedDB -> GitHub), so a doc seen before shows
 // at once and is refreshed when GitHub has a newer version.
-import { computed, css, state, tag, t, unsafeHtml, UIElement } from '@std-ui/core';
+import { computed, css, state, tag, t, unsafeHtml, UIElement, type TemplateResult } from '@std-ui/core';
 import { markdownStyles } from '../markdown/styles.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import { query } from '@std-ui/ext';
-import { searchParam, type StdRouter } from '@std-ui/router';
-import { getCaches } from '../caches.ts';
+import { searchParam } from '@std-ui/router';
+import { repos } from '../services/repos.ts';
+import { nav } from '../services/nav.ts';
 import { docHref } from '../lib/doc-link.ts';
+import { ReadSession } from '../session/read-session.ts';
 import { describeError, errorDetail } from '../lib/errors.ts';
-import { isSignedIn } from '../github/auth.ts';
-import { snackbar, type PullRefreshEvent } from '@std-ui/components';
+import { signedIn } from '../github/auth.ts';
+import { confirm, snackbar, type PullRefreshEvent } from '@std-ui/components';
+import { applyVersion } from '../session/apply-version.ts';
 import './doc-notice.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
@@ -20,6 +23,8 @@ import { renderMarkdown } from '../markdown/render.ts';
 import { resource, type Resource } from '../lib/resource.ts';
 import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
+const bannerDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
 @tag('iam-doc-view')
 export class DocView extends UIElement {
 	static override styles = [
@@ -29,6 +34,12 @@ export class DocView extends UIElement {
 		...featureStyles(features),
 		css`
 			.doc-notice { margin-bottom: 1rem; }
+			/* the links and buttons of the old-version banner: one row under the text */
+			.callout .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }
+			/* a link (it goes somewhere) and a button (it changes the doc) look the same: both are outlined buttons */
+			.callout .actions a, .callout .actions button { display: inline-flex; align-items: center; box-sizing: border-box; font: inherit; font-size: 0.9em; line-height: 1.2; letter-spacing: normal; padding: 0.35rem 0.85rem; min-height: 0; border-radius: var(--ui-radius, 0.375rem); border: 1px solid currentColor; background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
+			.callout .actions a:hover, .callout .actions button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 12%, transparent); }
+			.callout .actions button:disabled { opacity: 0.6; cursor: progress; }
 			/* touch screens refresh by pulling down; the button is for mouse and keyboard */
 			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
 			.head button.icon:disabled svg { animation: spin 0.8s linear infinite; }
@@ -44,39 +55,26 @@ export class DocView extends UIElement {
 	/** A commit sha: show the doc as of that commit (read-only) instead of the newest version. */
 	@searchParam('ver') readonly ver?: string;
 
-	/** The text of the doc at `ver`; the store keeps only the newest version. */
-	#versionText = state<string | undefined>(undefined);
-	/** The commit at `ver`, for the banner (best effort: the doc shows without it). */
-	#versionCommit = state<Commit | undefined>(undefined);
+	/** The doc being shown: all that is about the doc (text, version, commits) lives there, not in this page. */
+	#session = state<ReadSession | undefined>(undefined);
 
-	/** Only tracks loading and errors; the content itself comes from the store. */
+	/** Only tracks loading and errors; the content itself comes from the session. */
 	#load?: Resource<true>;
-	#store = state<Awaited<ReturnType<typeof getCaches>>['store'] | undefined>(undefined);
 	#rendered?: ReturnType<typeof renderedDoc>;
 
 	protected override connect(): void {
 		this.#load = resource(
 			() => (this.docId ? { id: Number(this.docId), format: this.format ?? 'md', ver: this.ver } : undefined),
 			async ({ id, format, ver }, signal) => {
-				const { store, storeCache, githubCache } = await getCaches(this.src);
-				this.#store.set(store);
-				store.currentId.set(id);
-				if (ver) {
-					this.#versionText.set(undefined);
-					this.#versionCommit.set(undefined);
-					void githubCache.readCommit(ver).then((c) => { if (this.ver === ver) this.#versionCommit.set(c); }, (e) => console.warn('commit', e));
-					void (async () => { try { for await (const _ of storeCache.readMeta(id)); } catch (e) { console.warn('meta', e); } })(); // for "Created", which the old text does not carry
-					this.#versionText.set(await githubCache.readVersion(id, format, ver, signal));
-					return true as const;
-				}
-				this.#versionText.set(undefined);
-				for await (const _ of storeCache.readContent(id, format)); // cached copy first, then a newer one
-				if (!store.getContent(id)) throw new Error(`Doc ${id} was not found.`);
+				const repo = await repos.get(this.src);
+				const session = new ReadSession({ repo, navigate: nav.go }, { id, format, src: this.src, ver });
+				this.#session.set(session);
+				await session.load(signal);
 				return true as const;
 			},
 		);
 		this.#rendered = renderedDoc(
-			() => (this.ver ? this.#versionText.get() : this.#store.get()?.contents.getByKey(Number(this.docId))?.content),
+			() => this.#session.get()?.text.get(),
 			(source) => renderMarkdown(source, hostEnv(features, 'view')),
 		);
 	}
@@ -95,21 +93,9 @@ export class DocView extends UIElement {
 		this.#decoratedFor = value;
 		// the doc lives in this element's shadow root, so the browser's own #hash scrolling cannot find the heading
 		this.#scrollToHeadIdIfInUrl(article);
-		const tag = (name: string) => this.#store.get()?.tags.getByKey(name); // read in the widget's template: reactive
-		this.#undecorate = mountView(features, article, {
-			meta: value.meta, tag, id: Number(this.docId), format: this.format, src: this.src,
-			openVersion: (sha) => this.#navigate(docHref('doc', this.docId!, this.format ?? 'md', this.src, undefined, sha)), history: () => getCaches(this.src).then(({ githubCache }) => githubCache.history(Number(this.docId), this.format ?? 'md')), loadMetas: (ids) => this.#loadMetas(ids),
-			docMeta: (id) => this.#store.get()?.metas.getByKey(id),
-			// on an old history version "updated" is when that version was saved, not when the newest one was
-			metaSignal: (id) => computed(() => {
-				const meta = this.#store.get()?.metas.getByKey(id);
-				if (!meta || !this.ver || id !== Number(this.docId)) return meta;
-				const commit = this.#versionCommit.get();
-				const saved = commit ? new Date(commit.commit.committer.date) : undefined;
-				// no known save date yet (or the lookup failed): show no date, never the newest version's
-				return { createDate: meta.createDate, updateDate: saved && !Number.isNaN(saved.getTime()) ? saved : undefined } as unknown as DocMeta; // the widget reads only these two; read them off the store's node one by one
-			})
-		}, (url) => this.#navigate(url));
+		const session = this.#session.peek();
+		if (!session) return;
+		this.#undecorate = mountView(features, article, { meta: value.meta, session }, nav.go);
 	}
 
 	/** Scrolls to the heading named by the url's #hash; the browser cannot, as the doc lives in this element's shadow root. */
@@ -120,47 +106,60 @@ export class DocView extends UIElement {
 		if (target) requestAnimationFrame(() => target.scrollIntoView());
 	}
 
-	/** Reads the metas of the sub pages (store -> IndexedDB -> GitHub); the widget updates as they arrive. */
-	#loadMetas(ids: readonly number[]): void {
-		void getCaches(this.src).then(({ storeCache }) =>
-			Promise.all(ids.map(async (id) => { try { for await (const _ of storeCache.readMeta(id)); } catch (e) { console.warn('sub page meta', id, e); } })));
-	}
-
 	protected override disconnect(): void {
 		this.#undecorate?.();
 		this.#decoratedFor = this.#undecorate = undefined;
 		this.#load?.dispose();
 	}
 
-	#refreshing = state(false);
-
-	/** Reads the doc again (cached copy, then GitHub) and says whether a newer version came. */
+	/** Reads the doc again and tells the user whether a newer version came. */
 	async #refresh(): Promise<void> {
-		if (this.#refreshing.peek() || !this.docId) return;
-		this.#refreshing.set(true);
+		const session = this.#session.peek();
+		if (!session) return;
 		try {
-			const { store, storeCache } = await getCaches(this.src);
-			const id = Number(this.docId);
-			const before = store.contents.getByKey(id)?.content;
-			for await (const _ of storeCache.readContent(id, this.format ?? 'md'));
-			snackbar(store.contents.getByKey(id)?.content === before ? 'Up to date' : 'Updated to the newest version', { variant: 'success', duration: 2500 });
+			const changed = await session.refresh();
+			snackbar(changed ? 'Updated to the newest version' : 'Up to date', { variant: 'success', duration: 2500 });
 		} catch (e) {
-			snackbar(`Could not check for a newer version: ${describeError(e, { signedIn: isSignedIn() })}`, { variant: 'danger' });
-		} finally {
-			this.#refreshing.set(false);
+			snackbar(`Could not check for a newer version: ${describeError(e, { signedIn: signedIn.get() })}`, { variant: 'danger' });
 		}
 	}
 
-	/** Goes to an app url through the router (for the features). */
-	#navigate(url: string): void {
-		const router = (this.closest('std-router') as StdRouter | null)?.router;
-		if (router) router.navigate(url);
-		else location.assign(url);
+	#applying = state(false);
+
+	/** Makes the old version the newest one (a new commit), after the user confirms. */
+	async #applyVersion(): Promise<void> {
+		const session = this.#session.peek();
+		const { ver } = this;
+		if (!session || !ver || this.#applying.peek()) return;
+		const ok = await confirm(`Make the version saved ${this.#savedAt() ?? ver.slice(0, 7)} the newest version? It is saved as a new version; the history keeps all the others.`, { title: 'Apply this version', ok: 'Apply' });
+		if (!ok) return;
+		this.#applying.set(true);
+		try {
+			const result = await applyVersion(session, { repo: session.repo, navigate: nav.go });
+			snackbar(result === 'same' ? 'It is already the newest version' : 'Version applied', { variant: 'success', duration: 2500 });
+			nav.go(session.versionHref(''));
+		} catch (e) {
+			snackbar(`Could not apply the version: ${describeError(e, { signedIn: signedIn.get() })}`, { variant: 'danger' });
+		} finally {
+			this.#applying.set(false);
+		}
+	}
+
+	/** How the banner names the old version: when it was saved, as the history lists it (the short sha until the commit is known). */
+	#versionWhen(ver: string): string | TemplateResult {
+		return this.#savedAt() ?? t`<code>${ver.slice(0, 7)}</code>`;
+	}
+
+	/** When the old version was saved, formatted like the history list; undefined until the commit is known. */
+	#savedAt(): string | undefined {
+		const date = this.#session.get()?.versionCommit.get()?.commit.committer.date;
+		const saved = date ? new Date(date) : undefined;
+		return saved && !Number.isNaN(saved.getTime()) ? bannerDate.format(saved) : undefined;
 	}
 
 	/** "Saved <time> by <name>: <note>" for the banner; empty until the commit is known. */
 	#versionInfo(): string {
-		const c = this.#versionCommit.get();
+		const c = this.#session.get()?.versionCommit.get();
 		if (!c) return '';
 		const note = /, change:\s*(.*)$/.exec(c.commit.message)?.[1] ?? c.commit.message; // the date is in the doc's info line
 		return ` Saved by ${c.commit.author.name}: "${note}".`;
@@ -168,21 +167,21 @@ export class DocView extends UIElement {
 
 	protected override template() {
 		// the banner above an old version of the doc; called inside the render below, so the commit it reads is tracked there
-		const oldVersionBanner = (ver: string, docId: string) => t`<p class="callout warning" role="status"><b>You are viewing an old version (<code>${ver.slice(0, 7)}</code>), read-only.</b><br/>${this.#versionInfo()} <a href=${docHref('doc', docId, this.format ?? 'md', this.src)}><br/>Back to the newest version</a></p>`;
+		const oldVersionBanner = (ver: string, docId: string) => t`<p class="callout warning" role="status"><b>You are viewing an old version (${this.#versionWhen(ver)}), read-only.</b><br/>${this.#versionInfo()}<span class="actions"><a href=${docHref('doc', docId, this.format ?? 'md', this.src)}>Back to the newest version</a>${signedIn.get() ? t`<button type="button" class="apply-version" ?disabled=${this.#applying.get()} @click=${() => void this.#applyVersion()}>${this.#applying.get() ? 'Applying...' : 'Apply this version'}</button>` : null}</span></p>`;
 		return () => {
 			const load = this.#load;
 			if (!this.docId) return t`<p class="callout warning">Missing <code>?id=</code>.</p>`;
 			if (!load) return;
 			const value = this.#rendered?.get();
-			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}<br><small>${errorDetail(load.error.get())}</small></p>`;
+			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: signedIn.get() })}<br><small>${errorDetail(load.error.get())}</small></p>`;
 			if (!value) return pageSkeleton();
 			return t`
-				<iam-doc-notice .store=${this.#store} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
+				<iam-doc-notice .repo=${this.#session.get()?.repo} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
 				${this.ver ? oldVersionBanner(this.ver, this.docId) : null}
 				<ui-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></ui-pull-refresh>
 				<div class="head">
-					<ui-icon-button class="refresh-btn" icon="refresh" label=${this.#refreshing.get() ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${this.#refreshing.get()} @click=${() => void this.#refresh()}></button></ui-icon-button>
-					${isSignedIn() && !this.ver ? t`<ui-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></ui-icon-button>` : null}
+					<ui-icon-button class="refresh-btn" icon="refresh" label=${(this.#session.get()?.refreshing.get() ?? false) ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${(this.#session.get()?.refreshing.get() ?? false)} @click=${() => void this.#refresh()}></button></ui-icon-button>
+					${signedIn.get() && !this.ver ? t`<ui-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></ui-icon-button>` : null}
 				</div>
 				<article>${unsafeHtml(value.html)}</article>`;
 		};

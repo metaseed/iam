@@ -47,7 +47,6 @@ export class StoreCache {
 	/** Creates a draft in the store only (id `NEW_DOC_ID`); nothing is created remotely until `create`. */
 	createDraft(): void {
 		this.store.contents.upsert({ id: NEW_DOC_ID, content: DEFAULT_NEW_DOC_CONTENT, sha: '', format: 'md', isDeleted: false });
-		this.store.currentId.set(NEW_DOC_ID);
 	}
 
 	/** User saved a draft: create it remotely, move it into the store under its real id, drop the draft. */
@@ -56,8 +55,7 @@ export class StoreCache {
 		const id = doc.meta.id;
 		this.store.contents.upsert(doc.content);
 		this.store.metas.upsert(doc.meta);
-		this.store.upsertStatus({ isEditable: true }, id);
-		this.store.currentId.set(id);
+		this.store.sync.created(id);
 		this.store.contents.removeKey(NEW_DOC_ID);
 		return doc;
 	}
@@ -98,7 +96,7 @@ export class StoreCache {
 	async *readContent(id: number, format: string): AsyncGenerator<DocContent> {
 		// After a reload the db may still hold unsynced edits: show the "save pending" state again.
 		void this.next.dirtyIds().then(
-			(ids) => ids.includes(id) && !this.store.statuses.peekByKey(id)?.isDbDirty && this.store.upsertStatus({ isDbDirty: true }, id),
+			(ids) => ids.includes(id) && this.store.sync.dbHasUnsynced(id),
 			(e) => log.warn('could not read the dirty list', e),
 		);
 		for await (const content of this.next.readContent(id, format)) {
@@ -127,19 +125,19 @@ export class StoreCache {
 	 */
 	async update(meta: DocMeta, content: DocContent, changeLog: string, forceSave = false): Promise<Doc> {
 		this.store.contents.upsert(content);
-		this.store.upsertStatus({ isStoreDirty: true }, content.id);
+		this.store.sync.edited(content.id);
 		if (forceSave) {
-			this.store.upsertStatus({ isSyncing: true }, content.id);
+			this.store.sync.syncStarted(content.id);
 			try {
 				const doc = await this.next.update(meta, content, changeLog, true);
 				this.store.metas.upsert(doc.meta);
 				// keep the text (the user may have typed meanwhile), take the new remote sha
 				const current = this.store.contents.peekByKey(doc.content.id);
 				if (current) this.store.contents.upsert({ ...current, sha: doc.content.sha });
-				this.store.upsertStatus({ isStoreDirty: false, isDbDirty: false, isSyncing: false }, content.id);
+				this.store.sync.syncedAll(content.id);
 				return doc;
 			} catch (e) {
-				this.store.upsertStatus({ isSyncing: false }, content.id);
+				this.store.sync.syncFailed(content.id);
 				throw e;
 			}
 		}
@@ -164,7 +162,7 @@ export class StoreCache {
 		log.info('auto saved doc to the db', id);
 		this.store.dirty.removeKey(id);
 		// `isStoreDirty` is cleared by the db level once the content is stored there
-		this.store.upsertStatus({ isStoreDirty: false, isDbDirty: true }, id);
+		this.store.sync.storedInDb(id);
 	}
 
 	/** Saves all dirty docs now, one after another. Failures are logged and stay dirty for the next round. */

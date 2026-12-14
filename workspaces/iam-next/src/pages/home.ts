@@ -9,17 +9,16 @@
 import { css, t, tag, state, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import { pageStyles } from '../ui/page-styles.ts';
-import { getAllCaches } from '../caches.ts';
+import { repos } from '../services/repos.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
-import { isSignedIn } from '../github/auth.ts';
+import { signedIn } from '../github/auth.ts';
 import { panel, snackbar, undoable, type PullRefreshEvent } from '@std-ui/components';
 import '../ui/icons.ts';
 import '../ui/buttons/new-doc-button.ts';
 import { openTagsDialog } from '../tags/tag-dialog.ts';
 import '../ui/doc-card.ts';
 import { sourceLabel } from '../lib/source-label.ts';
-import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
 import { cardsSkeleton, pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
@@ -76,8 +75,8 @@ export class HomePage extends UIElement {
 		this.classList.add('ui-root');
 		if (this.#started) return;
 		this.#started = true;
-		void getAllCaches().then((all) => {
-			const list = createMergedDocList(all.map(({ key, store, storeCache }) => ({ key, list: createDocList({ store, storeCache }) })));
+		void repos.all().then((all) => {
+			const list = createMergedDocList(all.map((repo) => ({ key: repo.key, list: repo.docList() })));
 			this.#list.set(list);
 			void list.load();
 		}, (e) => console.error('home: caches', e));
@@ -125,7 +124,7 @@ export class HomePage extends UIElement {
 			},
 			onError: (e) => {
 				console.error('delete doc', doc.id, e);
-				snackbar(`Could not delete the doc: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Deleting needs a signed-in user.'}`, { variant: 'danger' });
+				snackbar(`Could not delete the doc: ${describeError(e, { signedIn: signedIn.get() })}${signedIn.get() ? '' : ' Deleting needs a signed-in user.'}`, { variant: 'danger' });
 			},
 		});
 	}
@@ -133,7 +132,7 @@ export class HomePage extends UIElement {
 	#card(list: MergedDocList, entry: MergedDoc) {
 		const { src, meta: doc } = entry;
 		const href = docHref('doc', doc.id, doc.format || 'md', src === list.sources[0] ? undefined : src);
-		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}>${isSignedIn() ? t`<ui-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></ui-icon-button>` : null}</iam-doc-card>`;
+		return t`<iam-doc-card .doc=${doc} .href=${href} .srcLabel=${sourceLabel(src)}>${signedIn.get() ? t`<ui-icon-button slot="action" icon="trash" label=${`Delete ${doc.title}`}><button type="button" class="icon-danger" @click=${() => this.#remove(list, entry)}></button></ui-icon-button>` : null}</iam-doc-card>`;
 	}
 
 	protected override template() {
@@ -152,7 +151,7 @@ export class HomePage extends UIElement {
 					<ui-icon-button class="refresh-btn" icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></ui-icon-button>
 				</div>
 				<h1>Home</h1>
-				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}
+				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: signedIn.get() })}</p>` : null}
 				<div class="doc-cards" aria-busy=${list.loading.get() && !docs.length ? 'true' : 'false'}>${list.loading.get() && !docs.length ? cardsSkeleton() : docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}
 				<div class="list-end">
@@ -162,7 +161,7 @@ export class HomePage extends UIElement {
 							? null
 							: t`<button type="button" class="text" @click=${() => void list.more()}>Load more</button>`}
 				</div>
-				${isSignedIn() ? t`<iam-new-doc-button .sources=${list.sources}></iam-new-doc-button>` : null}`;
+				${signedIn.get() ? t`<iam-new-doc-button .sources=${list.sources}></iam-new-doc-button>` : null}`;
 		};
 	}
 }

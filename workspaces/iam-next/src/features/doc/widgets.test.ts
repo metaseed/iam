@@ -5,6 +5,11 @@ import { renderMarkdown } from '../../markdown/render.ts';
 import { collectHeadings } from './meta/toc/headings.ts';
 import { features } from './index.ts';
 import { enhancersOf, widgetsOf } from './feature.ts';
+import type { ReadSession } from '../../session/read-session.ts';
+
+/** A session with what the widgets read; override what a test cares about. */
+const fakeSession = (over: Record<string, unknown> = {}) =>
+	({ key: { id: 1, format: 'md' }, actions: undefined, tag: () => undefined, docMeta: () => undefined, metaSignal: () => state(undefined), loadMetas: () => {}, history: async () => [], openVersion: () => {}, ...over }) as unknown as ReadSession;
 
 const createDecorators = () => [...widgetsOf(features), ...enhancersOf(features)];
 
@@ -94,7 +99,7 @@ describe('decorate: tags', () => {
 	it('passes the label lookup to the widget', () => {
 		const { el, ctx } = doc('# T', '## A', 'tag: [one]');
 		const info = { name: 'one', color: 'ff0000' };
-		decorate(el, { ...ctx, tag: (n) => (n === 'one' ? info : undefined) }, createDecorators());
+		decorate(el, { ...ctx, session: fakeSession({ tag: (n: string) => (n === 'one' ? info : undefined) }) }, createDecorators());
 		expect((el.querySelector('iam-tags') as unknown as { lookup: (n: string) => unknown }).lookup('one')).toBe(info);
 	});
 	it('is not added for an empty tag list or none', () => {
@@ -111,7 +116,7 @@ describe('decorate: version and sub pages', () => {
 		const { el, ctx } = doc('# T', '## A', 'enable: [toc]\ntag: [x]\nsubPage: [5]');
 		const day = new Date(2020, 0, 1);
 		const meta = (id: number) => ({ id, title: 'Five', createDate: day, updateDate: day }) as never;
-		decorate(el, { ...ctx, id: 1, docMeta: meta, metaSignal: (id) => state(meta(id)) }, createDecorators());
+		decorate(el, { ...ctx, session: fakeSession({ docMeta: meta, metaSignal: (id: number) => state(meta(id)) }) }, createDecorators());
 		expect(widgets(el)).toEqual(['h1', 'iam-version', 'iam-toc', 'iam-tags', 'iam-subpage', 'h2']);
 	});
 	it('has no subpage widget without sub pages', () => {
@@ -125,7 +130,7 @@ describe('decorate: sub page loading', () => {
 	it('asks for the metas of the sub pages and links with their own format', () => {
 		const { el, ctx } = doc('# T', '## A', 'subPage: [5, 6]');
 		const asked: number[][] = [];
-		decorate(el, { ...ctx, loadMetas: (ids) => asked.push([...ids]), docMeta: (id) => (id === 5 ? ({ id, title: 'x', format: 'html' } as never) : undefined) }, createDecorators());
+		decorate(el, { ...ctx, session: fakeSession({ loadMetas: (ids: number[]) => asked.push([...ids]), docMeta: (id: number) => (id === 5 ? ({ id, title: 'x', format: 'html' } as never) : undefined) }) }, createDecorators());
 		expect(asked).toEqual([[5, 6]]);
 		const sub = el.querySelector('iam-subpage') as unknown as { formatOf: (id: number) => string | undefined };
 		expect(sub.formatOf(5)).toBe('html');

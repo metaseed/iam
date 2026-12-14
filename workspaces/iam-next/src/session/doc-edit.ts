@@ -2,6 +2,7 @@
 // editor: typing is kept in the store after a short pause (the store level then writes it to IndexedDB, so a closed
 // tab loses nothing), and "Save" pushes the doc to GitHub right away with the change note.
 import { computed, state } from '@std-ui/core';
+import { changes, store as signalTree } from '@std-ui/ext';
 import { metaForText } from '../markdown/meta-for-text.ts';
 import type { DocContent, DocMeta } from '../cache/model.ts';
 import { NEW_DOC_ID } from '../store/const.ts';
@@ -24,15 +25,24 @@ export function createDocEdit({ store, storeCache, id, stashDelay = 1000 }: DocE
 	const initial = store.getContent(id);
 	if (!initial) throw new Error(`Doc ${id} is not in the store.`);
 
-	const text = state(initial.content);
-	const changeNote = state('');
-	const saving = state(false);
-	const error = state<unknown>(undefined);
+	// The state of one edit is one tree: its leaves are signals, so a page binds them directly (`form.text`), and
+	// `text.changes` says whether the text differs from what is on GitHub.
+	const form = signalTree({ text: initial.content, changeNote: '', saving: false, error: undefined as unknown }).with(changes);
+	const { text, changeNote, saving, error } = form;
+	// A draft starts with the template text but nothing is on GitHub: the saved baseline is empty.
+	if (isNew) {
+		text.changes.reset('');
+		text.set(initial.content);
+	}
 	/** Text that is in the store (or, for a draft, the starting text). */
 	const stashed = state(initial.content);
-	/** Text last saved to GitHub (the starting text for an existing doc). */
-	const saved = state(isNew ? '' : initial.content);
 
+	/** Marks `value` as what is on GitHub now, keeping whatever was typed while the save ran. */
+	const markSaved = (value: string): void => {
+		const typed = text.peek();
+		text.changes.reset(value);
+		if (typed !== value) text.set(typed);
+	};
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let disposed = false;
 
@@ -61,14 +71,14 @@ export function createDocEdit({ store, storeCache, id, stashDelay = 1000 }: DocE
 		error,
 		isNew,
 		/** Differs from what is on GitHub (new docs: from the starting text). */
-		unsaved: computed(() => text.get() !== saved.get()),
+		unsaved: text.changes.dirty,
 		/** Typed but not yet in the store (the pause before `stash` has not run out). */
 		pending: computed(() => text.get() !== stashed.get()),
 		/**
 		 * What a leave prompt should guard: a draft that was typed in (nothing is kept for it). An existing doc is
 		 * stashed when the page goes away, so it only asks when that failed before (`error` is set).
 		 */
-		needsGuard: computed(() => (isNew ? text.get() !== initial.content && text.get() !== saved.get() : error.get() !== undefined && text.get() !== stashed.get())),
+		needsGuard: computed(() => (isNew ? text.get() !== initial.content && text.changes.dirty.get() : error.get() !== undefined && text.get() !== stashed.get())),
 
 		/** The text changed (it may have been set through a binding): it goes to the store after `stashDelay`. */
 		touch(): void {
@@ -96,14 +106,14 @@ export function createDocEdit({ store, storeCache, id, stashDelay = 1000 }: DocE
 				if (isNew) {
 					const doc = await storeCache.create(value, 'md');
 					stashed.set(value);
-					saved.set(value);
+					markSaved(value);
 					return doc.meta.id;
 				}
 				const old = store.getMeta(id);
 				if (!old) throw new Error(`Doc ${id} has no meta.`);
 				await storeCache.update(metaForText(old, value), currentContent(), changeNote.peek() || 'edit', true);
 				stashed.set(value);
-				saved.set(value);
+				markSaved(value);
 				changeNote.set('');
 				return id;
 			} catch (e) {

@@ -8,6 +8,7 @@ import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <
 import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
+import { nav as routing } from './services/nav.ts';
 
 /** Main destinations: the side menu (Search is also an icon in the top bar). */
 export const mainNav: readonly NavItem[] = [
@@ -69,7 +70,10 @@ export class App extends UIElement {
 		nav.addEventListener('currententrychange', sync);
 		this.onDisconnect(() => nav.removeEventListener('currententrychange', sync));
 		// The router element reads its routes when it connects, before a template binding could set them, so the router is built here and handed over.
-		this.routerEl!.router = createRouter({ routes, base: BASE });
+		const router = createRouter({ routes, base: BASE });
+		this.routerEl!.router = router;
+		routing.use(router);
+		this.onDisconnect(() => routing.use(undefined));
 		this.onDisconnect(scrollHide(this.topBar!));
 	}
 

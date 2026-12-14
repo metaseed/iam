@@ -8,7 +8,7 @@ import type { DocStore, Tag } from '../store/doc-store.ts';
 import type { TagDoc } from './types.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
-import { isSignedIn } from '../github/auth.ts';
+import { signedIn } from '../github/auth.ts';
 import { snackbar } from '@std-ui/components';
 import { metaForText } from '../markdown/meta-for-text.ts';
 import { addTagToText, removeTagFromText } from './tag-text.ts';
@@ -32,7 +32,7 @@ async function lastOf<T>(gen: AsyncGenerator<T>): Promise<T> {
 export function createTagActions({ store, storeCache, githubCache, src }: TagActionsDeps) {
 	const fail = (what: string, e: unknown): never => {
 		console.warn(`tags: ${what}`, e);
-		snackbar(`Could not ${what}: ${describeError(e, { signedIn: isSignedIn() })}${isSignedIn() ? '' : ' Writing needs a signed-in user.'}`, { variant: 'danger' });
+		snackbar(`Could not ${what}: ${describeError(e, { signedIn: signedIn.get() })}${signedIn.get() ? '' : ' Writing needs a signed-in user.'}`, { variant: 'danger' });
 		throw e;
 	};
 

@@ -2,12 +2,11 @@
 // data source (a tag is a label of one repository). A chip opens the editor of that tag (name, color, description, the
 // docs that have it); the "find or create" input narrows the list and starts a new tag.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
-import { getAllCaches } from '../caches.ts';
+import { repos } from '../services/repos.ts';
 import { createTagActions, type TagActions } from './tag-actions.ts';
 import './tag-manager.ts';
 import type { TagManager } from './tag-manager.ts';
-import { createMergedSearch, type MergedSearch } from '../search/merged-search.ts';
-import { searchPart } from '../search/docs-search.ts';
+import type { MergedSearch } from '../search/merged-search.ts';
 import { randomColor } from './tag-color.ts';
 import type { TagManagerActions } from './types.ts';
 import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
@@ -47,14 +46,13 @@ export class TagsCloud extends UIElement {
 	protected override connect(): void {
 		if (this.#started) return;
 		this.#started = true;
-		void getAllCaches().then((all) => {
-			const sources = all.map((caches, i) => {
-				const { key, store, storeCache, githubCache } = caches;
-				let search: MergedSearch | undefined;
-				const actions = createTagActions({ store, storeCache, githubCache, src: i === 0 ? undefined : key });
+		void repos.all().then((all) => {
+			const sources = all.map((repo, i) => {
+				const { key } = repo;
+				const actions = repo.tagActions(i === 0 ? undefined : key);
 				return {
 				key,
-				docSearch: () => (search ??= createMergedSearch([searchPart(caches)])),
+				docSearch: () => repo.docSearch(),
 				manager: managerActions(actions),
 				actions,
 				};

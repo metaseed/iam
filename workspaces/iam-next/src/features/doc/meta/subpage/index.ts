@@ -6,13 +6,14 @@ import './subpage.ts';
 export const subpage: Feature = {
 	name: 'subpage',
 	widgetTags: ['iam-subpage'],
-	widget: (article, { meta, docMeta, loadMetas, src, addSubPage, removeSubPage, docSearch }, before) => {
-		if (!meta.subPage?.length && !addSubPage) return;
+	widget: (article, { meta, session }, before) => {
+		const actions = session?.actions;
+		if (!meta.subPage?.length && !actions) return;
 		const ids = meta.subPage ?? [];
-		const titleOf = (id: number) => docMeta?.(id)?.title;
-		const formatOf = (id: number) => docMeta?.(id)?.format;
-		loadMetas?.(ids);
-		const w = render(t`<iam-subpage .ids=${ids} .src=${src} .formatOf=${formatOf} .titleOf=${titleOf} .metaOf=${(id: number) => docMeta?.(id)} .addSubPage=${addSubPage} .removeSubPage=${removeSubPage} .docSearch=${docSearch}></iam-subpage>`, article, { before });
+		const titleOf = (id: number) => session?.docMeta(id)?.title;
+		const formatOf = (id: number) => session?.docMeta(id)?.format;
+		session?.loadMetas(ids);
+		const w = render(t`<iam-subpage .ids=${ids} .src=${session?.key.src} .formatOf=${formatOf} .titleOf=${titleOf} .metaOf=${(id: number) => session?.docMeta(id)} .addSubPage=${actions?.addSubPage} .removeSubPage=${actions?.removeSubPage} .docSearch=${actions?.docSearch}></iam-subpage>`, article, { before });
 		return () => w.dispose();
 	},
 };

@@ -59,20 +59,16 @@ describe('entities are separate signals', () => {
 });
 
 describe('DocStore', () => {
-	it('derives the current doc and status', () => {
+	it('keeps the status of each doc, and a new status starts editable', () => {
 		const s = new DocStore();
 		s.metas.upsert(meta(1));
 		s.contents.upsert(content(1));
-		expect(s.currentMeta.get()).toBeUndefined();
-		s.currentId.set(1);
-		expect(s.currentMeta.get()!.id).toBe(1);
-		expect(s.currentContentText.get()).toBe('c1');
-		expect(s.isStoreDirty.get()).toBe(false);
-		s.upsertStatus({ isStoreDirty: true });
-		expect(s.isStoreDirty.get()).toBe(true);
-		expect(s.isEditable.get()).toBe(true); // a new status starts editable
+		expect(s.statusOf(1)).toBeUndefined();
+		s.upsertStatus({ isStoreDirty: true }, 1);
+		expect(s.statusOf(1)?.isStoreDirty).toBe(true);
+		expect(s.statusOf(1)?.isEditable).toBe(true);
+		expect(s.statusOf(2)).toBeUndefined(); // another doc is not affected
 		s.delete(1);
-		expect(s.currentMeta.get()).toBeUndefined();
 		expect(s.statuses.hasKey(1)).toBe(false);
 	});
 	it('sorts metas by update date, newest first', () => {
@@ -117,11 +113,9 @@ describe('StoreCache', () => {
 
 	it('createDraft adds a draft; create replaces it with the real doc', async () => {
 		cache.createDraft();
-		expect(store.currentId.get()).toBe(NEW_DOC_ID);
 		expect(store.contents.hasKey(NEW_DOC_ID)).toBe(true);
 		next.create.mockResolvedValue({ meta: meta(5), content: content(5) } satisfies Doc);
 		await cache.create('# T', 'md');
-		expect(store.currentId.get()).toBe(5);
 		expect(store.contents.hasKey(NEW_DOC_ID)).toBe(false);
 		expect(store.getMeta(5)).toBeTruthy();
 		expect(store.statuses.peekByKey(5)?.isEditable).toBe(true);

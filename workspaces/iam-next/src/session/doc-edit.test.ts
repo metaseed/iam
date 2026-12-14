@@ -70,6 +70,23 @@ describe('createDocEdit', () => {
 		expect(e.error.get()).toBeUndefined();
 	});
 
+	it('text typed while a save runs is kept and still counts as unsaved', async () => {
+		const e = createDocEdit({ store, storeCache: cache, id: 5 });
+		e.edit('first');
+		let release!: () => void;
+		next.update.mockImplementationOnce(async (m: DocMeta, c: DocContent): Promise<Doc> => {
+			await new Promise<void>((r) => (release = r));
+			return { meta: m, content: { ...c, sha: 's2' } };
+		});
+		const saving = e.save();
+		await vi.advanceTimersByTimeAsync(0);
+		e.text.set('first and more');
+		release();
+		await saving;
+		expect(e.text.get()).toBe('first and more');
+		expect(e.unsaved.get()).toBe(true);
+	});
+
 	it('dispose keeps the text of an existing doc', async () => {
 		const e = createDocEdit({ store, storeCache: cache, id: 5 });
 		e.edit('typed just before leaving');

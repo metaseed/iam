@@ -2,10 +2,10 @@
 // native `<details>` (styles in `@std-ui/components` base.css, keys from its `treeKeys`), each node a link to its doc. Children are read
 // when a node is first opened. No Web Awesome.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
-import { getAllCaches } from '../caches.ts';
+import { repos } from '../services/repos.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { treeKeys } from '@std-ui/components';
-import { createDocTree, type DocTree } from './doc-tree.ts';
+import type { DocTree } from './doc-tree.ts';
 import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 /** The doc whose sub pages form the tree (as the old app). */
@@ -34,9 +34,9 @@ export class DocTreeView extends UIElement {
 		this.onDisconnect(treeKeys(this));
 		if (this.#started) return;
 		this.#started = true;
-		void getAllCaches().then((all) => {
+		void repos.all().then((all) => {
 			this.#default = all[0]?.key ?? '';
-			const trees = all.map(({ key, store, storeCache }) => ({ key, tree: createDocTree({ store, storeCache, rootId: TREE_ROOT_ID }) }));
+			const trees = all.map((repo) => ({ key: repo.key, tree: repo.docTree(TREE_ROOT_ID) }));
 			this.#trees.set(trees);
 			for (const { tree } of trees) void tree.load();
 		}, (e) => console.error('doc tree: caches', e));

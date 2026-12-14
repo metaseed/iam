@@ -3,7 +3,7 @@
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
-import { isSignedIn } from '../github/auth.ts';
+import { signedIn } from '../github/auth.ts';
 import type { MergedHit, MergedSearch } from './merged-search.ts';
 import type { TextMatch } from './search.ts';
 import { progressBar, resultsSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
@@ -106,7 +106,7 @@ export class DocSearch extends UIElement {
 						@input=${(e: Event) => this.#type(search, (e.target as HTMLInputElement).value)}
 						@keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') { clearTimeout(this.#timer); void search.text(this.typed.peek()); } }} />`}
 				<p class="status" role="status">${search.searching.get() ? (results.length ? 'Checking remote sources…' : 'Searching…') : search.searched.get() ? (results.length ? `Found ${results.length} item${results.length === 1 ? '' : 's'}.` : 'Found nothing.') : ''}</p>
-				${search.error.get() ? t`<p class="warning" role="status">GitHub search failed: ${describeError(search.error.get(), { signedIn: isSignedIn() })} Showing what is on this device.</p>` : null}
+				${search.error.get() ? t`<p class="warning" role="status">GitHub search failed: ${describeError(search.error.get(), { signedIn: signedIn.get() })} Showing what is on this device.</p>` : null}
 				${search.searching.get() ? (results.length ? progressBar('Searching remote sources') : resultsSkeleton()) : null}
 				<ul>${results.map((r) => this.#card(search, r))}</ul>`;
 		};

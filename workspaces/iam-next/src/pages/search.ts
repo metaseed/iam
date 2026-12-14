@@ -2,9 +2,8 @@
 // `?tag=<name>` lists the docs with a tag (the link of a tag chip in a doc). The box and the results are `<iam-doc-search>`.
 import { css, effect, state, t, tag, UIElement } from '@std-ui/core';
 import { searchParam } from '@std-ui/router';
-import { getAllCaches } from '../caches.ts';
+import { repos } from '../services/repos.ts';
 import { createMergedSearch, type MergedSearch } from '../search/merged-search.ts';
-import { searchPart } from '../search/docs-search.ts';
 import '../search/doc-search.ts';
 import { pageStyles } from '../ui/page-styles.ts';
 import '@std-ui/components';
@@ -48,7 +47,7 @@ export class SearchPage extends UIElement {
 			this.#watch(kept);
 			return;
 		}
-		void getAllCaches().then((all) => this.#watch(createMergedSearch(all.map(searchPart))), (e) => console.error('search: caches', e));
+		void repos.all().then((all) => this.#watch(createMergedSearch(all.map((r) => r.searchPart()))), (e) => console.error('search: caches', e));
 	}
 
 	/** The tags manager with the tag of this page selected (its editor is open). */

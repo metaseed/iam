@@ -1,15 +1,15 @@
 // `<iam-doc-notice>`: the notices above a doc, the most important first (the doc itself is always shown, from the
 // local copy). It groups what the doc view used to hold itself: the priority rule and the messages.
 //
-//   <iam-doc-notice .store=${store} .docId=${id} .error=${loadError}></iam-doc-notice>
+//   <iam-doc-notice .repo=${repo} .docId=${id} .error=${loadError}></iam-doc-notice>
 //
-// The element reads the store and the online state as signals, so it updates alone; the page only passes the store, the id
+// The element reads the repo and the online state as signals, so it updates alone; the page only passes the repo, the id
 // and the load error. Light DOM, like the pages: the `.callout` styles are the app's.
 import { computed, map, state, t, tag, UIElement, type TemplateResult } from '@std-ui/core';
-import { isSignedIn } from '../github/auth.ts';
+import { signedIn } from '../github/auth.ts';
 import { describeError } from '../lib/errors.ts';
 import { isOnline } from '../lib/online.ts';
-import type { DocStore } from '../store/doc-store.ts';
+import type { Repo } from '../repo/repo.ts';
 
 type Kind = 'deleted' | 'syncing' | 'unsaved' | 'offline' | 'stale';
 
@@ -26,8 +26,8 @@ interface Facts {
 
 @tag('iam-doc-notice')
 export class DocNoticeElement extends UIElement {
-	/** The doc store; set with a `.store=` binding. */
-	readonly store = state<DocStore | undefined>(undefined);
+	/** Where the doc is kept; set with a `.repo=` binding. */
+	readonly repo = state<Repo | undefined>(undefined);
 	/** The doc's id; set with a `.docId=` binding. */
 	readonly docId = state(NaN);
 	/** The error of the last load, if any; set with a `.error=` binding. */
@@ -36,18 +36,18 @@ export class DocNoticeElement extends UIElement {
 	protected override template() {
 		// the notices that apply, the most important first; they live in signals, so the page template is not re-run
 		const facts = computed<Facts>(() => {
-			const store = this.store.get();
+			const repo = this.repo.get();
 			const id = this.docId.get();
-			const status = store?.statuses.getByKey(id);
+			const status = repo?.status(id);
 			return {
-				deleted: store?.contents.getByKey(id)?.isDeleted,
+				deleted: repo?.content(id)?.isDeleted,
 				syncing: status?.isSyncing,
 				unsaved: status?.isDbDirty || status?.isStoreDirty,
 				online: isOnline().get(),
 				loadError: this.error.get(),
 			};
 		});
-		const staleReason = computed(() => describeError(this.error.get(), { signedIn: isSignedIn() }));
+		const staleReason = computed(() => describeError(this.error.get(), { signedIn: signedIn.get() }));
 
 		const messages: Record<Kind, () => TemplateResult> = {
 			deleted: () => t`<p class="callout danger doc-notice">This doc was deleted.</p>`,

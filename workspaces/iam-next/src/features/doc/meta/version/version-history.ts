@@ -4,6 +4,10 @@ import type { Commit } from '../../../../github/model.ts';
 
 const fmtTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+const fmtUtc = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+/** The tooltip of a time: the same moment in UTC, which is how a "restore version of ..." note names a version. */
+const utcTitle = (d: Date): string => `${fmtUtc.format(d).replace(/\s/g, ' ')} UTC`;
+
 /** The app writes "<message>, change: <note>" for saves that have a change note; the rest are other commits. */
 export const isChangeCommit = (c: Commit): boolean => /, change:.*/.test(c.commit.message);
 
@@ -51,7 +55,7 @@ export class VersionHistory extends UIElement {
 					<a class="msg" href=${c.html_url} target="_blank" rel="noopener" @click=${onOpen}>${c.commit.message}</a>
 					<a class="diff" href=${c.html_url} target="_blank" rel="noopener" title="Show the diff on GitHub">Diff</a>
 				</div>
-				<div class="meta">${`${time} ${c.commit.author.name}`.trim()}</div>
+				<div class="meta">${time ? t`<time datetime=${when.toISOString()} title=${utcTitle(when)}>${time}</time> ` : null}${c.commit.author.name}</div>
 			</li>`;
 		};
 		return () => t`

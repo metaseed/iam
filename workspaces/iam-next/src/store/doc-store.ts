@@ -4,11 +4,10 @@ import { computed, state } from '@std-ui/core';
 import type { DirtyDocument, DocContent, DocMeta } from '../cache/model.ts';
 import type { SearchHit } from '../cache/github-cache.ts';
 import { store } from '@std-ui/ext';
+import { SyncStatus } from './sync-status.ts';
 
 export interface DocStatus {
 	id: number;
-	/** The editor has changes that are not in the store yet. */
-	isEditorDirty?: boolean;
 	/** The store has changes that are not in IndexedDB yet. */
 	isStoreDirty?: boolean;
 	/** IndexedDB has changes that are not on GitHub yet. */
@@ -44,38 +43,22 @@ export class DocStore {
 	readonly dirty = store<StoreDirtyDoc[]>([], { depth: 1, key: (d) => d.id });
 	readonly tags = store<Tag[]>([], { depth: 1, key: (t) => t.name });
 
-	readonly currentId = state<number | undefined>(undefined);
 	/** Highest id of the list that is loaded (`Number.MAX_VALUE`: nothing newer); undefined: initial. */
 	readonly idRangeHigh = state<number | undefined>(undefined);
 	/** Lowest id that is loaded, exclusive (undefined: nothing older / not loaded). */
 	readonly idRangeLow = state<number | undefined>(undefined);
 	readonly searchResult = state<SearchHit[]>([]);
 
-	readonly currentMeta = computed(() => {
-		const id = this.currentId.get();
-		return id === undefined ? undefined : this.metas.getByKey(id);
-	});
-	readonly currentContent = computed(() => {
-		const id = this.currentId.get();
-		return id === undefined ? undefined : this.contents.getByKey(id);
-	});
-	readonly currentStatus = computed(() => {
-		const id = this.currentId.get();
-		return id === undefined ? undefined : this.statuses.getByKey(id);
-	});
-	readonly currentContentText = computed(() => this.currentContent.get()?.content);
-	readonly isStoreDirty = computed(() => !!this.currentStatus.get()?.isStoreDirty);
-	readonly isEditorDirty = computed(() => !!this.currentStatus.get()?.isEditorDirty);
-	readonly isEditable = computed(() => !!this.currentStatus.get()?.isEditable);
-	readonly isDbDirty = computed(() => !!this.currentStatus.get()?.isDbDirty);
-	readonly isSyncing = computed(() => !!this.currentStatus.get()?.isSyncing);
+	/** The sync status of one doc (reactive); a doc open in a page reads it through its session, not through a global "current doc". */
+	statusOf = (id: number): DocStatus | undefined => this.statuses.getByKey(id);
+	/** The steps a doc goes through on its way to GitHub (see sync-status.ts). */
+	readonly sync = new SyncStatus(this);
 
 	getMeta = (id: number): DocMeta | undefined => this.metas.peekByKey(id);
 	getContent = (id: number): DocContent | undefined => this.contents.peekByKey(id);
 
-	/** Merges into the status of `id` (default: the current doc); a new status starts editable. */
-	upsertStatus(status: Partial<DocStatus>, id = this.currentId.peek()): void {
-		if (id === undefined) return;
+	/** Merges into the status of `id`; a new status starts editable. */
+	upsertStatus(status: Partial<DocStatus>, id: number): void {
 		const old = this.statuses.peekByKey(id);
 		this.statuses.upsert({ ...(old ?? { id, isEditable: true }), ...status, id });
 	}

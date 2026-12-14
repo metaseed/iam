@@ -7,18 +7,15 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 type Item = { isDeleted?: boolean };
 type Status = { isSyncing?: boolean; isDbDirty?: boolean; isStoreDirty?: boolean };
 
-/** A store with just what the notice reads. */
-function fakeStore(item?: Item, status?: Status) {
-	return {
-		contents: { getByKey: () => item },
-		statuses: { getByKey: () => status },
-	} as unknown as DocNoticeElement['store'] extends { get(): infer S } ? S : never;
+/** A repo with just what the notice reads. */
+function fakeRepo(item?: Item, status?: Status) {
+	return { content: () => item, status: () => status } as unknown as NonNullable<ReturnType<DocNoticeElement['repo']['get']>>;
 }
 
 async function make(item?: Item, status?: Status, error?: unknown): Promise<DocNoticeElement> {
 	const el = document.createElement('iam-doc-notice') as DocNoticeElement;
 	document.body.append(el);
-	el.store.set(fakeStore(item, status));
+	el.repo.set(fakeRepo(item, status));
 	el.docId.set(1);
 	el.error.set(error);
 	await tick();

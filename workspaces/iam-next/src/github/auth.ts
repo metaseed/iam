@@ -3,7 +3,7 @@
 // The Angular app shipped an XOR-obfuscated personal access token inside the bundle. That is not secret, so it is
 // NOT copied here. Credentials are entered once (e.g. on the `me` page) and kept in localStorage; without them the
 // app is read-only through the public raw endpoint.
-import { state, type ReadableSignal } from '@std-ui/core';
+import { computed, state, type ReadableSignal } from '@std-ui/core';
 
 export interface Credentials {
 	name: string;
@@ -29,7 +29,7 @@ const current = state<Credentials | undefined>(load());
 
 export const credentials: ReadableSignal<Credentials | undefined> = current;
 /** Signed in with a token, so writes and the authenticated API are possible. */
-export const isSignedIn = (): boolean => current.get() !== undefined;
+export const signedIn: ReadableSignal<boolean> = computed(() => current.get() !== undefined);
 
 export function signIn(c: Credentials): void {
 	current.set(c);

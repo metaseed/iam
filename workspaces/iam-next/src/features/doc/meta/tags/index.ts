@@ -6,9 +6,11 @@ import './tags.ts';
 export const tags: Feature = {
 	name: 'tags',
 	widgetTags: ['iam-tags'],
-	widget: (article, { meta, tag, tags: actions, removeTag, docSearch }, before) => {
-		if (!meta.tag?.length && !actions?.addTag) return;
-		const w = render(t`<iam-tags .names=${meta.tag ?? []} .lookup=${tag} .actions=${actions} .removeTag=${removeTag} .docSearch=${docSearch}></iam-tags>`, article, { before });
+	widget: (article, { meta, session }, before) => {
+		const actions = session?.actions;
+		if (!meta.tag?.length && !actions?.tags.addTag) return;
+		const lookup = (name: string) => session?.tag(name);
+		const w = render(t`<iam-tags .names=${meta.tag ?? []} .lookup=${lookup} .actions=${actions?.tags} .removeTag=${actions?.removeTag} .docSearch=${actions?.docSearch}></iam-tags>`, article, { before });
 		return () => w.dispose();
 	},
 };
