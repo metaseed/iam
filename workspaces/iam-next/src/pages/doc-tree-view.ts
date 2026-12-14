@@ -6,6 +6,7 @@ import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { treeKeys } from '@std-ui/components';
 import { createDocTree, type DocTree } from './doc-tree.ts';
+import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
 
 /** The doc whose sub pages form the tree (as the old app). */
 export const TREE_ROOT_ID = 1;
@@ -76,7 +77,7 @@ export class DocTreeView extends UIElement {
 	protected override template() {
 		return () => {
 			const trees = this.#trees.get();
-			if (!trees) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			if (!trees) return pageSkeleton();
 			const many = trees.length > 1;
 			const none = trees.every(({ tree }) => !tree.meta(tree.rootId) && !tree.loading.get());
 			if (none) return t`<p>No tree: doc ${String(TREE_ROOT_ID)} could not be read.</p>`;

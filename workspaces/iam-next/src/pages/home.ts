@@ -21,6 +21,7 @@ import '../ui/doc-card.ts';
 import { sourceLabel } from '../lib/source-label.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
+import { cardsSkeleton, pageSkeleton } from '../ui/skeleton/skeleton.ts';
 
 const MORE_MARGIN = '400px';
 
@@ -137,7 +138,7 @@ export class HomePage extends UIElement {
 	protected override template() {
 		return () => {
 			const list = this.#list.get();
-			if (!list) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			if (!list) return pageSkeleton();
 			const hidden = this.#pending.get();
 			const docs = list.docs.get().filter((d) => !hidden.has(docRef(d.src, d.meta.id)));
 			const failed = list.error.get();
@@ -151,10 +152,10 @@ export class HomePage extends UIElement {
 				</div>
 				<h1>Home</h1>
 				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: isSignedIn() })}</p>` : null}
-				<div class="doc-cards">${docs.map((d) => this.#card(list, d))}</div>
+				<div class="doc-cards" aria-busy=${list.loading.get() && !docs.length ? 'true' : 'false'}>${list.loading.get() && !docs.length ? cardsSkeleton() : docs.map((d) => this.#card(list, d))}</div>
 				${list.loaded.get() && !docs.length && !failed ? t`<p>No docs yet.</p>` : null}
 				<div class="list-end">
-					${list.loadingMore.get() || (list.loading.get() && !docs.length)
+					${list.loadingMore.get()
 						? t`<span class="spinner" role="status" aria-label="Loading"></span>`
 						: list.exhausted.get() || !docs.length
 							? null

@@ -10,6 +10,7 @@ import { createMergedSearch, type MergedSearch } from '../search/merged-search.t
 import { searchPart } from '../search/docs-search.ts';
 import { randomColor } from './tag-color.ts';
 import type { TagManagerActions } from './types.ts';
+import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
 
 /** What the manager dialog may do for one source: everything, a new tag gets a random color. */
 const managerActions = (actions: TagActions): TagManagerActions => ({
@@ -76,7 +77,7 @@ export class TagsCloud extends UIElement {
 	protected override template() {
 		return () => {
 			const sources = this.#sources.get();
-			if (!sources) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			if (!sources) return pageSkeleton();
 			if (!sources.length) return t`<p>No data source.</p>`;
 			const many = sources.length > 1;
 			return t`${sources.map(({ key, actions, manager, docSearch }) => t`${many ? t`<h3 class="source">${key}</h3>` : null}

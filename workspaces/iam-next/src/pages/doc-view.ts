@@ -18,6 +18,7 @@ import type { DocMeta } from '../cache/model.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { renderMarkdown } from '../markdown/render.ts';
 import { resource, type Resource } from '../lib/resource.ts';
+import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
 
 @tag('iam-doc-view')
 export class DocView extends UIElement {
@@ -173,7 +174,7 @@ export class DocView extends UIElement {
 			if (!load) return;
 			const value = this.#rendered?.get();
 			if (load.error.get() && !value) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}<br><small>${errorDetail(load.error.get())}</small></p>`;
-			if (!value) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			if (!value) return pageSkeleton();
 			return t`
 				<iam-doc-notice .store=${this.#store} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
 				${this.ver ? oldVersionBanner(this.ver, this.docId) : null}

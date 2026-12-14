@@ -37,6 +37,7 @@ import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap }
 import '../ui/editor/iam-editor.ts';
 import type { IamEditor } from '../ui/editor/iam-editor.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
+import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
 
 /** Toolbar buttons: icon name (or plain text when there is no icon), accessible name (with the shortcut), command. */
 const tools: Array<[string, string, (v: EditorView) => boolean]> = [
@@ -432,7 +433,7 @@ export class DocEditView extends UIElement {
 			if (!load) return;
 			const edit = this.#edit.get();
 			if (load.error.get() && !edit) return t`<p class="callout danger" role="alert">${describeError(load.error.get(), { signedIn: isSignedIn() })}</p>`;
-			if (!edit) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
+			if (!edit) return pageSkeleton();
 			const doc = edit.isNew ? '' : docHref('doc', this.docId, this.format ?? 'md', this.src);
 			return t`
 				<div class="head">
