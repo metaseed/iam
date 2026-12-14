@@ -63,6 +63,22 @@ md.core.ruler.push('heading_ids', (state) => {
 	});
 });
 
+// Container tags that a raw html block may open and close in different blocks, e.g. `<details>` ... markdown ... `</details>`.
+const CONTAINERS = new Set(['details', 'div', 'section', 'article', 'aside', 'nav', 'header', 'footer', 'main', 'figure', 'fieldset', 'form', 'center', 'dl', 'table', 'ul', 'ol', 'blockquote']);
+
+/** Updates the stack of open container tags with the tags of a raw html block (a closing tag closes the nearest open one of its name). */
+export function trackOpenTags(html: string, stack: string[]): void {
+	for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-z][a-z0-9-]*)\b[^>]*?(\/?)>/gi)) {
+		const name = m[2]!.toLowerCase();
+		if (!CONTAINERS.has(name) || m[3]) continue;
+		if (!m[1]) stack.push(name);
+		else {
+			const at = stack.lastIndexOf(name);
+			if (at >= 0) stack.length = at;
+		}
+	}
+}
+
 /**
  * Renders the whole body once, then returns the html of each top-level block (paragraph, list, fence, ...) in
  * order. Rendering the whole doc first keeps footnotes, reference links and definition lists working; only the
@@ -80,11 +96,15 @@ export function renderBlocks(source: string, hostEnv: RenderEnv = {}): { blocks:
 	let start = 0;
 	// markdown-it-footnote gives the tokens inside its section level 0 too; keep the whole section as one block
 	let inFootnotes = false;
+	// A raw html block can open a container that a later block closes (`<details>` ... markdown ... `</details>`): the
+	// blocks in between stay in one block, or the DOM would close the container early and show its content outside.
+	const open: string[] = [];
 	tokens.forEach((token, i) => {
 		if (token.type === 'footnote_block_open') inFootnotes = true;
 		const closes = token.type === 'footnote_block_close';
 		if (closes) inFootnotes = false;
-		if ((closes || !inFootnotes) && token.level === 0 && token.nesting <= 0) {
+		if (token.type === 'html_block' && token.level === 0) trackOpenTags(token.content, open);
+		if ((closes || !inFootnotes) && token.level === 0 && token.nesting <= 0 && !open.length) {
 			const map = tokens.slice(start, i + 1).find((tk) => tk.map)?.map;
 			// never before the previous block: the footnote section's inner tokens report lines out of order
 			lines.push(Math.max(lines[lines.length - 1] ?? 0, map ? toSource(map[0]) : 0));

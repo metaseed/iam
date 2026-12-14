@@ -27,8 +27,11 @@ export const markdownStyles = css`
 	th, td { padding: .4em .8em; border: 1px solid var(--ui-divider); }
 	th { background: var(--ui-surface-2); font-weight: 500; }
 	code { font-family: var(--ui-font-code); font-size: .875rem; padding: .1em .3em; border-radius: var(--ui-radius-s); background: var(--ui-divider); white-space: pre-wrap; }
+	/* indented code (no fence): one block with a background, not a chip per line; fences are drawn by \`.markdown-code\` */
+	:not(.markdown-code) > pre { margin-block: 0 1em; padding: .6rem .8rem; overflow-x: auto; line-height: 1.5; background: var(--ui-surface-2); border-radius: var(--ui-radius-m); }
+	:not(.markdown-code) > pre > code { display: block; padding: 0; border-radius: 0; background: none; white-space: pre; }
 	kbd { display: inline-block; padding: 3px 5px; font-size: 11px; line-height: 10px; vertical-align: middle; color: var(--ui-on-surface); background: var(--ui-surface-2); border: 1px solid var(--ui-outline); border-bottom-width: 2px; border-radius: 3px; }
-	mark { background: color-mix(in srgb, var(--ui-warning) 30%, transparent); color: inherit; }
+	mark { background: #ff0; color: #000; }
 	ins::before { content: '\\21b1'; font-size: .8rem; }
 	ins::after { content: '\\21b0'; font-size: .8rem; }
 

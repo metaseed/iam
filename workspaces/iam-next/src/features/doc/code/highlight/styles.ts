@@ -10,8 +10,10 @@ export const styles = css`
 	.markdown-code .code-button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--ui-on-surface-muted); padding: .3rem; min-width: 0; min-height: 0; cursor: pointer; border-radius: 4px; }
 	.markdown-code .code-button svg { width: 20px; height: 20px; }
 	.markdown-code .code-button:hover { color: var(--ui-on-surface); }
-	.markdown-code pre { position: relative; margin: 0; padding: .6rem .8rem; overflow-x: auto; line-height: 1.5; background: var(--ui-surface-2); font-family: var(--ui-font-code); }
-	.markdown-code pre code { padding: 0; background: none; white-space: pre; font-family: var(--ui-font-code); }
+	/* The font size is set on the pre (not the code): the highlight bands below are sized in \`em\` of the pre, so they only
+	   line up with the code lines when both use the same font size. */
+	.markdown-code pre { position: relative; margin: 0; padding: .6rem .8rem; overflow-x: auto; font-size: .875rem; line-height: 1.5; background: var(--ui-surface-2); font-family: var(--ui-font-code); }
+	.markdown-code pre code { padding: 0; background: none; white-space: pre; font-family: var(--ui-font-code); font-size: inherit; }
 	.markdown-code.code-wrapped pre code { white-space: pre-wrap; }
 	/* line numbers: a counter per block, so a wrapped line is numbered once; the root class \`code-no-numbers\` turns them off */
 	.markdown-code code { counter-reset: code-line; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, slugify, splitHeadMeta } from './render.ts';
+import { renderBlocks, renderMarkdown, slugify, splitHeadMeta } from './render.ts';
 
 describe('splitHeadMeta', () => {
 	it('parses the leading yaml block', () => {
@@ -38,5 +38,28 @@ describe('heading ids', () => {
 	it('slugify falls back for symbol-only headings', () => {
 		expect(slugify('  A  b! ')).toBe('a-b');
 		expect(slugify('!!!')).toBe('section');
+	});
+});
+
+describe('renderBlocks with raw html containers', () => {
+	const src = '# T\n\n<details>\n<summary>Click</summary>\n\n## Heading\n\n1. a\n2. b\n\n</details>\n\nafter';
+
+	it('keeps a <details> and the markdown inside it in one block', () => {
+		const { blocks } = renderBlocks(src);
+		const details = blocks.find((b) => b.includes('<details>'))!;
+		expect(details).toContain('</details>');
+		expect(details).toContain('<h2');
+		expect(details).toContain('<li>b</li>');
+		expect(blocks.at(-1)).toContain('after');
+	});
+
+	it('still joins to the same html as renderMarkdown', () => {
+		expect(renderBlocks(src).blocks.join('')).toBe(renderMarkdown(src).html);
+	});
+
+	it('splits again once the container is closed, and ignores comments and self-closed tags', () => {
+		expect(renderBlocks('<div>x</div>\n\nb\n\nc').blocks).toHaveLength(3);
+		expect(renderBlocks('<!-- <div> -->\n\nb\n\nc').blocks).toHaveLength(3);
+		expect(renderBlocks('<div/>\n\nb').blocks).toHaveLength(2);
 	});
 });
