@@ -6,6 +6,7 @@ import { describeError } from '../lib/errors.ts';
 import { isSignedIn } from '../github/auth.ts';
 import type { MergedHit, MergedSearch } from './merged-search.ts';
 import type { TextMatch } from './search.ts';
+import { progressBar, resultsSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 /** The old search waited this long after the last key. */
 const DEBOUNCE_MS = 800;
@@ -28,7 +29,7 @@ const SOURCE_LABEL = { store: 'this device', netFile: 'GitHub file', netIssue: '
 @tag('iam-doc-search')
 export class DocSearch extends UIElement {
 	static override shadowRootOptions = { mode: 'open' } as const;
-	static override styles = css`
+	static override styles = [skeletonStyles, css`
 		:host { display: block; }
 		/* in a dialog: the box and status stay, only the result list scrolls */
 		:host([scroll]) { display: flex; flex-direction: column; max-height: calc(90vh - 9rem); }
@@ -48,7 +49,7 @@ export class DocSearch extends UIElement {
 		em { font-style: normal; background: color-mix(in srgb, var(--ui-warning) 30%, transparent); }
 		.status { color: var(--ui-on-surface-muted); }
 		.warning { color: var(--ui-warning); }
-	`;
+	`];
 
 	/** The search to show (state, so the box draws when a page sets it after the element exists). */
 	readonly search = state<MergedSearch | undefined>(undefined);
@@ -104,8 +105,9 @@ export class DocSearch extends UIElement {
 					: t`<input type="search" placeholder="Search the docs" aria-label="Search the docs" .value=${this.typed.get()}
 						@input=${(e: Event) => this.#type(search, (e.target as HTMLInputElement).value)}
 						@keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') { clearTimeout(this.#timer); void search.text(this.typed.peek()); } }} />`}
-				<p class="status" role="status">${search.searching.get() ? 'Searching…' : search.searched.get() ? (results.length ? `Found ${results.length} item${results.length === 1 ? '' : 's'}.` : 'Found nothing.') : ''}</p>
+				<p class="status" role="status">${search.searching.get() ? (results.length ? 'Checking remote sources…' : 'Searching…') : search.searched.get() ? (results.length ? `Found ${results.length} item${results.length === 1 ? '' : 's'}.` : 'Found nothing.') : ''}</p>
 				${search.error.get() ? t`<p class="warning" role="status">GitHub search failed: ${describeError(search.error.get(), { signedIn: isSignedIn() })} Showing what is on this device.</p>` : null}
+				${search.searching.get() ? (results.length ? progressBar('Searching remote sources') : resultsSkeleton()) : null}
 				<ul>${results.map((r) => this.#card(search, r))}</ul>`;
 		};
 	}

@@ -21,13 +21,14 @@ import '../ui/doc-card.ts';
 import { sourceLabel } from '../lib/source-label.ts';
 import { createDocList } from './doc-list.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
-import { cardsSkeleton, pageSkeleton } from '../ui/skeleton/skeleton.ts';
+import { cardsSkeleton, pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 const MORE_MARGIN = '400px';
 
 @tag('iam-home')
 export class HomePage extends UIElement {
 	static override styles = [
+		skeletonStyles,
 		pageStyles,
 		css`
 			:host { max-width: 90rem; }

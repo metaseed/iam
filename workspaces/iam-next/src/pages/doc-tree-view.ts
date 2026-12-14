@@ -6,14 +6,14 @@ import { getAllCaches } from '../caches.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { treeKeys } from '@std-ui/components';
 import { createDocTree, type DocTree } from './doc-tree.ts';
-import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
+import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 /** The doc whose sub pages form the tree (as the old app). */
 export const TREE_ROOT_ID = 1;
 
 @tag('iam-doc-tree')
 export class DocTreeView extends UIElement {
-	static override styles = css`
+	static override styles = [skeletonStyles, css`
 		:host { display: block; }
 		.root { display: block; margin-bottom: var(--ui-space-3); font-weight: 500; }
 		.root a { color: inherit; }
@@ -22,7 +22,7 @@ export class DocTreeView extends UIElement {
 		.tree .loading { padding: 0 var(--ui-space-2); color: var(--ui-on-surface-muted); }
 		.tree a { color: inherit; text-decoration: none; }
 		.tree a:hover { text-decoration: underline; }
-	`;
+	`];
 
 	/** One tree per source (root doc 1 of each), stacked; the default source is first. */
 	readonly #trees = state<readonly { key: string; tree: DocTree }[] | undefined>(undefined);
@@ -65,7 +65,7 @@ export class DocTreeView extends UIElement {
 	#section(src: string, tree: DocTree, many: boolean) {
 		const root = tree.meta(tree.rootId);
 		// a source without a root doc has no tree: nothing to show, not even its name
-		if (!root) return tree.loading.get() ? t`<span class="spinner" role="status" aria-label="Loading"></span>` : null;
+		if (!root) return tree.loading.get() ? pageSkeleton() : null;
 		// with several sources, a root without sub pages is no tree either
 		if (many && !tree.childIds(tree.rootId).some((c) => c !== tree.rootId)) return null;
 		const heading = many ? t`<h3 class="source">${src}</h3>` : null;

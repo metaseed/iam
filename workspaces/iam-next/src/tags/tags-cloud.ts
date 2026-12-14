@@ -10,7 +10,7 @@ import { createMergedSearch, type MergedSearch } from '../search/merged-search.t
 import { searchPart } from '../search/docs-search.ts';
 import { randomColor } from './tag-color.ts';
 import type { TagManagerActions } from './types.ts';
-import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
+import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 /** What the manager dialog may do for one source: everything, a new tag gets a random color. */
 const managerActions = (actions: TagActions): TagManagerActions => ({
@@ -32,11 +32,11 @@ interface Source {
 
 @tag('iam-tags-cloud')
 export class TagsCloud extends UIElement {
-	static override styles = css`
+	static override styles = [skeletonStyles, css`
 		:host { display: block; }
 		.source { margin: var(--ui-space-4) 0 var(--ui-space-2); font-size: var(--ui-font-size-small); font-weight: 500; color: var(--ui-on-surface-muted); }
 		.source:first-child { margin-top: 0; }
-	`;
+	`];
 
 	/** One manager per source, stacked; the default source is first. */
 	readonly #sources = state<readonly Source[] | undefined>(undefined);

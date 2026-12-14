@@ -10,7 +10,6 @@ import { pageStyles } from '../ui/page-styles.ts';
 import '@std-ui/components';
 import '../ui/icons.ts';
 import { openTagsDialog } from '../tags/tag-dialog.ts';
-import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
 
 @tag('iam-search')
 export class SearchPage extends UIElement {
@@ -70,7 +69,7 @@ export class SearchPage extends UIElement {
 	protected override template() {
 		return () => {
 			const search = this.#search.get();
-			if (!search) return pageSkeleton();
+			if (!search) return t`<span class="spinner center" role="status" aria-label="Loading"></span>`;
 			const filter = this.tagFilter;
 			return t`${filter ? t`<div class="head"><ui-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags(filter)}></button></ui-icon-button></div>` : null}<h1>${filter ? `Tag: ${filter}` : 'Search'}</h1><iam-doc-search sticky .search=${search} .query=${this.q ?? ''} .hideInput=${!!filter}></iam-doc-search>`;
 		};

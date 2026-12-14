@@ -18,11 +18,12 @@ import type { DocMeta } from '../cache/model.ts';
 import { renderedDoc } from '../markdown/rendered.ts';
 import { renderMarkdown } from '../markdown/render.ts';
 import { resource, type Resource } from '../lib/resource.ts';
-import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
+import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 @tag('iam-doc-view')
 export class DocView extends UIElement {
 	static override styles = [
+		skeletonStyles,
 		pageStyles,
 		markdownStyles,
 		...featureStyles(features),

@@ -37,7 +37,7 @@ import { insertCodeBlock, insertLink, setHeading, toggleLinePrefix, toggleWrap }
 import '../ui/editor/iam-editor.ts';
 import type { IamEditor } from '../ui/editor/iam-editor.ts';
 import { createDocEdit, type DocEdit } from './doc-edit.ts';
-import { pageSkeleton } from '../ui/skeleton/skeleton.ts';
+import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 
 /** Toolbar buttons: icon name (or plain text when there is no icon), accessible name (with the shortcut), command. */
 const tools: Array<[string, string, (v: EditorView) => boolean]> = [
@@ -70,6 +70,7 @@ const PREVIEW_DELAY = 300;
 @tag('iam-doc-edit')
 export class DocEditView extends UIElement {
 	static override styles = [
+		skeletonStyles,
 		markdownStyles,
 		...featureStyles(features),
 		css`
