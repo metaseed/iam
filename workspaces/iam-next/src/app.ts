@@ -11,7 +11,7 @@ import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
 import { nav as routing } from './services/nav.ts';
-import { overflowActions, type GlobalActions } from './ui/global-actions.ts';
+import { overflowActions, treeOpen, type GlobalActions } from './ui/global-actions.ts';
 import './ui/global-actions.ts';
 
 /** URL prefix the app is served under, without the trailing slash. */
@@ -56,8 +56,7 @@ export class App extends UIElement {
 	protected override connect(): void {
 		this.classList.add('ui-root');
 		this.onDisconnect(prefetchOnIntent(this, routes, BASE));
-		preloadOnIdle(routes);
-	}
+		preloadOnIdle(routes);	}
 
 	@query<StdRouter>('std-router') routerEl!: StdRouter | null;
 	@query<HTMLElement>('.top-bar') topBar!: HTMLElement | null;
@@ -106,7 +105,14 @@ export class App extends UIElement {
 	}
 
 	protected override template() {
-		return () => t`
+		return () => {
+			if (treeOpen.get()) void import('./pages/doc-tree-view.ts'); // the tree element loads on first open (cached after)
+			return this.#render();
+		};
+	}
+
+	#render() {
+		return t`
 			<header class="top-bar">
 				<ui-icon-button icon=${this.#menuOpen.get() ? 'close' : 'menu'} label=${this.#menuOpen.get() ? 'Close menu' : 'Open menu'}><button type="button" id="menu" aria-expanded=${String(this.#menuOpen.get())} data-swapped=${this.#menuTouched.get() ? '' : null} @click=${() => this.#toggleMenu()}></button></ui-icon-button>
 				<a class="title" href="/home" title="Go to home">IAM</a>
@@ -118,6 +124,10 @@ export class App extends UIElement {
 
 			<ui-drawer placement="start" label="Menu" modeless .isOpen=${bind(this.#menuOpen)}>
 				<ui-menu .items=${this.#menuItems} .current=${this.#path} @ui-select=${() => this.#menuOpen.set(false)}></ui-menu>
+			</ui-drawer>
+
+			<ui-drawer placement="end" label="Doc tree" modeless .isOpen=${bind(treeOpen)}>
+				${treeOpen.get() ? t`<iam-doc-tree @click=${(e: Event) => (e.target as Element).closest?.('a') && treeOpen.set(false)}></iam-doc-tree>` : null}
 			</ui-drawer>
 
 			<std-router>

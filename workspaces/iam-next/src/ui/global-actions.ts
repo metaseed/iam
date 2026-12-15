@@ -1,7 +1,7 @@
 // <iam-global-actions>: the buttons that are on every page, at the right end of the app's top bar: doc tree, tags, search, theme.
 //
 // It owns what belongs to them: opening the tree and tags panels (and showing the button of the open one as pressed), the
-// active mark on Search, hiding tree and tags on handsets, isHandset (the menu offers them then, through `openTree` / `openTags`),
+// active mark on Search, hiding tree and tags on handsets, isHandset (the menu offers them then, through `treeOpen` / `openTags`),
 // and publishing `--iam-bar-end` (how far the group reaches from the right edge) for <iam-page-actions>.
 import { isHandset, panel } from '@std-ui/components';
 import { css, state, t, tag, UIElement } from '@std-ui/core';
@@ -10,6 +10,9 @@ import { openTagsDialog } from '../tags/tag-dialog.ts';
 
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+/** The doc tree drawer is open (the app shell shows the drawer, the bar button shows pressed). */
+export const treeOpen = state(false);
 
 /** A button that opens a panel: in the bar on wide screens, in the menu on handsets. */
 export interface PanelAction {
@@ -20,7 +23,7 @@ export interface PanelAction {
 }
 
 const PANEL_ACTIONS: readonly PanelAction[] = [
-	{ id: 'tree', icon: 'tree', label: 'Doc tree', run: (host) => host.openTree() },
+	{ id: 'tree', icon: 'tree', label: 'Doc tree', run: () => treeOpen.update((open) => !open) }, // a side drawer under the bar, rendered by the app shell
 	{ id: 'tags', icon: 'tag', label: 'Tags', run: (host) => host.openTags() },
 ];
 
@@ -63,16 +66,6 @@ export class GlobalActions extends UIElement {
 		this.onDisconnect(() => { ro.disconnect(); removeEventListener('resize', publish); });
 	}
 
-	/** The doc tree is a side panel (loaded on first use); a click on a link closes it. */
-	openTree(): void {
-		void import('../pages/doc-tree-view.ts').then(() => {
-			const tree = document.createElement('iam-doc-tree');
-			const sheet = panel(tree, 'Doc tree', 'end');
-			this.#track('tree', sheet);
-			tree.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
-		});
-	}
-
 	openTags(): void {
 		void openTagsDialog().then((sheet) => this.#track('tags', sheet));
 	}
@@ -85,7 +78,7 @@ export class GlobalActions extends UIElement {
 	protected override template() {
 		// The theme toggle is a package element: its icon follows the applied theme.
 		return () => t`
-			${isHandset.get() ? null : PANEL_ACTIONS.map((a) => t`<ui-icon-button icon=${a.icon} label=${a.label}><button type="button" id=${a.id} aria-pressed=${this.#open.get() === a.id ? 'true' : 'false'} @click=${() => a.run(this)}></button></ui-icon-button>`)}
+			${isHandset.get() ? null : PANEL_ACTIONS.map((a) => t`<ui-icon-button icon=${a.icon} label=${a.label}><button type="button" id=${a.id} aria-pressed=${(a.id === 'tree' ? treeOpen.get() : this.#open.get() === a.id) ? 'true' : 'false'} @click=${() => a.run(this)}></button></ui-icon-button>`)}
 			<ui-icon-button icon="search" label="Search"><a href="/search" aria-current=${this.#path.get().startsWith('/search') ? 'page' : null}></a></ui-icon-button>
 			<ui-theme-toggle label="Change theme"></ui-theme-toggle>`;
 	}
