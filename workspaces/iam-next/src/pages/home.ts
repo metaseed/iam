@@ -1,6 +1,6 @@
 // Home: the doc list (newest first), as cards. The route is `keepAlive`: the same element instance is shown again
 // when you come back, so the list, the loaded pages and the scroll position of the list survive navigation.
-// The tags cloud opens in a modal and the doc tree in a side panel (both loaded on first use). Not yet ported:
+// The tags and doc tree buttons live in the app's top bar (all pages). Not yet ported:
 // pull-to-refresh by touch (a button for now).
 //
 // UI: the in-house layer (`@std-ui/components` tokens and base styles, native `<dialog>`), no Web Awesome in this page. The card
@@ -13,10 +13,10 @@ import { repos } from '../services/repos.ts';
 import { docHref } from '../lib/doc-link.ts';
 import { describeError } from '../lib/errors.ts';
 import { signedIn } from '../github/auth.ts';
-import { panel, snackbar, undoable, type PullRefreshEvent } from '@std-ui/components';
+import { snackbar, undoable, type PullRefreshEvent } from '@std-ui/components';
 import '../ui/icons.ts';
+import '../ui/page-actions.ts';
 import '../ui/buttons/new-doc-button.ts';
-import { openTagsDialog } from '../tags/tag-dialog.ts';
 import '../ui/doc-card.ts';
 import { sourceLabel } from '../lib/source-label.ts';
 import { createMergedDocList, docRef, type MergedDoc, type MergedDocList } from './merged-doc-list.ts';
@@ -31,8 +31,6 @@ export class HomePage extends UIElement {
 		pageStyles,
 		css`
 			:host { max-width: 90rem; }
-			/* page actions sit in the app's top bar (fixed over its right side, left of search and theme) */
-			.head { position: fixed; top: 0; right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; gap: 0.25rem; height: calc(var(--ui-touch) + 2 * var(--ui-space-1)); }
 			/* touch screens refresh by pulling down (<ui-pull-refresh>); the button is for mouse and keyboard */
 			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
 			.head button.icon:disabled svg { animation: ui-spin 0.8s linear infinite; }
@@ -44,27 +42,6 @@ export class HomePage extends UIElement {
 	readonly #list = state<MergedDocList | undefined>(undefined);
 	/** Docs waiting out the delete countdown (`src#id`): hidden from the list, not yet deleted. Cancel brings them back. */
 	readonly #pending = state<ReadonlySet<string>>(new Set());
-
-	#openTree(): void {
-		void import('./doc-tree-view.ts').then(() => {
-			const tree = document.createElement('iam-doc-tree');
-			const sheet = panel(tree, 'Doc tree', 'end');
-			this.#track(sheet);
-			tree.addEventListener('click', (e) => (e.target as Element).closest?.('a') && sheet.close());
-		});
-	}
-
-	#openTags(): void {
-		void openTagsDialog().then((sheet) => this.#track(sheet));
-	}
-
-	/** Open tree/tags sheets: home is keep-alive, so they must be closed by hand when the page is left. */
-	readonly #sheets = new Set<{ close(): void }>();
-
-	#track(sheet: { closed: Promise<void>; close(): void }): void {
-		this.#sheets.add(sheet);
-		void sheet.closed.then(() => this.#sheets.delete(sheet));
-	}
 
 	#started = false;
 	#observer?: IntersectionObserver;
@@ -100,7 +77,6 @@ export class HomePage extends UIElement {
 
 	protected override disconnect(): void {
 		this.#observer?.disconnect();
-		for (const sheet of [...this.#sheets]) sheet.close();
 	}
 
 	#setPending(ref: string, on: boolean): void {
@@ -145,11 +121,9 @@ export class HomePage extends UIElement {
 			const failedSources = list.failed.get();
 			return t`
 				<ui-pull-refresh @refresh=${(e: PullRefreshEvent) => { if (!list.loading.peek()) e.detail.wait(list.refresh()); }}></ui-pull-refresh>
-				<div class="head">
-					<ui-icon-button icon="tree" label="Doc tree"><button type="button" @click=${() => this.#openTree()}></button></ui-icon-button>
-					<ui-icon-button icon="tag" label="Tags"><button type="button" @click=${() => this.#openTags()}></button></ui-icon-button>
+				<iam-page-actions class="head">
 					<ui-icon-button class="refresh-btn" icon="refresh" label=${list.loading.get() ? 'Refreshing...' : 'Refresh'}><button type="button" ?disabled=${list.loading.get()} @click=${() => void list.refresh()}></button></ui-icon-button>
-				</div>
+				</iam-page-actions>
 				<h1>Home</h1>
 				${failed ? t`<p class="callout warning" role="status">Could not load the list${list.sources.length > 1 ? ` of ${failedSources.join(', ')}` : ''}${docs.length ? ', showing the saved one' : ''}: ${describeError(failed, { signedIn: signedIn.get() })}</p>` : null}
 				<div class="doc-cards" aria-busy=${list.loading.get() && !docs.length ? 'true' : 'false'}>${list.loading.get() && !docs.length ? cardsSkeleton() : docs.map((d) => this.#card(list, d))}</div>

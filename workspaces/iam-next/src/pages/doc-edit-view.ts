@@ -5,6 +5,7 @@ import { redo, undo } from '@codemirror/commands';
 import { bind, css, effect, state, t, tag, unsafeHtml, UIElement } from '@std-ui/core';
 import { isHandset, snackbar, svgIcon, type UiSplitter } from '@std-ui/components';
 import '../ui/icons.ts';
+import '../ui/page-actions.ts';
 import { event, formBind, ListenOn, query, queryAll } from '@std-ui/ext';
 import { searchParam } from '@std-ui/router';
 import { repos } from '../services/repos.ts';
@@ -73,7 +74,7 @@ export class DocEditView extends UIElement {
 			:host {
 				/* the app's top bar: its height, and the gap on its right (left of the theme button) where the page actions sit */
 				--head-height: calc(var(--ui-touch) + 2 * var(--ui-space-1));
-				--head-right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2));
+				--head-right: var(--iam-bar-end);
 				display: flex;
 				flex-direction: column;
 				margin-top: var(--iam-bar-offset, 0px);
@@ -83,19 +84,7 @@ export class DocEditView extends UIElement {
 				padding: 0rem;
 				gap: 0.5rem;
 			}
-			/* page actions sit in the app's top bar (fixed over its right side, left of the theme button); only formatting stays in the panel */
-			.head {
-				position: fixed;
-				top: 0;
-				right: var(--head-right);
-				z-index: 9;
-				transform: translateY(var(--iam-bar-offset, 0px));
-				transition: var(--iam-bar-transition, none);
-				display: flex;
-				align-items: center;
-				gap: 0.25rem;
-				height: var(--head-height);
-			}
+			/* page actions are <iam-page-actions class="head"> (pinned over the app's top bar); only formatting stays in the panel */
 			.head button.save { position: relative; }
 			.head .save-split { display: inline-flex; align-items: center; }
 			.head button.note-toggle { width: var(--ui-touch); margin-left: -0.75rem; padding: 0; }
@@ -374,13 +363,13 @@ export class DocEditView extends UIElement {
 			if (!edit) return pageSkeleton();
 			const doc = edit.isNew ? '' : docHref('doc', this.docId, this.format ?? 'md', this.src);
 			return t`
-				<div class="head">
+				<iam-page-actions class="head">
 					<span class="save-split">
 						${this.#saveButton(edit)}
 						<ui-icon-button icon="chevron-down" label="Save with change note"><button type="button" class="note-toggle" aria-pressed=${String(this.#noteOpen.get())} @click=${() => this.#noteOpen.update((open) => !open)}></button></ui-icon-button>
 					</span>
 					${doc ? t`<ui-icon-button icon="eye" label="View"><a href=${doc}></a></ui-icon-button>` : null}
-				</div>
+				</iam-page-actions>
 				<ui-popover .isOpen=${bind(this.#noteOpen)} ignore=".save-split">
 					<form @submit=${(e: Event) => { e.preventDefault(); this.#noteOpen.set(false); void this.#save(edit); }}>
 						<ui-input aria-label="Note of the change" .value=${formBind(edit.changeNote)} placeholder="Note of the change(optional), 'Save' button or 'Enter' key to save"></ui-input>

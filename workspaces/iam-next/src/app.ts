@@ -1,29 +1,30 @@
-// App shell: top bar (menu, title, search, me, theme), side menu, routed page, reading progress.
-// UI: the in-house layer (`@std-ui/components` tokens and base styles, native `<dialog>` for the menu), no Web Awesome here.
-import { panel, svgIcon, type NavItem } from '@std-ui/components';
+// App shell: top bar (menu button, title, back/forward, global actions), routed page, reading progress.
+// The side menu is <ui-menu> bound to menuItems below, the global buttons in ui/global-actions.ts.
+// UI: the in-house layer (`@std-ui/components` tokens and base styles), no Web Awesome here.
 import './ui/icons.ts';
-import { css, state, t, tag, UIElement } from '@std-ui/core';
+import type { MenuItem } from '@std-ui/components';
+import '@std-ui/components'; // registers <ui-menu>, <ui-drawer>, ...
+import { bind, computed, css, state, t, tag, UIElement } from '@std-ui/core';
 import { query } from '@std-ui/ext';
 import { createRouter, type StdRouter } from '@std-ui/router'; // also defines <std-router>, <std-outlet> (std-ui's package.json `sideEffects` keeps them in the build)
 import { scrollHide } from './lib/scroll-hide.ts';
 import { preloadOnIdle, prefetchOnIntent } from './lib/preload.ts';
 import { routes } from './routes.ts';
 import { nav as routing } from './services/nav.ts';
-
-/** Main destinations: the side menu (Search is also an icon in the top bar). */
-export const mainNav: readonly NavItem[] = [
-	{ href: '/home', label: 'Home', glyph: '⌂' },
-	{ href: '/explore', label: 'Explore', glyph: '◎' },
-	{ href: '/search', label: 'Search', glyph: '⌕' },
-	{ href: '/me', label: 'Me', glyph: '☺' },
-];
-const menuNav: readonly NavItem[] = [...mainNav, { href: '/message', label: 'Messages' }, { href: '/ui-lab', label: 'App lab' }];
-
-const MENU_ICON: Record<string, string> = { '/home': 'home', '/explore': 'explore', '/search': 'search', '/me': 'user', '/message': 'message', '/ui-lab': 'flask' };
+import { overflowActions, type GlobalActions } from './ui/global-actions.ts';
+import './ui/global-actions.ts';
 
 /** URL prefix the app is served under, without the trailing slash. */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
+
+/** Main destinations (Search is not here: it is an icon in the top bar, on every width). */
+const NAV: readonly MenuItem[] = [
+	{ href: '/home', label: 'Home', icon: 'home' },
+	{ href: '/explore', label: 'Explore', icon: 'explore' },
+	{ href: '/me', label: 'Me', icon: 'user' },
+	{ href: '/message', label: 'Messages', icon: 'message' },
+];
 
 @tag('iam-app')
 export class App extends UIElement {
@@ -44,6 +45,12 @@ export class App extends UIElement {
 		@media (prefers-reduced-motion: reduce) { .top-bar { transition: none; } }
 		.top-bar .spacer { flex: 1; }
 		.top-bar .title { font-weight: 500; color: inherit; text-decoration: none; }
+		/* the menu button swaps its icon (menu / close): the new icon turns in, as on the float button */
+		/* the menu starts at the bottom edge of the bar; scrollHide keeps these two variables current (height, and how far the bar is slid out) */
+		ui-drawer { --ui-panel-top: max(0px, calc(var(--iam-bar-height, 0px) + var(--iam-bar-offset, 0px))); }
+		#menu[data-swapped] svg { animation: iam-swap 0.2s ease; }
+		@keyframes iam-swap { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } }
+		@media (prefers-reduced-motion: reduce) { #menu[data-swapped] svg { animation: none; } }
 	`;
 
 	protected override connect(): void {
@@ -54,6 +61,26 @@ export class App extends UIElement {
 
 	@query<StdRouter>('std-router') routerEl!: StdRouter | null;
 	@query<HTMLElement>('.top-bar') topBar!: HTMLElement | null;
+	@query<GlobalActions>('iam-global-actions') globalEl!: GlobalActions | null;
+
+	/** The current route path (without the base), for the menu's current link. */
+	readonly #path = state(location.pathname.slice(BASE.length));
+
+	/** The menu entries: the destinations, then the actions the bar has no room for (it follows the screen width). */
+	readonly #menuItems = computed((): readonly MenuItem[] => [
+		...NAV,
+		...overflowActions(() => this.globalEl).map(({ icon, label, go }): MenuItem => ({ icon, label, go })),
+	]);
+
+	/** The side menu is open. */
+	readonly #menuOpen = state(false);
+	/** The menu button has been used: from then on its icon swap is animated (not on first render). */
+	readonly #menuTouched = state(false);
+
+	#toggleMenu(): void {
+		this.#menuTouched.set(true);
+		this.#menuOpen.update((open) => !open);
+	}
 
 	/** There is an earlier entry of this app to go back to (a page opened directly has none). */
 	readonly #canBack = state(false);
@@ -65,6 +92,7 @@ export class App extends UIElement {
 		const sync = (): void => {
 			this.#canBack.set(nav.canGoBack);
 			this.#canForward.set(nav.canGoForward);
+			this.#path.set(location.pathname.slice(BASE.length));
 		};
 		sync();
 		nav.addEventListener('currententrychange', sync);
@@ -77,40 +105,20 @@ export class App extends UIElement {
 		this.onDisconnect(scrollHide(this.topBar!));
 	}
 
-	/** The menu is a side panel built on each open; a click on a link closes it. */
-	#openMenu(): void {
-		const nav = document.createElement('nav');
-		nav.setAttribute('aria-label', 'Menu');
-		nav.className = 'menu-nav';
-		const path = location.pathname.slice(BASE.length);
-		for (const item of menuNav) {
-			const a = document.createElement('a');
-			a.href = item.href;
-			if (path === item.href || path.startsWith(`${item.href}/`)) a.setAttribute('aria-current', 'page');
-			const icon = document.createElement('span');
-			icon.className = 'menu-icon';
-			icon.innerHTML = svgIcon(MENU_ICON[item.href] ?? '');
-			const label = document.createElement('span');
-			label.textContent = item.label;
-			a.append(icon, label);
-			nav.append(a);
-		}
-		const sheet = panel(nav, 'Menu', 'start');
-		nav.addEventListener('click', (e) => (e.target as Element).closest('a') && sheet.close());
-	}
-
 	protected override template() {
-		// The theme toggle is a package element: its icon follows the applied theme.
 		return () => t`
 			<header class="top-bar">
-				<ui-icon-button icon="menu" label="Open menu"><button type="button" id="menu" @click=${() => this.#openMenu()}></button></ui-icon-button>
+				<ui-icon-button icon=${this.#menuOpen.get() ? 'close' : 'menu'} label=${this.#menuOpen.get() ? 'Close menu' : 'Open menu'}><button type="button" id="menu" aria-expanded=${String(this.#menuOpen.get())} data-swapped=${this.#menuTouched.get() ? '' : null} @click=${() => this.#toggleMenu()}></button></ui-icon-button>
 				<a class="title" href="/home" title="Go to home">IAM</a>
 				${this.#canBack.get() ? t`<ui-icon-button icon="back" label="Back"><button type="button" id="back" @click=${() => window.navigation.back()}></button></ui-icon-button>` : null}
 				${this.#canForward.get() ? t`<ui-icon-button icon="forward" label="Forward"><button type="button" id="forward" @click=${() => window.navigation.forward()}></button></ui-icon-button>` : null}
 				<span class="spacer"></span>
-				<ui-icon-button icon="search" label="Search"><a href="/search"></a></ui-icon-button>
-				<ui-theme-toggle label="Change theme"></ui-theme-toggle>
+				<iam-global-actions></iam-global-actions>
 			</header>
+
+			<ui-drawer placement="start" label="Menu" modeless .isOpen=${bind(this.#menuOpen)}>
+				<ui-menu .items=${this.#menuItems} .current=${this.#path} @ui-select=${() => this.#menuOpen.set(false)}></ui-menu>
+			</ui-drawer>
 
 			<std-router>
 				<main><std-outlet></std-outlet></main>

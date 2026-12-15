@@ -14,6 +14,7 @@ import { signedIn } from '../github/auth.ts';
 import { confirm, snackbar, type PullRefreshEvent } from '@std-ui/components';
 import { applyVersion } from '../session/apply-version.ts';
 import './doc-notice.ts';
+import '../ui/page-actions.ts';
 import { features } from '../features/doc/index.ts';
 import { featureStyles, hostEnv, mountView } from '../features/doc/feature.ts';
 import type { Commit } from '../github/model.ts';
@@ -44,8 +45,6 @@ export class DocView extends UIElement {
 			@media (pointer: coarse) and (hover: none) { .head .refresh-btn { display: none; } }
 			.head button.icon:disabled svg { animation: spin 0.8s linear infinite; }
 			@keyframes spin { to { transform: rotate(360deg); } }
-			/* page actions sit in the app's top bar (fixed over its right side, left of the search, me and theme icons), as in the editor */
-			.head { position: fixed; top: 0; right: calc(2 * var(--ui-touch) + 3 * var(--ui-space-2)); z-index: 9; transform: translateY(var(--iam-bar-offset, 0px)); transition: var(--iam-bar-transition, none); display: flex; align-items: center; height: calc(var(--ui-touch) + 2 * var(--ui-space-1)); }
 		`,
 	];
 
@@ -179,10 +178,10 @@ export class DocView extends UIElement {
 				<iam-doc-notice .repo=${this.#session.get()?.repo} .docId=${Number(this.docId)} .error=${load.error}></iam-doc-notice>
 				${this.ver ? oldVersionBanner(this.ver, this.docId) : null}
 				<ui-pull-refresh threshold="90" @refresh=${(e: PullRefreshEvent) => e.detail.wait(this.#refresh())}></ui-pull-refresh>
-				<div class="head">
+				<iam-page-actions class="head">
 					<ui-icon-button class="refresh-btn" icon="refresh" label=${(this.#session.get()?.refreshing.get() ?? false) ? 'Checking...' : 'Check for a newer version'}><button type="button" ?disabled=${(this.#session.get()?.refreshing.get() ?? false)} @click=${() => void this.#refresh()}></button></ui-icon-button>
 					${signedIn.get() && !this.ver ? t`<ui-icon-button icon="edit" label="Edit"><a href=${docHref('edit', this.docId, this.format ?? 'md', this.src)}></a></ui-icon-button>` : null}
-				</div>
+				</iam-page-actions>
 				<article>${unsafeHtml(value.html)}</article>`;
 		};
 	}

@@ -23,6 +23,5 @@ registerIcons({
 	tag: strokeIcon('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>'),
 	explore: strokeIcon('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
 	message: strokeIcon('<path d="M4 5h16v11H9l-5 4z"/>'),
-	flask: strokeIcon('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/>'),
 	hash: strokeIcon('<path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/>'),
 });
