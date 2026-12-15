@@ -48,6 +48,9 @@ export class App extends UIElement {
 		/* the menu button swaps its icon (menu / close): the new icon turns in, as on the float button */
 		/* the menu starts at the bottom edge of the bar; scrollHide keeps these two variables current (height, and how far the bar is slid out) */
 		ui-drawer { --ui-panel-top: max(0px, calc(var(--iam-bar-height, 0px) + var(--iam-bar-offset, 0px))); }
+		/* the tree drawer is as wide as its content (expanded sub items), between 20rem and 40rem (never wider than the screen) */
+		ui-drawer.tree dialog.ui-panel.end { width: fit-content; min-width: min(85vw, 20rem); max-width: min(95vw, 40rem); }
+		ui-drawer.tree dialog.ui-panel.end > div { overflow-x: auto; }
 		#menu[data-swapped] svg { animation: iam-swap 0.2s ease; }
 		@keyframes iam-swap { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } }
 		@media (prefers-reduced-motion: reduce) { #menu[data-swapped] svg { animation: none; } }
@@ -126,7 +129,7 @@ export class App extends UIElement {
 				<ui-menu .items=${this.#menuItems} .current=${this.#path} @ui-select=${() => this.#menuOpen.set(false)}></ui-menu>
 			</ui-drawer>
 
-			<ui-drawer placement="end" label="Doc tree" modeless .isOpen=${bind(treeOpen)}>
+			<ui-drawer class="tree" placement="end" label="Doc tree" modeless .isOpen=${bind(treeOpen)}>
 				${treeOpen.get() ? t`<iam-doc-tree @click=${(e: Event) => (e.target as Element).closest?.('a') && treeOpen.set(false)}></iam-doc-tree>` : null}
 			</ui-drawer>
 
