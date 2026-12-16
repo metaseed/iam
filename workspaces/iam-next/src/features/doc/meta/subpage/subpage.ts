@@ -10,14 +10,15 @@ import { docHref } from '../../../../lib/doc-link.ts';
 
 @tag('iam-subpage')
 export class SubPage extends UIElement {
-	static override shadowRootOptions = { mode: 'open' } as const;
+	// light DOM, so the global base.css rules for <ui-accordion-item> apply (no `ui-root` needed for it)
 	static override styles = css`
-		:host { display: block; }
-		details { background: transparent; }
-		summary { cursor: pointer; font-size: 1.125rem; padding: var(--ui-space-2) 0; display: flex; align-items: center; gap: var(--ui-space-2); }
-		summary .add { display: inline-flex; align-items: center; justify-content: center; width: var(--ui-touch); height: var(--ui-touch); padding: 0; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 50%; color: var(--ui-primary); }
-		summary .add:hover { background: var(--ui-divider); }
-		summary .add svg { width: 1.25rem; height: 1.25rem; }
+		/* set apart from the tags above and the content below: space plus hairlines */
+		:host { display: block; margin-block: var(--ui-space-4); padding-block: var(--ui-space-3); border-block: 1px solid var(--ui-divider); }
+		ui-accordion-item { position: relative; }
+		/* the add button sits in the heading row, left of the accordion chevron */
+		.add { position: absolute; top: 0; right: var(--ui-space-6, 2rem); transform: translateY(-15%); display: inline-flex; align-items: center; justify-content: center; width: var(--ui-touch); height: var(--ui-touch); padding: 0; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 50%; color: var(--ui-primary); }
+		.add:hover { background: var(--ui-divider); }
+		.add svg { width: 1.25rem; height: 1.25rem; }
 		.remove { font: inherit; cursor: pointer; background: none; border: 0; color: inherit; padding: var(--ui-space-1) var(--ui-space-2); border-radius: var(--ui-radius-s); }
 		.remove:hover { background: color-mix(in srgb, var(--ui-on-surface) 12%, transparent); }
 		.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-4); padding-bottom: var(--ui-space-2); }
@@ -56,7 +57,7 @@ export class SubPage extends UIElement {
 				? t`<button type="button" class="add" title="Add subpage" aria-label="Add subpage" @click=${(e: Event) => { e.preventDefault(); this.#add(); }}>${unsafeHtml(svgIcon('plus'))}</button>`
 				: null;
 			const date = (d?: Date) => (d ? d.toLocaleDateString() : '');
-			return t`<details open><summary>Subpages(${ids.length})${addButton}</summary><div class="cards">${ids.map((id) => {
+			return t`<ui-accordion-item label=${`Subpages(${ids.length})`} open>${addButton}<div class="cards">${ids.map((id) => {
 				const m = this.metaOf.get()(id);
 				const doc = { ...m, id, title: this.titleOf.get()(id) || m?.title || `#${id}` } as DocMeta;
 				const remove = this.removeSubPage.get();
@@ -66,7 +67,7 @@ export class SubPage extends UIElement {
 				const version = m?.version ? `v${m.version} ` : '';
 				const dates = m?.createDate ? `${date(m.createDate)} - ${date(m.updateDate)}` : date(m?.updateDate);
 				return t`<iam-doc-card .doc=${doc} .href=${href(id)} .srcLabel=${sourceLabel(this.src.get())}>${removeButton}<span slot="footer">${version}${dates}</span></iam-doc-card>`;
-			})}</div></details>`;
+			})}</div></ui-accordion-item>`;
 		};
 	}
 }
