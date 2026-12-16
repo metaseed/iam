@@ -80,6 +80,7 @@ export class EditSession extends ReadSession {
 			addSubPage: (n) => text.update((t) => addSubPageToText(t, n)),
 			removeSubPage: (n) => text.update((t) => removeSubPageFromText(t, n)),
 			docSearch: () => this.repo.docSearch(),
+			saveDoc: () => this.edit.save(),
 		};
 	}
 

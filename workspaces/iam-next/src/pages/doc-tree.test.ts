@@ -1,4 +1,4 @@
-import { effect } from '@std-ui/core';
+import { effect, state } from '@std-ui/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { DocMeta } from '../cache/model.ts';
 import { DocStore } from '../store/doc-store.ts';
@@ -151,4 +151,71 @@ describe('doc tree', () => {
 		expect(update).toHaveBeenCalledTimes(1);
 		expect(tree.dirty.peek()).toBe(true); // the later edit (3 removed too) is not lost
 		expect(tree.childIds(1)).toEqual([]);
+	});
+	describe('first level owned by the page it is embedded in', () => {
+		/** Doc 1's stored meta is stale ([2]) on purpose: the page's own list ([2, 3]) is the truth. */
+		function embedded(pageList: number[], setImpl?: (ids: readonly number[]) => Promise<void>) {
+			const metas = { 1: meta(1, [2]), 2: meta(2), 3: meta(3) };
+			const { store, readMeta } = setup(metas);
+			const order: string[] = [];
+			const readContent = vi.fn(async function* (id: number) { yield { id, format: 'md', content: '# doc\n---\nversion: 1\n---\n' } as never; });
+			const update = vi.fn(async (m: { id: number }, _content: { content: string }) => { order.push(`write ${m.id}`); return {} as never; });
+			const tree = createDocTree({ store, storeCache: { readMeta, readContent, update } as never, rootId: 1 });
+			const page = state<readonly number[]>(pageList);
+			const set = vi.fn(async (ids: readonly number[]) => {
+				order.push('page');
+				await setImpl?.(ids);
+				page.set(ids);
+			});
+			tree.controlRoot({ get: () => page.get(), set });
+			return { tree, update, set, order, page };
+		}
+
+		it('reads the first level from the page, not from the stored meta', async () => {
+			const { tree } = embedded([2, 3]);
+			await tree.load();
+			expect(tree.childIds(1)).toEqual([2, 3]);
+			expect(tree.meta(3)?.title).toBe('doc 3'); // its meta was read too
+		});
+
+		it('keeps a first-level edit pending until save: nothing reaches the page before', async () => {
+			const { tree, set } = embedded([2, 3]);
+			await tree.load();
+			expect(await tree.move(1, 2, 3)).toBe(true); // 3 moves under 2
+			expect(tree.childIds(1)).toEqual([2]);
+			expect(tree.childIds(2)).toEqual([3]);
+			expect(tree.dirty.peek()).toBe(true);
+			expect(set).not.toHaveBeenCalled();
+		});
+
+		it('save writes the changed docs first and hands the first level to the page last', async () => {
+			const { tree, update, set, order, page } = embedded([2, 3]);
+			await tree.load();
+			await tree.move(1, 2, 3);
+			expect(await tree.save()).toEqual([]);
+			expect(order).toEqual(['write 2', 'page']);
+			expect(update.mock.calls[0]![1].content).toContain('subPage: [3]');
+			expect(set).toHaveBeenCalledWith([2]);
+			expect(page.peek()).toEqual([2]);
+			expect(tree.dirty.peek()).toBe(false);
+		});
+
+		it('a reorder of the first level is handed to the page in that order', async () => {
+			const { tree, set } = embedded([2, 3]);
+			await tree.load();
+			expect(await tree.place(1, 1, 3, 0)).toBe(true);
+			await tree.save();
+			expect(set).toHaveBeenCalledWith([3, 2]);
+		});
+
+		it('when the page cannot be saved the first-level edit stays pending and is reported', async () => {
+			const { tree } = embedded([2, 3], async () => { throw new Error('page save failed'); });
+			await tree.load();
+			await tree.move(1, 2, 3);
+			const failures = await tree.save();
+			expect(failures).toHaveLength(1);
+			expect(failures[0]!.parent).toBe(1);
+			expect(tree.dirty.peek()).toBe(true);
+			expect(tree.childIds(1)).toEqual([2]); // the edit is still shown, so a retry saves it
+		});
 	});});

@@ -4,7 +4,14 @@ import { splitHeadMeta } from './render.ts';
 export function addSubPageToText(text: string, id: number): string {
 	const existing = splitHeadMeta(text).meta.subPage ?? [];
 	if (existing.includes(id)) return text;
-	const list = `subPage: [${[...existing, id].join(', ')}]`;
+	return setSubPagesInText(text, [...existing, id]);
+}
+
+/** Makes the `subPage:` list of the head meta exactly `ids`, in that order (the text itself is the truth, whatever the list was). */
+export function setSubPagesInText(text: string, ids: readonly number[]): string {
+	const existing = splitHeadMeta(text).meta.subPage ?? [];
+	if (existing.length === ids.length && existing.every((n, i) => n === ids[i])) return text;
+	const list = `subPage: [${ids.join(', ')}]`;
 	const nl = text.includes('\r\n') ? '\r\n' : '\n';
 	const block = /^((?:[ \t]*\r?\n)*[^\n]*\r?\n)?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
 	if (!block) {

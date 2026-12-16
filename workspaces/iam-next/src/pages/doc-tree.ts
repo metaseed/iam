@@ -4,7 +4,7 @@
 import { computed, state } from '@std-ui/core';
 import type { DocContent, DocMeta } from '../cache/model.ts';
 import { metaForText } from '../markdown/meta-for-text.ts';
-import { addSubPageToText, removeSubPageFromText } from '../markdown/subpage-text.ts';
+import { setSubPagesInText } from '../markdown/subpage-text.ts';
 import type { DocStore } from '../store/doc-store.ts';
 import type { StoreCache } from '../store/store-cache.ts';
 
@@ -44,9 +44,16 @@ export function createDocTree({ store, storeCache, rootId }: DocTreeDeps) {
 	/** Edited child lists (parent id -> ids), not saved yet. */
 	const pending = state<ReadonlyMap<number, readonly number[]>>(new Map());
 	const stored = (id: number): readonly number[] => (meta(id)?.subPage ?? []).map(Number);
-	const childIds = (id: number): readonly number[] => pending.get().get(id) ?? stored(id);
+	/**
+	 * The first level is owned elsewhere (the editor draft of the page this tree is embedded in): its saved list is read from
+	 * there, and `save` hands the edited list back to it. Until then it is a pending edit like any other, so a move from the first
+	 * level into a child is one change that is saved (or discarded) as a whole.
+	 */
+	let rootControl: { get: () => readonly number[]; set: (ids: readonly number[]) => void | Promise<void> } | undefined;
+	const base = (id: number): readonly number[] => (id === rootId && rootControl ? rootControl.get() : stored(id));
+	const childIds = (id: number): readonly number[] => pending.get().get(id) ?? base(id);
 	const setList = (parent: number, ids: readonly number[]): void => {
-		const old = stored(parent);
+		const old = base(parent);
 		const same = ids.length === old.length && ids.every((n, i) => n === old[i]);
 		pending.update((m) => { const next = new Map(m); if (same) next.delete(parent); else next.set(parent, ids); return next; });
 	};
@@ -91,20 +98,20 @@ export function createDocTree({ store, storeCache, rootId }: DocTreeDeps) {
 	/** Commits the child list `ids` into the text of `parent`. */
 	async function writeParent(parent: number, ids: readonly number[]): Promise<void> {
 		const { readContent, update } = storeCache;
-		const old = stored(parent);
 		const m = store.metas.getByKey(parent);
 		if (!m) throw new Error(`Doc ${parent} has no meta.`);
 		// readContent yields nothing when the store already has the current version: then that one is the text to change
 		const content: DocContent | undefined = (await last(readContent!.call(storeCache, parent, m.format))) ?? store.getContent(parent);
 		if (!content) throw new Error(`Doc ${parent} has no text.`);
-		let text = content.content;
-		for (const n of old.filter((n) => !ids.includes(n))) text = removeSubPageFromText(text, n);
-		for (const n of ids.filter((n) => !old.includes(n))) text = addSubPageToText(text, n);
+		// the text is the truth: write the exact list into it (a diff against the meta missed ids the meta had and the text had not, and reorders)
+		const text = setSubPagesInText(content.content, ids);
 		await update!.call(storeCache, { ...metaForText(m, text), subPage: [...ids] }, { ...content, content: text }, 'edit sub pages', true);
 	}
 
 	return {
 		rootId,
+		/** Hands the root list to its owner (see `rootControl`); call before `load`. */
+		controlRoot: (control: typeof rootControl): void => { rootControl = control; },
 		error,
 		loading,
 		meta,
@@ -138,9 +145,14 @@ export function createDocTree({ store, storeCache, rootId }: DocTreeDeps) {
 			saving = true;
 			const failures: { parent: number; error: unknown }[] = [];
 			try {
-				for (const [parent, ids] of pending.peek()) {
+				// docs first; the first level (owned by the page) goes last: saving it re-renders the page, which may replace this tree
+				const edits = [...pending.peek()];
+				const isRootEdit = ([parent]: readonly [number, readonly number[]]) => parent === rootId && !!rootControl;
+				const inOrder = [...edits.filter((e) => !isRootEdit(e)), ...edits.filter(isRootEdit)];
+				for (const [parent, ids] of inOrder) {
 					try {
-						await writeParent(parent, ids);
+						if (parent === rootId && rootControl) await rootControl.set(ids);
+						else await writeParent(parent, ids);
 						// an edit made while this ran is a newer list: it stays pending
 						pending.update((p) => { if (p.get(parent) !== ids) return p; const next = new Map(p); next.delete(parent); return next; });
 					} catch (error) {

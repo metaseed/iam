@@ -8,6 +8,8 @@ export interface EditActions {
 	addSubPage: (id: number) => void;
 	/** Removes a doc from the sub pages list (the doc itself stays). */
 	removeSubPage: (id: number) => void;
+	/** Saves the doc being edited to GitHub now (what the page's Save does); the id when it worked, undefined when it did not. */
+	saveDoc: () => Promise<number | undefined>;
 	/** What the tag manager may do (list, add, edit, delete tags, the docs that have them). */
 	tags: TagManagerActions;
 	/** Removes a tag from the list. */

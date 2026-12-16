@@ -13,7 +13,7 @@ export const subpage: Feature = {
 		const titleOf = (id: number) => session?.docMeta(id)?.title;
 		const formatOf = (id: number) => session?.docMeta(id)?.format;
 		session?.loadMetas(ids);
-		const w = render(t`<iam-subpage .ids=${ids} .src=${session?.key.src} .formatOf=${formatOf} .titleOf=${titleOf} .metaOf=${(id: number) => session?.docMeta(id)} .addSubPage=${actions?.addSubPage} .removeSubPage=${actions?.removeSubPage} .docSearch=${actions?.docSearch}></iam-subpage>`, article, { before });
+		const w = render(t`<iam-subpage .ids=${ids} .docId=${session?.key.id} .src=${session?.key.src} .formatOf=${formatOf} .titleOf=${titleOf} .metaOf=${(id: number) => session?.docMeta(id)} .actions=${actions}></iam-subpage>`, article, { before });
 		return () => w.dispose();
 	},
 };

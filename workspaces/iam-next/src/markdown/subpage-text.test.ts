@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addSubPageToText, removeSubPageFromText } from './subpage-text.ts';
+import { addSubPageToText, removeSubPageFromText, setSubPagesInText } from './subpage-text.ts';
 
 it('adds a head meta block after the title', () => {
 	expect(addSubPageToText('# T\nbody', 4)).toBe('# T\n---\nsubPage: [4]\n---\nbody');
@@ -14,4 +14,10 @@ it('adds the key to a block without it, and skips duplicates', () => {
 it('removes an id from the list', () => {
 	expect(removeSubPageFromText('# T\n---\nsubPage: [1, 2, 3]\n---\nb', 2)).toBe('# T\n---\nsubPage: [1, 3]\n---\nb');
 	expect(removeSubPageFromText('# T\nb', 2)).toBe('# T\nb');
+});
+
+it('sets the exact list: reorders, and adds ids the text lacked', () => {
+	expect(setSubPagesInText('# T\n---\nsubPage: [2]\n---\nb', [7, 8, 2])).toBe('# T\n---\nsubPage: [7, 8, 2]\n---\nb');
+	expect(setSubPagesInText('# T\n---\nsubPage: [1, 2]\n---\nb', [2, 1])).toBe('# T\n---\nsubPage: [2, 1]\n---\nb');
+	expect(setSubPagesInText('# T\n---\nsubPage: [1]\n---\nb', [1])).toBe('# T\n---\nsubPage: [1]\n---\nb');
 });

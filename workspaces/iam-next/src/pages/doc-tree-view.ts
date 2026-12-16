@@ -15,6 +15,20 @@ import { pageSkeleton, skeletonStyles } from '../ui/skeleton/skeleton.ts';
 import type { DocTree } from './doc-tree.ts';
 import { dropTarget, zoneAt, type Drag, type Zone } from './tree-dnd.ts';
 
+/** The first level of a tree embedded in a doc page: the page's own list, and (only while it is edited) how to change it. */
+export interface RootList {
+	ids: () => readonly number[];
+	/** How to change the list: only while the page is edited (undefined in view mode). Read where it is used, so it follows the mode. */
+	edit: () => RootEdit | undefined;
+}
+
+export interface RootEdit {
+	add: (id: number) => void;
+	remove: (id: number) => void;
+	/** Saves the page itself (the first-level change is in its draft until then). */
+	save: () => Promise<number | undefined>;
+}
+
 /** The doc whose sub pages form the tree (as the old app). */
 export const TREE_ROOT_ID = 1;
 
@@ -49,6 +63,21 @@ export class DocTreeView extends UIElement {
 		.error { align-self: center; color: var(--ui-danger, crimson); font-size: var(--ui-font-size-small); }
 	`];
 
+	/** Set: the tree of this doc only (embedded in a doc page), from the source `src` (default source when empty). Unset: the side panel, every source from doc 1. */
+	readonly rootId = state<number | undefined>(undefined);
+	readonly src = state<string | undefined>(undefined);
+
+	/**
+	 * Embedded in a doc page: who owns the first level. The page's own list (view: its text, editor: its draft) is the only
+	 * truth for it, never the stored meta. Without `edit` (view mode) the tree is read-only.
+	 */
+	readonly root = state<RootList | undefined>(undefined);
+
+	/** Unsaved edits of this tree. */
+	get hasUnsaved(): boolean {
+		return !!this.#trees.peek()?.some(({ tree }) => tree.dirty.peek());
+	}
+
 	/** The trees, the default source first. */
 	readonly #trees = state<readonly Source[] | undefined>(undefined);
 	readonly #saving = state(false);
@@ -60,9 +89,19 @@ export class DocTreeView extends UIElement {
 	#default = '';
 	#started = false;
 
+	/** Embedded in a doc page (it names the doc whose sub pages it shows), as opposed to the side panel. Tracked. */
+	get #embedded(): boolean {
+		return this.rootId.get() !== undefined;
+	}
+
+	/** The side panel: a signed-in user may edit. Embedded in a doc page: only while the page is being edited (it offers `edit`). */
+	get #mayEdit(): boolean {
+		return signedIn.get() && (!this.#embedded || !!this.root.get()?.edit());
+	}
+
 	/** Editing is for a signed-in user, and locked while a save runs (an edit then could be lost). */
 	get #canEdit(): boolean {
-		return signedIn.get() && !this.#saving.get();
+		return this.#mayEdit && !this.#saving.get();
 	}
 
 	protected override connect(): void {
@@ -71,12 +110,39 @@ export class DocTreeView extends UIElement {
 		this.#listenDrag();
 		if (this.#started) return;
 		this.#started = true;
-		void repos.all().then((all) => {
-			this.#default = all[0]?.key ?? '';
-			const trees = all.map((repo) => ({ key: repo.key, tree: repo.docTree(TREE_ROOT_ID), search: () => repo.docSearch() }));
-			this.#trees.set(trees);
-			for (const { tree } of trees) void tree.load();
-		}, (e) => console.error('doc tree: caches', e));
+		this.#loadTrees().catch((e) => console.error('doc tree: caches', e));
+	}
+
+	/**
+	 * Creates the trees and starts loading them: the side panel has one per source (from doc 1), a tree in a doc page has
+	 * one (of that doc, in its source). The properties are read after the awaits, so `.rootId=` and `.root=` bindings are set by then.
+	 */
+	async #loadTrees(): Promise<void> {
+		const everything = await repos.all();
+		this.#default = everything[0]?.key ?? '';
+		const rootId = this.rootId.peek();
+		const repoList = rootId === undefined ? everything : [await repos.get(this.src.peek())];
+		const trees = repoList.map((repo) => ({ key: repo.key, tree: repo.docTree(rootId ?? TREE_ROOT_ID), search: () => repo.docSearch() }));
+		const root = this.root.peek();
+		if (root) for (const { tree } of trees) this.#handFirstLevelTo(tree, root);
+		this.#trees.set(trees);
+		for (const { tree } of trees) void tree.load();
+	}
+
+	/** The first level is the page's list; an edit of it (saved from the tree) becomes add / remove on the page's draft, and the page is saved. */
+	#handFirstLevelTo(tree: DocTree, root: RootList): void {
+		tree.controlRoot({
+			get: () => root.ids(),
+			set: async (ids) => {
+				const edit = root.edit();
+				if (!edit) return;
+				const now = root.ids();
+				for (const id of now.filter((n) => !ids.includes(n))) edit.remove(id);
+				for (const id of ids.filter((n) => !now.includes(n))) edit.add(id);
+				// saved with it: otherwise the repo would hold a moved doc in two places until the page is saved
+				if ((await edit.save()) === undefined) throw new Error('The page could not be saved.');
+			},
+		});
 	}
 
 	/** The `src` of a link: the default source has none. */
@@ -104,7 +170,7 @@ export class DocTreeView extends UIElement {
 
 	/** The row menu (the "..." button), for a signed-in user: new doc here, add a sub page, move, remove. `parent` is undefined on the root. */
 	#menu(source: Source, parent: number | undefined, id: number) {
-		if (!signedIn.get()) return null;
+		if (!this.#mayEdit) return null;
 		const items: MenuItem[] = [
 			{ id: 'new', label: 'New sub doc', icon: 'doc-add', go: () => nav.go(newSubDocHref(id, this.#srcArg(source.key))) },
 			{ id: 'add', label: 'Add sub page', icon: 'plus', go: () => this.#add(source, id) },
@@ -219,7 +285,11 @@ export class DocTreeView extends UIElement {
 		// with several sources, a root without sub pages is no tree either
 		if (many && !signedIn.get() && !tree.childIds(tree.rootId).some((c) => c !== tree.rootId)) return null;
 		const a = this.#rowAttrs(src, undefined, tree.rootId);
-		const body = t`<span class="root row" data-src=${a.src} data-id=${a.id}>${this.#link(src, tree.rootId, root.title, root.format)}${this.#menu(source, undefined, tree.rootId)}</span>
+		// embedded in a doc page, the page is the root: its title is the page itself, and the section heading folds the tree
+		const rootRow = this.#embedded
+			? null
+			: t`<span class="root row" data-src=${a.src} data-id=${a.id}>${this.#link(src, tree.rootId, root.title, root.format)}${this.#menu(source, undefined, tree.rootId)}</span>`;
+		const body = t`${rootRow}
 			<ul class="tree" role="tree" aria-label=${many ? `Sub pages of ${src}` : 'Sub pages'}>${tree.childIds(tree.rootId).filter((c) => c !== tree.rootId).map((c) => this.#node(source, c, tree.rootId, new Set([tree.rootId])))}</ul>`;
 		// with several sources each one folds: its name is the summary
 		return many ? t`<ui-accordion-item class="group" label=${src} open>${body}</ui-accordion-item>` : body;
@@ -227,7 +297,7 @@ export class DocTreeView extends UIElement {
 
 	/** Discard / Save with the status ("2 docs changed", or the error of the last save), for a signed-in user with edits. */
 	#footer(trees: readonly Source[]) {
-		if (!signedIn.get() || !trees.some(({ tree }) => tree.dirty.get())) return null;
+		if (!this.#mayEdit || !trees.some(({ tree }) => tree.dirty.get())) return null;
 		const changed = trees.reduce((n, { tree }) => n + tree.changed.get(), 0);
 		const saving = this.#saving.get();
 		const status = this.#saveError.get()
