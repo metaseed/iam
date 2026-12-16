@@ -141,6 +141,8 @@ export class DocEditView extends UIElement {
 	@searchParam('id') readonly docId?: string;
 	@searchParam('src') readonly src?: string;
 	@searchParam('f') readonly format?: string;
+	/** A new doc made from the doc tree: once saved, it is listed as a sub page of this doc. */
+	@searchParam('parent') readonly parent?: string;
 
 	#load?: Resource<DocEdit>;
 	#edit = state<DocEdit | undefined>(undefined);
@@ -339,7 +341,25 @@ export class DocEditView extends UIElement {
 			return;
 		}
 		snackbar('Saved.');
-		if (edit.isNew) nav.go(docHref('edit', id, 'md', this.src), { replace: true });
+		if (edit.isNew) {
+			const parent = Number(this.parent);
+			if (this.parent && Number.isInteger(parent)) await this.#listUnderParent(parent, id);
+			nav.go(docHref('edit', id, 'md', this.src), { replace: true });
+		}
+	}
+
+	/** Adds the new doc to the sub pages of the doc the tree started it from (one more commit on the parent). */
+	async #listUnderParent(parent: number, child: number): Promise<void> {
+		try {
+			const tree = (await repos.get(this.src)).docTree(parent);
+			await tree.load();
+			await tree.add(parent, child);
+			const failed = await tree.save();
+			if (failed.length) throw failed[0]!.error;
+		} catch (e) {
+			console.warn('doc tree: list new doc', e);
+			snackbar('The doc is saved, but could not be added to its parent.', { variant: 'danger' });
+		}
 	}
 
 	/** Save button with a status dot: red = only in memory, blue = on this device but not on GitHub, spinner = sending to GitHub. */

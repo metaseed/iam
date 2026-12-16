@@ -23,5 +23,7 @@ registerIcons({
 	tag: strokeIcon('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>'),
 	explore: strokeIcon('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
 	message: strokeIcon('<path d="M4 5h16v11H9l-5 4z"/>'),
+	'more-vert': filledIcon('M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'),
+	'doc-add': strokeIcon('<path d="M14 3H6v18h12V9z"/><path d="M14 3v6h4M12 12v6M9 15h6"/>'),
 	hash: strokeIcon('<path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/>'),
 });

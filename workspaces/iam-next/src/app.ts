@@ -51,6 +51,8 @@ export class App extends UIElement {
 		/* the tree drawer is as wide as its content (expanded sub items), between 20rem and 40rem (never wider than the screen) */
 		ui-drawer.tree dialog.ui-panel.end { width: fit-content; min-width: min(85vw, 20rem); max-width: min(95vw, 40rem); }
 		ui-drawer.tree dialog.ui-panel.end > div { overflow-x: auto; }
+		/* the floating new-doc button of a page would sit on the tree drawer's Save button: it waits while the tree is open */
+		:host([data-tree-open]) iam-new-doc-button { display: none; }
 		#menu[data-swapped] svg { animation: iam-swap 0.2s ease; }
 		@keyframes iam-swap { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } }
 		@media (prefers-reduced-motion: reduce) { #menu[data-swapped] svg { animation: none; } }
@@ -105,11 +107,14 @@ export class App extends UIElement {
 		routing.use(router);
 		this.onDisconnect(() => routing.use(undefined));
 		this.onDisconnect(scrollHide(this.topBar!));
+		this.effect(() => {
+			this.toggleAttribute('data-tree-open', treeOpen.get()); // hides the new-doc button, see the styles
+			if (treeOpen.get()) void import('./pages/doc-tree-view.ts'); // the tree element loads on first open (cached after)
+		});
 	}
 
 	protected override template() {
 		return () => {
-			if (treeOpen.get()) void import('./pages/doc-tree-view.ts'); // the tree element loads on first open (cached after)
 			return this.#render();
 		};
 	}

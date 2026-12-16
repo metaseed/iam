@@ -7,3 +7,8 @@ export function docHref(page: 'doc' | 'edit', id: number | string, format = 'md'
 	if (line) q.set('line', String(line)); // 1-based; the editor opens there
 	return `/${page}?${q.toString()}`;
 }
+
+/** The editor on a new doc that is listed under `parent` when it is first saved. */
+export function newSubDocHref(parent: number, src?: string): string {
+	return `${docHref('edit', 'new', 'md', src)}&parent=${parent}`;
+}
