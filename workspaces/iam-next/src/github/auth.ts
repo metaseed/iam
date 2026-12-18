@@ -48,13 +48,28 @@ export const credentials: ReadableSignal<Credentials | undefined> = current;
 /** Signed in with a token, so writes and the authenticated API are possible. */
 export const signedIn: ReadableSignal<boolean> = computed(() => current.get() !== undefined);
 
+const expired = state(false);
+
+/**
+ * True when GitHub refused the stored token and it could not be refreshed (the refresh token ran out, was used up, or
+ * the token was pasted and has been revoked). The pages show "sign in again". Cleared by `signIn` and `signOut`.
+ */
+export const sessionExpired: ReadableSignal<boolean> = expired;
+
+/** Called when a request got a 401 that a refresh could not fix. */
+export function markSessionExpired(): void {
+	if (current.peek()) expired.set(true);
+}
+
 export function signIn(c: Credentials): void {
 	current.set(c);
+	expired.set(false);
 	localStorage.setItem(KEY, JSON.stringify(c));
 }
 
 export function signOut(): void {
 	current.set(undefined);
+	expired.set(false);
 	localStorage.removeItem(KEY);
 }
 

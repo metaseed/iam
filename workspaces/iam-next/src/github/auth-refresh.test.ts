@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authorization, credentials, expiresSoon, refreshCredentials, setRefresher, signIn, signOut } from './auth.ts';
+import { authorization, credentials, expiresSoon, refreshCredentials, sessionExpired, setRefresher, signIn, signOut } from './auth.ts';
 import { withRefreshOn401 } from './repository.ts';
 
 const base = { name: 'n', email: 'e' };
@@ -71,5 +71,32 @@ describe('refreshing GitHub App tokens', () => {
 		expect((await f('https://api.github.com/user', { headers: { Authorization: 'token pat' } })).status).toBe(401);
 		expect((await f('https://example.com/x')).status).toBe(401);
 		expect(fake).toHaveBeenCalledTimes(2);
+	});
+
+	it('marks the session as expired when a 401 cannot be fixed, and clears it on sign in and sign out', async () => {
+		const fake = vi.fn(async () => new Response('{}', { status: 401 }));
+		const f = withRefreshOn401(fake as unknown as typeof fetch);
+		await f('https://api.github.com/user'); // no Authorization sent: not signed in, nothing to expire
+		expect(sessionExpired.peek()).toBe(false);
+		signIn({ ...base, token: 'ghu_a', refreshToken: 'ghr_a' });
+		setRefresher(async () => { throw new Error('bad_refresh_token'); });
+		await f('https://api.github.com/user', { headers: { Authorization: 'token ghu_a' } });
+		expect(sessionExpired.peek()).toBe(true);
+		signIn({ ...base, token: 'ghu_c', refreshToken: 'ghr_c' });
+		expect(sessionExpired.peek()).toBe(false);
+		await f('https://api.github.com/user', { headers: { Authorization: 'token ghu_c' } });
+		expect(sessionExpired.peek()).toBe(true);
+		signOut();
+		expect(sessionExpired.peek()).toBe(false);
+	});
+
+	it('does not mark the session when the refresh worked', async () => {
+		signIn({ ...base, token: 'ghu_a', refreshToken: 'ghr_a' });
+		setRefresher(async () => ({ token: 'ghu_b', refreshToken: 'ghr_b' }));
+		const fake = vi.fn(async (_: RequestInfo | URL, init?: RequestInit) =>
+			new Response('{}', { status: new Headers(init?.headers).get('Authorization') === 'token ghu_b' ? 200 : 401 }));
+		const f = withRefreshOn401(fake as unknown as typeof fetch);
+		await f('https://api.github.com/user', { headers: { Authorization: 'token ghu_a' } });
+		expect(sessionExpired.peek()).toBe(false);
 	});
 });

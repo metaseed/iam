@@ -6,12 +6,12 @@
 // The element reads the repo and the online state as signals, so it updates alone; the page only passes the repo, the id
 // and the load error. Light DOM, like the pages: the `.callout` styles are the app's.
 import { computed, map, state, t, tag, UIElement, type TemplateResult } from '@std-ui/core';
-import { signedIn } from '../github/auth.ts';
+import { sessionExpired, signedIn } from '../github/auth.ts';
 import { describeError } from '../lib/errors.ts';
 import { isOnline } from '../lib/online.ts';
 import type { Repo } from '../repo/repo.ts';
 
-type Kind = 'deleted' | 'syncing' | 'unsaved' | 'offline' | 'stale';
+type Kind = 'deleted' | 'signin' | 'syncing' | 'unsaved' | 'offline' | 'stale';
 
 /** What decides the notices. */
 interface Facts {
@@ -20,6 +20,8 @@ interface Facts {
 	/** Edits kept on this device (in the store or the local db) that are not on GitHub yet. */
 	unsaved?: boolean;
 	online: boolean;
+	/** GitHub refused the stored sign-in and it could not be renewed. */
+	signInExpired?: boolean;
 	/** Why the check for a newer version failed. */
 	loadError?: unknown;
 }
@@ -44,6 +46,7 @@ export class DocNoticeElement extends UIElement {
 				syncing: status?.isSyncing,
 				unsaved: status?.isDbDirty || status?.isStoreDirty,
 				online: isOnline().get(),
+				signInExpired: sessionExpired.get(),
 				loadError: this.error.get(),
 			};
 		});
@@ -51,6 +54,7 @@ export class DocNoticeElement extends UIElement {
 
 		const messages: Record<Kind, () => TemplateResult> = {
 			deleted: () => t`<p class="callout danger doc-notice">This doc was deleted.</p>`,
+			signin: () => t`<p class="callout warning doc-notice" role="alert">Your GitHub sign-in has expired, so changes cannot be saved. <a href="/me">Sign in again</a>. Edits stay on this device until then.</p>`,
 			syncing: () => t`<p class="callout doc-notice" role="status">Saving to GitHub...</p>`,
 			unsaved: () => t`<p class="callout warning doc-notice" role="status">Changes are saved on this device and not yet on GitHub.</p>`,
 			offline: () => t`<p class="callout doc-notice" role="status">Offline: showing the copy saved on this device.</p>`,
@@ -62,6 +66,7 @@ export class DocNoticeElement extends UIElement {
 			const f = facts.get();
 			if (f.deleted) return ['deleted'];
 			const list: Kind[] = [];
+			if (f.signInExpired) list.push('signin');
 			if (f.syncing) list.push('syncing');
 			if (f.unsaved) list.push('unsaved');
 			if (!f.online) list.push('offline');

@@ -4,7 +4,7 @@
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import '@std-ui/components';
 import { addSource, diffRepoOverride, loadAllSources, loadBaseConfig, loadConfig, overrideForLogin, readDisabledSources, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDisabledSources, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
-import { credentials, signIn, signOut, type TokenSet } from '../github/auth.ts';
+import { credentials, sessionExpired, signIn, signOut, type TokenSet } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
 import { verifyToken } from '../github/verify.ts';
 import { finishLogin, isReturnTrip, startLogin, type OAuthConfig } from '../oauth/login.ts';
@@ -207,6 +207,8 @@ export class MePage extends UIElement {
 				<h2>Account</h2>
 				<div class="account"><p role="status">Signed in as <strong>${me.name}</strong>${repo ? t`. Docs are saved to <code>${repo}</code>.` : null}</p>
 				<button type="button" @click=${() => { signOut(); location.reload(); }}>Sign out</button></div>
+				${sessionExpired.get() ? t`<p class="callout warning" role="alert">GitHub no longer accepts this sign-in, so changes cannot be saved.
+					${this.#oauth.get() ? t`<button class="primary" type="button" ?disabled=${this.#busy.get()} @click=${() => void this.#startOAuth(this.#oauth.peek()!)}>${this.#busy.get() ? 'Signing in...' : 'Sign in again'}</button>` : 'Sign out and enter a new token.'}</p>` : null}
 			</section>`;
 		}
 		return t`<section class="card">

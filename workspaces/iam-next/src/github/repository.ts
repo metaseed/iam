@@ -4,7 +4,7 @@ import { base64ToText, textToBase64 } from '../lib/base64.ts';
 import { sha1Hex } from '../lib/sha1.ts';
 import { createHttp, HttpError, NetworkError, type Http, type Interceptor, type RequestOptions } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
-import { authorization, credentials, expiresSoon, refreshCredentials } from './auth.ts';
+import { authorization, credentials, expiresSoon, markSessionExpired, refreshCredentials } from './auth.ts';
 import { IssuesApi, type Issue } from './issues.ts';
 import { LabelsApi } from './labels.ts';
 import { Media } from './media.ts';
@@ -35,7 +35,11 @@ export function withRefreshOn401(base: typeof fetch): typeof fetch {
 		if (res.status !== 401 || !url.startsWith(API_BASE)) return res;
 		const headers = new Headers(init?.headers);
 		const sent = headers.get('Authorization');
-		if (!sent || !(await refreshCredentials(sent))) return res;
+		if (!sent) return res;
+		if (!(await refreshCredentials(sent))) {
+			markSessionExpired(); // refused and cannot be refreshed: the user has to sign in again
+			return res;
+		}
 		headers.set('Authorization', authorization()!);
 		return base(input, { ...init, headers });
 	};
