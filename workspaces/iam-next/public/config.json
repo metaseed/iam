@@ -7,9 +7,11 @@
     "ctrl+m f": ["Focus"]
   },
 
+  "oauth": { "clientId": "Iv23liKzcfKABRwjvg34", "proxyUrl": "https://auth.sensume.com" },
+
   "storage": {
     "sources": [
-      { "userName": "metasong", "repoName": "iam-data", "isDefault": true }
+      { "userName": "sensume", "repoName": "sensume", "isDefault": true }
     ]
   }
 }

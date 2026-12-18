@@ -4,7 +4,7 @@ import { base64ToText, textToBase64 } from '../lib/base64.ts';
 import { sha1Hex } from '../lib/sha1.ts';
 import { createHttp, HttpError, NetworkError, type Http, type Interceptor, type RequestOptions } from '../lib/http.ts';
 import { Logger } from '../lib/logger.ts';
-import { authorization, credentials } from './auth.ts';
+import { authorization, credentials, expiresSoon, refreshCredentials } from './auth.ts';
 import { IssuesApi, type Issue } from './issues.ts';
 import { LabelsApi } from './labels.ts';
 import { Media } from './media.ts';
@@ -14,8 +14,9 @@ export const API_BASE = 'https://api.github.com';
 const log = Logger('github');
 
 /** Adds the auth header and `Accept` to API calls and a cache buster to GETs (the old `AuthInterceptor`). */
-export const githubInterceptor: Interceptor = (req) => {
+export const githubInterceptor: Interceptor = async (req) => {
 	if (!req.url.startsWith(API_BASE)) return;
+	if (expiresSoon()) await refreshCredentials(); // an expiring GitHub App token: refresh before it is rejected
 	const auth = authorization();
 	if (auth) req.headers.set('Authorization', auth);
 	if (!req.headers.has('Accept')) req.headers.set('Accept', Media.default);
@@ -26,8 +27,23 @@ export const githubInterceptor: Interceptor = (req) => {
 	}
 };
 
+/** On a 401 for an API call, refreshes the token once and sends the same request again with the new one. */
+export function withRefreshOn401(base: typeof fetch): typeof fetch {
+	return async (input, init) => {
+		const res = await base(input, init);
+		const url = input instanceof Request ? input.url : String(input);
+		if (res.status !== 401 || !url.startsWith(API_BASE)) return res;
+		const headers = new Headers(init?.headers);
+		const sent = headers.get('Authorization');
+		if (!sent || !(await refreshCredentials(sent))) return res;
+		headers.set('Authorization', authorization()!);
+		return base(input, { ...init, headers });
+	};
+}
+
 export function createGithubHttp(fetchImpl?: typeof fetch): Http {
-	return createHttp({ baseUrl: API_BASE, interceptors: [githubInterceptor], fetch: fetchImpl });
+	const base = fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+	return createHttp({ baseUrl: API_BASE, interceptors: [githubInterceptor], fetch: withRefreshOn401(base) });
 }
 
 /** Git blob sha1 of `content` (what GitHub reports). */

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { authorizeUrl, challengeFor, finishLogin, isReturnTrip, startLogin, type OAuthConfig } from './login.ts';
+import { authorizeUrl, challengeFor, finishLogin, isReturnTrip, refreshTokens, startLogin, type OAuthConfig } from './login.ts';
 
 const config: OAuthConfig = { clientId: 'cid', proxyUrl: 'https://proxy.test/', scope: 'public_repo' };
 const redirect = 'https://iam.example/me';
@@ -37,9 +37,25 @@ describe('login', () => {
 		store.setItem('iam.oauth.pending', JSON.stringify({ state: 'S', verifier: 'V', redirectUri: redirect }));
 		const fetchFn = vi.fn(async () => Response.json({ access_token: 'tok' }));
 		const token = await finishLogin(new URL('https://iam.example/me?code=C&state=S'), config, store, fetchFn as unknown as typeof fetch);
-		expect(token).toBe('tok');
+		expect(token).toEqual({ token: 'tok', refreshToken: undefined, expiresAt: undefined, refreshExpiresAt: undefined });
 		expect(fetchFn).toHaveBeenCalledWith('https://proxy.test/', expect.objectContaining({ method: 'POST', body: JSON.stringify({ code: 'C', code_verifier: 'V', redirect_uri: redirect }) }));
 		expect(store.getItem('iam.oauth.pending')).toBeNull();
+	});
+
+	it('keeps the refresh token and turns lifetimes into times, for sign-in and for a refresh', async () => {
+		store.setItem('iam.oauth.pending', JSON.stringify({ state: 'S', verifier: 'V', redirectUri: redirect }));
+		const reply = { access_token: 'ghu_a', expires_in: 28800, refresh_token: 'ghr_a', refresh_token_expires_in: 15724800 };
+		const fetchFn = vi.fn(async () => Response.json(reply));
+		const before = Date.now();
+		const t = await finishLogin(new URL('https://iam.example/me?code=C&state=S'), config, store, fetchFn as unknown as typeof fetch);
+		expect(t.token).toBe('ghu_a');
+		expect(t.refreshToken).toBe('ghr_a');
+		expect(t.expiresAt! - before).toBeGreaterThanOrEqual(28800_000);
+		expect(t.refreshExpiresAt! - before).toBeGreaterThanOrEqual(15724800_000);
+
+		const r = await refreshTokens(config, 'ghr_a', fetchFn as unknown as typeof fetch);
+		expect(r.token).toBe('ghu_a');
+		expect(fetchFn).toHaveBeenLastCalledWith('https://proxy.test/', expect.objectContaining({ body: JSON.stringify({ refresh_token: 'ghr_a' }) }));
 	});
 
 	it('refuses a wrong or missing state, and a second use of the same return', async () => {

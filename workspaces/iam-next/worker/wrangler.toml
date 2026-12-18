@@ -1,6 +1,10 @@
-name = "iam-github-login"
+name = "sensume-login"
 main = "index.ts"
 compatibility_date = "2025-01-01"
+
+# The public address: a custom domain on sensume.com (Cloudflare creates the DNS record). The workers.dev address
+# (sensume-login.sensume.workers.dev) stays on as a fallback.
+routes = [{ pattern = "auth.sensume.com", custom_domain = true }]
 
 [vars]
 # Origins allowed to call the proxy (comma separated, exact match, no trailing slash). Edit before deploying.

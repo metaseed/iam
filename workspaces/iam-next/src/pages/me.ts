@@ -4,7 +4,7 @@
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import '@std-ui/components';
 import { addSource, diffRepoOverride, loadAllSources, loadBaseConfig, loadConfig, overrideForLogin, readDisabledSources, readRepoOverride, readSources, removeSource, replaceSource, sourceKey, writeDisabledSources, writeRepoOverride, writeSources, type GithubRepoConfig } from '../config.ts';
-import { credentials, signIn, signOut } from '../github/auth.ts';
+import { credentials, signIn, signOut, type TokenSet } from '../github/auth.ts';
 import { tokenUrl } from '../github/token-link.ts';
 import { verifyToken } from '../github/verify.ts';
 import { finishLogin, isReturnTrip, startLogin, type OAuthConfig } from '../oauth/login.ts';
@@ -100,14 +100,14 @@ export class MePage extends UIElement {
 		}
 	}
 
-	async #signIn(given?: string): Promise<void> {
-		const token = (given ?? this.#token.peek()).trim();
+	async #signIn(given?: TokenSet): Promise<void> {
+		const token = (given?.token ?? this.#token.peek()).trim();
 		if (!token || (!given && this.#busy.peek())) return;
 		this.#busy.set(true);
 		this.#error.set('');
 		try {
 			const user = await verifyToken(token);
-			signIn({ name: user.name, email: user.email, token });
+			signIn({ ...given, name: user.name, email: user.email, token });
 			// Someone other than the owner writes to their own data repository, not the owner's.
 			try {
 				const { storage } = await loadBaseConfig();

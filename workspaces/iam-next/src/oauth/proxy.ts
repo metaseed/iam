@@ -34,21 +34,29 @@ export async function handleTokenRequest(request: Request, env: ProxyEnv, fetchF
 	if (request.method === 'OPTIONS') return reply(204, undefined, origin, env);
 	if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' }, origin, env);
 
-	let input: { code?: unknown; code_verifier?: unknown; redirect_uri?: unknown };
+	let input: { code?: unknown; code_verifier?: unknown; redirect_uri?: unknown; refresh_token?: unknown };
 	try {
 		input = (await request.json()) as typeof input;
 	} catch {
 		return reply(400, { error: 'bad_request', error_description: 'The body must be JSON.' }, origin, env);
 	}
 	const text = (v: unknown, max: number): string | undefined => (typeof v === 'string' && v.length > 0 && v.length <= max ? v : undefined);
+	const refreshToken = text(input.refresh_token, 300);
 	const code = text(input.code, 200);
-	if (!code) return reply(400, { error: 'bad_request', error_description: 'A code is required.' }, origin, env);
+	if (!code && !refreshToken) return reply(400, { error: 'bad_request', error_description: 'A code or a refresh token is required.' }, origin, env);
 
-	const body: Record<string, string> = { client_id: env.CLIENT_ID, client_secret: env.CLIENT_SECRET, code };
-	const verifier = text(input.code_verifier, 200);
-	if (verifier) body.code_verifier = verifier;
-	const redirect = text(input.redirect_uri, 500);
-	if (redirect) body.redirect_uri = redirect;
+	// Either swap a one-time code for tokens, or swap a refresh token for a new pair (GitHub invalidates the old pair).
+	const body: Record<string, string> = { client_id: env.CLIENT_ID, client_secret: env.CLIENT_SECRET };
+	if (refreshToken && !code) {
+		body.grant_type = 'refresh_token';
+		body.refresh_token = refreshToken;
+	} else {
+		body.code = code!;
+		const verifier = text(input.code_verifier, 200);
+		if (verifier) body.code_verifier = verifier;
+		const redirect = text(input.redirect_uri, 500);
+		if (redirect) body.redirect_uri = redirect;
+	}
 
 	let github: Response;
 	try {
@@ -61,12 +69,13 @@ export async function handleTokenRequest(request: Request, env: ProxyEnv, fetchF
 		return reply(502, { error: 'github_unreachable' }, origin, env);
 	}
 	const result = (await github.json().catch(() => undefined)) as
-		| { access_token?: string; token_type?: string; scope?: string; error?: string; error_description?: string }
+		| { access_token?: string; token_type?: string; scope?: string; expires_in?: number; refresh_token?: string; refresh_token_expires_in?: number; error?: string; error_description?: string }
 		| undefined;
 	if (!github.ok || !result) return reply(502, { error: 'github_error', error_description: `GitHub answered ${github.status}.` }, origin, env);
 	if (!result.access_token) {
 		return reply(400, { error: result.error ?? 'no_token', error_description: result.error_description ?? 'GitHub gave no token.' }, origin, env);
 	}
-	// Only what the app needs: a refresh token or anything else GitHub sent is not passed on.
-	return reply(200, { access_token: result.access_token, token_type: result.token_type, scope: result.scope }, origin, env);
+	// Only the token fields the app needs (GitHub Apps send expiring tokens with a refresh token); the proxy keeps nothing.
+	const { access_token, token_type, scope, expires_in, refresh_token, refresh_token_expires_in } = result;
+	return reply(200, { access_token, token_type, scope, expires_in, refresh_token, refresh_token_expires_in }, origin, env);
 }

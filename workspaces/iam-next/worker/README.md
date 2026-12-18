@@ -13,8 +13,9 @@ It stores nothing and logs nothing; the logic is `src/oauth/proxy.ts` (tests in 
    - *OAuth Apps, New*: simple; the app asks for a scope (`public_repo` for a public data repo, `repo` for a private
      one) and the token can write to every repo that scope covers; or
    - *GitHub Apps, New*: narrower (only repositories where the user installs it; permissions Contents and Issues:
-     read and write); turn **off** "Expire user authorization tokens" (the app does not refresh tokens), and tell
-     users to install the app on their data repo.
+     read and write, plus Repository creation to let the app create the data repo); leave "Expire user authorization
+     tokens" **on** (the default; the app refreshes tokens through this Worker), and tell users to install the app
+     on their data repo.
    Callback URL: `https://<your site>/me` (and `http://localhost:5180/me` for development; a GitHub App takes several
    callback URLs, an OAuth App one). Copy the client id and create a client secret.
 2. **Deploy the Worker** (needs a free Cloudflare account):
@@ -26,10 +27,10 @@ It stores nothing and logs nothing; the logic is `src/oauth/proxy.ts` (tests in 
    npx wrangler secret put CLIENT_SECRET
    npx wrangler deploy
    ```
-   Wrangler prints the Worker URL, e.g. `https://iam-github-login.<account>.workers.dev`.
+   Wrangler prints the Worker URL, e.g. `https://sensume-login.<account>.workers.dev` (the name comes from `name` in `wrangler.toml`).
 3. **Tell the app.** In `public/config.json` add (the secret never goes here):
    ```json
-   "oauth": { "clientId": "<client id>", "proxyUrl": "https://iam-github-login.<account>.workers.dev", "scope": "public_repo" }
+   "oauth": { "clientId": "<client id>", "proxyUrl": "https://sensume-login.<account>.workers.dev", "scope": "public_repo" }
    ```
    The Me page then shows "Sign in with GitHub". Without `oauth` it shows only the token form.
 

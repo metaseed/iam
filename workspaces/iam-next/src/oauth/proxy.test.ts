@@ -17,12 +17,28 @@ const call = (init: { method?: string; origin?: string | null; body?: unknown },
 };
 
 describe('handleTokenRequest', () => {
+	it('swaps a refresh token for a new pair with the secret and passes the pair on', async () => {
+		const { fetchFn, response } = call(
+			{ body: { refresh_token: 'ghr_old' } },
+			() => Response.json({ access_token: 'ghu_new', expires_in: 28800, refresh_token: 'ghr_new', refresh_token_expires_in: 15724800, extra: 'x' }),
+		);
+		const res = await response;
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ access_token: 'ghu_new', expires_in: 28800, refresh_token: 'ghr_new', refresh_token_expires_in: 15724800 });
+		expect(JSON.parse(String(fetchFn.mock.calls[0]![1]?.body))).toEqual({ client_id: 'id', client_secret: 'secret', grant_type: 'refresh_token', refresh_token: 'ghr_old' });
+	});
+
+	it('answers a refused refresh token (GitHub says 200 with an error) as 400', async () => {
+		const res = await call({ body: { refresh_token: 'ghr_dead' } }, () => Response.json({ error: 'bad_refresh_token', error_description: 'The refresh token passed is incorrect or expired.' })).response;
+		expect(res.status).toBe(400);
+	});
+
 	it('exchanges the code with the secret and hands back only the token fields', async () => {
 		const { fetchFn, response } = call({ body: { code: 'abc', code_verifier: 'v', redirect_uri: 'https://iam.example/me' } });
 		const res = await response;
 		expect(res.status).toBe(200);
 		expect(res.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
-		expect(await res.json()).toEqual({ access_token: 't', token_type: 'bearer', scope: 'repo' }); // no refresh token
+		expect(await res.json()).toEqual({ access_token: 't', token_type: 'bearer', scope: 'repo', refresh_token: 'r' });
 		const [url, init] = fetchFn.mock.calls[0]!;
 		expect(String(url)).toBe('https://github.com/login/oauth/access_token');
 		expect(JSON.parse(String(init?.body))).toEqual({ client_id: 'id', client_secret: 'secret', code: 'abc', code_verifier: 'v', redirect_uri: 'https://iam.example/me' });
